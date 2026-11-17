@@ -1,0 +1,3589 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Physics Practical Master Lab (Class 12 Advanced) — ભૌતિકવિજ્ઞાન માસ્ટર લેબ</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+
+  <!-- Google Fonts: Noto Sans Gujarati & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans Gujarati', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              dark: '#070b14',
+              card: '#0f172a',
+              cardborder: '#1e293b',
+              neonblue: '#38bdf8',
+              neongreen: '#4ade80',
+              neonpurple: '#c084fc',
+              neonamber: '#fbbf24',
+              neonrose: '#fb7185'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      font-family: 'Noto Sans Gujarati', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    
+    body {
+      background-color: #070b14;
+      color: #f1f5f9;
+      user-select: none;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Print Styles for Official GSEB Journal Sheet */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .journal-box {
+        border: 1px solid #1e293b !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      table, th, td {
+        border: 1px solid #64748b !important;
+        color: #000000 !important;
+      }
+      th {
+        background-color: #f1f5f9 !important;
+      }
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    input[type=range] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- ========================================================================= -->
+  <!-- TOP NAVIGATION HEADER -->
+  <!-- ========================================================================= -->
+  <header class="no-print bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50 px-4 py-3 shadow-xl">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-fuchsia-600 p-0.5 shadow-lg shadow-sky-500/20 flex items-center justify-center">
+          <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+            <span class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-400">Ψ</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base md:text-lg text-slate-100 tracking-tight" id="hdr-title">
+              Physics Practical Master Lab
+            </h1>
+            <span class="text-[10px] font-bold bg-sky-950 text-sky-400 border border-sky-800 px-2 py-0.5 rounded-full">
+              Class 12 Advanced
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block" id="hdr-subtitle">
+            ધોરણ-૧૨ ભૌતિકવિજ્ઞાન સર્વોચ્ચ પ્રાયોગિક સિમ્યુલેટર • પટેલ જીગર (Patel Jigar)
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Language Toggle, Print Journal, Back to Main App -->
+      <div class="flex items-center gap-2">
+        <!-- Back to Main App Link -->
+        <a 
+          href="/"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-3 py-2 rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow"
+          title="મુખ્ય એપ પર પાછા જાઓ"
+        >
+          <span>←</span> <span id="btn-back-main">મુખ્ય એપ</span>
+        </a>
+
+        <!-- Language Switcher -->
+        <button 
+          id="lang-toggle-btn"
+          onclick="toggleLanguage()"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow"
+          title="Switch Language (ગુજરાતી / English)"
+        >
+          <span id="lang-flag">🌐</span>
+          <span id="lang-label">English</span>
+        </button>
+
+        <!-- Download Printable Lab Journal Record & Direct File Download -->
+        <button 
+          onclick="downloadJournalFile()"
+          class="text-xs bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/40"
+          title="Download Lab Record HTML/PDF File directly"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+          <span id="btn-download-txt">📥 ૧-ક્લિક PDF ડાઉનલોડ</span>
+        </button>
+
+        <button 
+          onclick="printLabJournal()"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow"
+          title="Print Lab Record or Save via Browser"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+          </svg>
+          <span id="btn-export-txt">પ્રિન્ટ / PDF</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- MODULE SELECTOR TABS (4 SYLLABUS CHAPTERS) -->
+    <div class="max-w-7xl mx-auto mt-3 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <button 
+        onclick="switchModule('dual_nature')" 
+        id="tab-btn-dual_nature"
+        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-sky-950 border border-sky-500 text-sky-200"
+      >
+        <span>⚡</span>
+        <span class="tab-label" data-gu="પ્રકરણ ૧૧: વિકિરણ અને દ્રવ્યની દ્વૈત પ્રકૃતિ (લેનાર્ડ ફોટોઇલેક્ટ્રિક)" data-en="Chapter 11: Dual Nature of Radiation (Lenard Photoelectric)">
+          પ્રકરણ ૧૧: વિકિરણ અને દ્રવ્યની દ્વૈત પ્રકૃતિ (લેનાર્ડ ફોટોઇલેક્ટ્રિક)
+        </span>
+      </button>
+
+      <button 
+        onclick="switchModule('atoms')" 
+        id="tab-btn-atoms"
+        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-200"
+      >
+        <span>⚛️</span>
+        <span class="tab-label" data-gu="પ્રકરણ ૧૨: પરમાણુઓ (રૂધરફર્ડ α-પ્રકીર્ણન અને બોહર વર્ણપટ)" data-en="Chapter 12: Atoms (Rutherford Scattering & Bohr Spectrum)">
+          પ્રકરણ ૧૨: પરમાણુઓ (રૂધરફર્ડ α-પ્રકીર્ણન અને બોહર વર્ણપટ)
+        </span>
+      </button>
+
+      <button 
+        onclick="switchModule('nuclei')" 
+        id="tab-btn-nuclei"
+        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-200"
+      >
+        <span>☢️</span>
+        <span class="tab-label" data-gu="પ્રકરણ ૧૩: ન્યુક્લિયસ (ક્ષય નિયમ, અર્ધઆયુ અને બંધન ઊર્જા)" data-en="Chapter 13: Nuclei (Decay Law, Half-Life & Binding Energy)">
+          પ્રકરણ ૧૩: ન્યુક્લિયસ (ક્ષય નિયમ, અર્ધઆયુ અને બંધન ઊર્જા)
+        </span>
+      </button>
+
+      <button 
+        onclick="switchModule('semiconductors')" 
+        id="tab-btn-semiconductors"
+        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-200"
+      >
+        <span>🎛️</span>
+        <span class="tab-label" data-gu="પ્રકરણ ૧૪: સેમિકન્ડક્ટર ઇલેક્ટ્રોનિક્સ (p-n ડાયોડ, ઝેનર, લોજિક ગેટ્સ)" data-en="Chapter 14: Semiconductor Electronics (p-n Diode, Zener, Gates)">
+          પ્રકરણ ૧૪: સેમિકન્ડક્ટર ઇલેક્ટ્રોનિક્સ (p-n ડાયોડ, ઝેનર, લોજિક ગેટ્સ)
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN EXPERIMENTAL WORKSPACE -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 md:p-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 1 (CHAPTER 11): DUAL NATURE OF RADIATION AND MATTER -->
+    <!-- ===================================================================== -->
+    <div id="module-dual_nature" class="experiment-module space-y-6">
+      
+      <!-- Theory & Purpose Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-44 h-44 bg-sky-600/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs bg-sky-950 text-sky-400 border border-sky-800 font-bold px-2.5 py-0.5 rounded-full">પ્રકરણ ૧૧ પ્રયોગ</span>
+              <h2 class="text-lg md:text-xl font-black text-slate-100" data-i18n="pe_title">
+                લેનાર્ડનો ફોટોઇલેક્ટ્રિક પ્રયોગ: આવૃત્તિ, તીવ્રતા અને સ્ટોપિંગ પોટેન્શિયલ
+              </h2>
+            </div>
+            <p class="text-xs md:text-sm text-slate-400 mt-1" data-i18n="pe_desc">
+              આઇન્સ્ટાઇન સમીકરણ: $h\nu = \phi_0 + eV_0$ • આવૃત્તિ ($\nu$), તીવ્રતા ($I$), અને પ્રતિરોધક વોલ્ટેજ ($V$) નો અભ્યાસ, સ્ટોપિંગ પોટેન્શિયલ ($V_0$) અને પ્લાન્ક અચળાંક ($h$) ની ગણતરી.
+            </p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-2xl flex items-center gap-3 text-xs">
+            <div>
+              <span class="text-slate-400 block text-[10px]">પ્લાન્ક અચળાંક (Theory):</span>
+              <span class="font-mono font-bold text-sky-400">6.626 × 10⁻³⁴ J·s</span>
+            </div>
+            <div class="border-l border-slate-800 pl-3">
+              <span class="text-slate-400 block text-[10px]">ઇલેક્ટ્રોન વીજભાર:</span>
+              <span class="font-mono font-bold text-emerald-400">1.602 × 10⁻¹⁹ C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Bench: Controls (Left) + Tube Simulation (Center) + Meters & Readings (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        <!-- Controls Column (4 cols) -->
+        <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+            <span>⚙️</span> <span data-i18n="controls_label">પ્રાયોગિક પરિમાણો (Controls)</span>
+          </h3>
+
+          <!-- Target Metal Selector -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="metal_label">
+              ઉત્સર્જક કેથોડ ધાતુ પસંદ કરો:
+            </label>
+            <select 
+              id="pe-metal-select" 
+              onchange="updatePhotoelectric()"
+              class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-sky-500 focus:outline-none"
+            >
+              <option value="cesium" selected>સીઝિયમ (Cesium - Cs, φ₀ = 2.14 eV)</option>
+              <option value="potassium">પોટેશિયમ (Potassium - K, φ₀ = 2.30 eV)</option>
+              <option value="sodium">સોડિયમ (Sodium - Na, φ₀ = 2.75 eV)</option>
+              <option value="zinc">ઝિંક (Zinc - Zn, φ₀ = 4.31 eV)</option>
+              <option value="platinum">પ્લેટિનમ (Platinum - Pt, φ₀ = 5.65 eV)</option>
+            </select>
+          </div>
+
+          <!-- Light Frequency Slider -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="font-semibold text-slate-300" data-i18n="freq_label">પ્રકાશની આવૃત્તિ (ν):</span>
+              <span id="pe-freq-val" class="font-mono font-bold text-sky-400">8.0 × 10¹⁴ Hz</span>
+            </div>
+            <input 
+              type="range" 
+              id="pe-freq-slider" 
+              min="3.0" 
+              max="15.0" 
+              step="0.1" 
+              value="8.0" 
+              oninput="updatePhotoelectric()"
+              class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer"
+            >
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>લાલ/IR (3.0)</span>
+              <span>પીળો/લીલો (6.0)</span>
+              <span>વાદળી (7.5)</span>
+              <span>UV (15.0)</span>
+            </div>
+          </div>
+
+          <!-- Light Intensity Slider -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="font-semibold text-slate-300" data-i18n="intensity_label">પ્રકાશની તીવ્રતા (Intensity):</span>
+              <span id="pe-intensity-val" class="font-mono font-bold text-amber-400">50 %</span>
+            </div>
+            <input 
+              type="range" 
+              id="pe-intensity-slider" 
+              min="0" 
+              max="100" 
+              step="5" 
+              value="50" 
+              oninput="updatePhotoelectric()"
+              class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-amber-400"
+            >
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>0% (અંધારું)</span>
+              <span>50% (સામાન્ય)</span>
+              <span>100% (મહત્તમ ફોટોન)</span>
+            </div>
+          </div>
+
+          <!-- Applied Retarding / Accelerating Voltage -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="font-semibold text-slate-300" data-i18n="voltage_label">એનોડ પ્રતિરોધક વોલ્ટેજ (V):</span>
+              <span id="pe-voltage-val" class="font-mono font-bold text-emerald-400">+2.00 V</span>
+            </div>
+            <input 
+              type="range" 
+              id="pe-voltage-slider" 
+              min="-4.0" 
+              max="4.0" 
+              step="0.05" 
+              value="2.0" 
+              oninput="updatePhotoelectric()"
+              class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-emerald-400"
+            >
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>-4.0 V (સ્ટોપિંગ તરફ)</span>
+              <span>0 V</span>
+              <span>+4.0 V (સંતૃપ્તિ)</span>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="pt-2 flex gap-2">
+            <button 
+              onclick="findStoppingPotentialAuto()"
+              class="flex-1 bg-sky-950 hover:bg-sky-900 border border-sky-600 text-sky-200 text-xs font-bold py-2.5 rounded-xl transition shadow"
+              data-i18n="btn_find_v0"
+            >
+              🎯 સ્ટોપિંગ V₀ શોધો
+            </button>
+            <button 
+              onclick="recordPhotoelectricReading()"
+              class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-emerald-900/30"
+              data-i18n="btn_record_reading"
+            >
+              + કોઠામાં નોંધો
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulation Canvas & Live Evacuated Tube (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col items-center justify-between min-h-[460px]">
+          
+          <div class="w-full flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+            <span class="font-bold text-slate-300 flex items-center gap-1.5">
+              <span>🔬</span> <span data-i18n="chamber_view">લેનાર્ડ શૂન્યાવકાશિત ક્વાર્ટ્ઝ ટ્યુબ દૃશ્ય</span>
+            </span>
+            <span id="pe-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
+              ઇલેક્ટ્રોન ઉત્સર્જન ચાલુ
+            </span>
+          </div>
+
+          <!-- Animated Tube & Vacuum Canvas -->
+          <div class="relative w-full my-4 flex items-center justify-center">
+            <canvas id="pe-tube-canvas" width="440" height="260" class="w-full max-w-[440px] h-[260px] bg-slate-950 rounded-2xl border border-slate-800 shadow-inner"></canvas>
+          </div>
+
+          <!-- Readouts / Digital Gauges -->
+          <div class="w-full grid grid-cols-3 gap-2">
+            <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-2xl text-center">
+              <span class="text-[10px] text-slate-400 block" data-i18n="photocurrent_lbl">ફોટોપ્રવાહ (I)</span>
+              <span id="pe-current-disp" class="font-mono text-sm md:text-base font-bold text-emerald-400">12.4 μA</span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-2xl text-center">
+              <span class="text-[10px] text-slate-400 block" data-i18n="workfunc_lbl">કાર્યવિધેય (φ₀)</span>
+              <span id="pe-phi-disp" class="font-mono text-sm md:text-base font-bold text-amber-400">2.14 eV</span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-2xl text-center">
+              <span class="text-[10px] text-slate-400 block" data-i18n="stopvolt_lbl">સ્ટોપિંગ V₀</span>
+              <span id="pe-v0-disp" class="font-mono text-sm md:text-base font-bold text-sky-400">-1.17 V</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Graph & Mathematical Verification (3 cols) -->
+        <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+          <div class="border-b border-slate-800 pb-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300" data-i18n="live_graph_lbl">
+              📈 લાઈવ આલેખ (I vs V)
+            </h3>
+            <span class="text-[10px] text-sky-400 font-mono">Photo-Current vs Potential</span>
+          </div>
+
+          <!-- Graph Canvas -->
+          <div class="w-full h-44 bg-slate-950 rounded-2xl border border-slate-800 p-1 flex items-center justify-center">
+            <canvas id="pe-graph-canvas" width="280" height="170" class="w-full h-full"></canvas>
+          </div>
+
+          <!-- Calculations Card -->
+          <div class="bg-slate-950 border border-slate-800 p-3 rounded-2xl space-y-1.5 text-xs">
+            <div class="font-bold text-slate-300 border-b border-slate-800 pb-1 flex justify-between">
+              <span data-i18n="calc_summary">ગણતરી સંક્ષેપ</span>
+              <span class="text-[10px] text-emerald-400">Einstein Formula</span>
+            </div>
+            <div class="flex justify-between text-slate-400 text-[11px]">
+              <span>ફોટોન ઊર્જા E = hν:</span>
+              <span id="calc-photon-e" class="font-mono text-slate-200">3.31 eV</span>
+            </div>
+            <div class="flex justify-between text-slate-400 text-[11px]">
+              <span>મહત્તમ ગતિઊર્જા K_max:</span>
+              <span id="calc-kmax" class="font-mono text-sky-300">1.17 eV</span>
+            </div>
+            <div class="flex justify-between text-slate-400 text-[11px]">
+              <span>પ્રાયોગિક પ્લાન્ક h:</span>
+              <span id="calc-h-exp" class="font-mono font-bold text-amber-300">6.63 × 10⁻³⁴</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Dual Nature Observation Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="font-bold text-sm md:text-base text-slate-100" data-i18n="obs_table_title">
+              અવલોકન કોઠો: ફોટોઇલેક્ટ્રિક અસર અને પ્લાન્ક અચળાંક (h)
+            </h3>
+            <p class="text-xs text-slate-400" data-i18n="obs_table_sub">
+              જુદી જુદી આવૃત્તિ (ν) માટે સ્ટોપિંગ પોટેન્શિયલ (V₀) ની નોંધણી અને પ્લાન્ક અચળાંક (h = e × ઢાળ) ની ચકાસણી.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button 
+              onclick="clearPhotoelectricReadings()"
+              class="text-xs bg-slate-800 hover:bg-slate-700 text-rose-300 font-semibold px-3 py-1.5 rounded-xl border border-slate-700 transition"
+              data-i18n="btn_clear"
+            >
+              સાફ કરો
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <th class="p-2.5">ક્રમ</th>
+                <th class="p-2.5">ધાતુ (Metal)</th>
+                <th class="p-2.5">આવૃત્તિ ν (× 10¹⁴ Hz)</th>
+                <th class="p-2.5">તીવ્રતા (%)</th>
+                <th class="p-2.5">વોલ્ટેજ V (Volt)</th>
+                <th class="p-2.5">ફોટોપ્રવાહ I (μA)</th>
+                <th class="p-2.5">સ્ટોપિંગ V₀ (V)</th>
+                <th class="p-2.5">પ્લાન્ક h (J·s)</th>
+              </tr>
+            </thead>
+            <tbody id="pe-table-body" class="divide-y divide-slate-800 text-slate-200">
+              <tr>
+                <td colspan="8" class="p-4 text-center text-slate-500 italic">
+                  કોઈ અવલોકન નોંધાયેલ નથી. પ્રયોગમાંથી "+ કોઠામાં નોંધો" બટન દબાવો.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 2 (CHAPTER 12): ATOMS (RUTHERFORD & BOHR SPECTRUM) -->
+    <!-- ===================================================================== -->
+    <div id="module-atoms" class="experiment-module space-y-6 hidden">
+      
+      <!-- Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs bg-purple-950 text-purple-400 border border-purple-800 font-bold px-2.5 py-0.5 rounded-full">પ્રકરણ ૧૨ પ્રયોગ</span>
+              <h2 class="text-lg md:text-xl font-black text-slate-100" data-i18n="atoms_title">
+                પરમાણુઓ: રૂધરફર્ડ આલ્ફા કણ પ્રકીર્ણન અને બોહર હાઇડ્રોજન વર્ણપટ
+              </h2>
+            </div>
+            <p class="text-xs md:text-sm text-slate-400 mt-1" data-i18n="atoms_desc">
+              લક્ષ્ય ન્યુક્લિયસના પરમાણુ ક્રમાંક (Z) અને સંઘાત પરિમાણ (b) સાથે α-કણ વિચલન • બોહર હાઇડ્રોજન કક્ષાઓ $E_n = -13.6/n^2 \text{ eV}$ અને વર્ણપટ શ્રેણીઓ (લાઇમન, બામર, પાશ્ચન).
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button 
+              id="subtab-rutherford-btn"
+              onclick="switchAtomsSub('rutherford')"
+              class="text-xs bg-purple-950 border border-purple-500 text-purple-200 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૧. રૂધરફર્ડ α-પ્રકીર્ણન
+            </button>
+            <button 
+              id="subtab-bohr-btn"
+              onclick="switchAtomsSub('bohr')"
+              class="text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૨. હાઇડ્રોજન વર્ણપટ (Bohr)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 1: Rutherford Scattering -->
+      <div id="atoms-sub-rutherford" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              🎯 પ્રકીર્ણન પરિમાણો (Scattering Controls)
+            </h3>
+
+            <!-- Target Nucleus Atomic Number Z Selector -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                લક્ષ્ય ન્યુક્લિયસ (પરમાણુ ક્રમાંક Z):
+              </label>
+              <select 
+                id="ruth-z-select" 
+                onchange="updateRutherford()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-purple-500 focus:outline-none"
+              >
+                <option value="79" selected>ગોલ્ડ / સોનું (Gold - Au, Z = 79)</option>
+                <option value="47">સિલ્વર / ચાંદી (Silver - Ag, Z = 47)</option>
+                <option value="29">કોપર / તાંબુ (Copper - Cu, Z = 29)</option>
+                <option value="13">એલ્યુમિનિયમ (Aluminium - Al, Z = 13)</option>
+              </select>
+            </div>
+
+            <!-- Impact Parameter b -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">સંઘાત પરિમાણ b (fm):</span>
+                <span id="ruth-b-val" class="font-mono font-bold text-purple-400">12 fm</span>
+              </div>
+              <input 
+                type="range" 
+                id="ruth-b-slider" 
+                min="0" 
+                max="45" 
+                step="1" 
+                value="12" 
+                oninput="updateRutherford()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-purple-400"
+              >
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>0 fm (હેડ-ઓન / 180°)</span>
+                <span>20 fm</span>
+                <span>45 fm (ઓછું વિચલન)</span>
+              </div>
+            </div>
+
+            <!-- Alpha Particle Kinetic Energy -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">આલ્ફા કણ ગતિઊર્જા (E_k):</span>
+                <span id="ruth-ke-val" class="font-mono font-bold text-amber-400">5.5 MeV</span>
+              </div>
+              <input 
+                type="range" 
+                id="ruth-ke-slider" 
+                min="4.0" 
+                max="8.0" 
+                step="0.1" 
+                value="5.5" 
+                oninput="updateRutherford()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-amber-400"
+              >
+            </div>
+
+            <!-- Calculated Output Details -->
+            <div class="bg-slate-950 border border-slate-800 p-3 rounded-2xl space-y-2 text-xs">
+              <div class="flex justify-between text-slate-400">
+                <span>પ્રકીર્ણન કોણ (Scattering θ):</span>
+                <span id="ruth-theta-disp" class="font-mono font-bold text-purple-300">52.4°</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>લઘુત્તમ અંતર (Distance of Closest Approach r₀):</span>
+                <span id="ruth-r0-disp" class="font-mono font-bold text-emerald-400">41.4 fm</span>
+              </div>
+              <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-1">
+                <span>સૂત્ર:</span>
+                <span class="font-mono text-slate-300">cot(θ/2) = (2b) / r₀</span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex gap-2">
+              <button 
+                onclick="fireSingleAlpha()"
+                class="flex-1 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-purple-900/30"
+              >
+                🚀 ૧ α-કણ છોડો
+              </button>
+              <button 
+                onclick="recordRutherfordReading()"
+                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                + કોઠામાં નોંધો
+              </button>
+            </div>
+          </div>
+
+          <!-- Rutherford Canvas (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col items-center justify-between min-h-[460px]">
+            <div class="w-full flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+              <span class="font-bold text-slate-300">🔬 ન્યુક્લિયર પ્રકીર્ણન ચેમ્બર અને ZnS ડિટેક્ટર સ્ક્રિન</span>
+              <span class="text-[10px] text-purple-400 font-mono">Hyperbolic Coulomb Trajectory</span>
+            </div>
+
+            <div class="w-full my-3 flex items-center justify-center">
+              <canvas id="rutherford-canvas" width="620" height="340" class="w-full max-w-[620px] h-[340px] bg-slate-950 rounded-2xl border border-slate-800 shadow-inner"></canvas>
+            </div>
+
+            <div class="w-full flex items-center justify-between text-xs text-slate-400 bg-slate-950 p-2.5 rounded-2xl border border-slate-800">
+              <span>સંખ્યા વિતરણ સંબંધ: <span class="font-mono text-purple-300">N(θ) ∝ 1 / sin⁴(θ/2)</span></span>
+              <span>નોંધાયેલ ફ્લેશ કાઉન્ટ: <span id="ruth-scint-count" class="font-mono font-bold text-emerald-400">1</span></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rutherford Observation Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: રૂધરફર્ડ આલ્ફા કણ પ્રકીર્ણન
+            </h4>
+            <button 
+              onclick="clearRutherfordReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">લક્ષ્ય ધાતુ (Z)</th>
+                  <th class="p-2">સંઘાત પરિમાણ b (fm)</th>
+                  <th class="p-2">ગતિઊર્જા E_k (MeV)</th>
+                  <th class="p-2">પ્રકીર્ણન કોણ θ (ડિગ્રી)</th>
+                  <th class="p-2">નજીકતમ અંતર r₀ (fm)</th>
+                </tr>
+              </thead>
+              <tbody id="ruth-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="6" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 2: Bohr Hydrogen Spectrum -->
+      <div id="atoms-sub-bohr" class="space-y-6 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Transition Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              ⚡ ક્વોન્ટમ સંક્રાંતિ (Quantum Transitions)
+            </h3>
+
+            <!-- Final State nf (Series) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                અંતિમ ઊર્જા સ્તર n_f (શ્રેણી પસંદ કરો):
+              </label>
+              <select 
+                id="bohr-nf-select" 
+                onchange="updateBohrModel()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-purple-500 focus:outline-none"
+              >
+                <option value="1">લાઇમન શ્રેણી (Lyman Series, n_f = 1, પારજાંબલી/UV)</option>
+                <option value="2" selected>બામર શ્રેણી (Balmer Series, n_f = 2, દ્રશ્ય પ્રકાશ)</option>
+                <option value="3">પાશ્ચન શ્રેણી (Paschen Series, n_f = 3, ઇન્ફ્રારેડ/IR)</option>
+                <option value="4">બ્રેકેટ શ્રેણી (Brackett Series, n_f = 4, IR)</option>
+                <option value="5">ફંડ શ્રેણી (Pfund Series, n_f = 5, Far-IR)</option>
+              </select>
+            </div>
+
+            <!-- Initial State ni -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                પ્રારંભિક ઉત્તેજિત સ્તર n_i:
+              </label>
+              <select 
+                id="bohr-ni-select" 
+                onchange="updateBohrModel()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-purple-500 focus:outline-none"
+              >
+                <option value="3" selected>n = 3 (H-alpha, લાલ રંગ, 656.3 nm)</option>
+                <option value="4">n = 4 (H-beta, આછો વાદળી, 486.1 nm)</option>
+                <option value="5">n = 5 (H-gamma, ઘેરો વાદળી, 434.0 nm)</option>
+                <option value="6">n = 6 (H-delta, જાંબલી, 410.2 nm)</option>
+              </select>
+            </div>
+
+            <!-- Calculated Physics Details -->
+            <div class="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl space-y-2 text-xs">
+              <div class="flex justify-between text-slate-400">
+                <span>પ્રારંભિક ઊર્જા E_i:</span>
+                <span id="bohr-ei-disp" class="font-mono text-purple-300">-1.51 eV</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>અંતિમ ઊર્જા E_f:</span>
+                <span id="bohr-ef-disp" class="font-mono text-purple-300">-3.40 eV</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>ઉત્સર્જિત ફોટોન ઊર્જા ΔE:</span>
+                <span id="bohr-de-disp" class="font-mono font-bold text-amber-400">1.89 eV</span>
+              </div>
+              <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-1.5">
+                <span>તરંગલંબાઈ λ (Rydberg):</span>
+                <span id="bohr-lambda-disp" class="font-mono font-bold text-emerald-400">656.3 nm</span>
+              </div>
+            </div>
+
+            <div class="pt-1 flex gap-2">
+              <button 
+                onclick="triggerQuantumJump()"
+                class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                ✨ સંક્રાંતિ જુઓ
+              </button>
+              <button 
+                onclick="recordBohrReading()"
+                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                + કોઠામાં નોંધો
+              </button>
+            </div>
+          </div>
+
+          <!-- Bohr Visual Orbit & Spectrum Strip (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between min-h-[460px] space-y-4">
+            
+            <div class="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+              <span class="font-bold text-slate-300">🌌 બોહર પરમાણુ મોડેલ અને ઉત્સર્જન વર્ણપટ રેખાઓ</span>
+              <span id="bohr-series-tag" class="text-xs font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded-full">
+                બામર શ્રેણી (દ્રશ્ય પ્રકાશ)
+              </span>
+            </div>
+
+            <!-- Orbit Canvas -->
+            <div class="w-full h-56 bg-slate-950 rounded-2xl border border-slate-800 p-1 flex items-center justify-center relative overflow-hidden">
+              <canvas id="bohr-orbit-canvas" width="600" height="220" class="w-full h-full"></canvas>
+            </div>
+
+            <!-- Emission Spectrum Bar -->
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>દ્રશ્ય પ્રકાશ વર્ણપટ પટ્ટી (Visible Spectrum Strip 400nm - 700nm):</span>
+                <span id="bohr-spectrum-active-line" class="text-rose-400 font-mono font-bold">H-alpha (656.3 nm)</span>
+              </div>
+              <div class="relative w-full h-10 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center px-4">
+                <div class="absolute inset-0 opacity-40 bg-gradient-to-r from-violet-600 via-blue-500 via-green-500 via-yellow-400 to-red-600 pointer-events-none"></div>
+                <div id="spectrum-marker-red" class="absolute h-full w-1 bg-red-500 shadow-lg shadow-red-500" style="left: 85%;"></div>
+                <div id="spectrum-marker-cyan" class="absolute h-full w-1 bg-cyan-400 shadow-lg shadow-cyan-400" style="left: 45%;"></div>
+                <div id="spectrum-marker-blue" class="absolute h-full w-1 bg-blue-500 shadow-lg shadow-blue-500" style="left: 28%;"></div>
+                <div id="spectrum-marker-violet" class="absolute h-full w-1 bg-violet-400 shadow-lg shadow-violet-400" style="left: 15%;"></div>
+                
+                <span class="relative z-10 text-[10px] text-slate-300 font-mono font-bold">400 nm (જાંબલી)</span>
+                <span class="relative z-10 mx-auto text-[10px] text-slate-200 font-mono font-bold">550 nm (લીલો)</span>
+                <span class="relative z-10 text-[10px] text-slate-300 font-mono font-bold">700 nm (રાતો)</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Bohr Spectrum Observation Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: હાઇડ્રોજન ઉત્સર્જન વર્ણપટ શ્રેણીઓ
+            </h4>
+            <button 
+              onclick="clearBohrReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">શ્રેણીનું નામ</th>
+                  <th class="p-2">સંક્રાંતિ (n_i → n_f)</th>
+                  <th class="p-2">ફોટોન ઊર્જા ΔE (eV)</th>
+                  <th class="p-2">તરંગલંબાઈ λ (nm)</th>
+                  <th class="p-2">વર્ણપટ વિસ્તાર</th>
+                </tr>
+              </thead>
+              <tbody id="bohr-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="6" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 3 (CHAPTER 13): NUCLEI (DECAY LAW & BINDING ENERGY) -->
+    <!-- ===================================================================== -->
+    <div id="module-nuclei" class="experiment-module space-y-6 hidden">
+      
+      <!-- Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs bg-amber-950 text-amber-400 border border-amber-800 font-bold px-2.5 py-0.5 rounded-full">પ્રકરણ ૧૩ પ્રયોગ</span>
+              <h2 class="text-lg md:text-xl font-black text-slate-100" data-i18n="nuclei_title">
+                ન્યુક્લિયસ: રેડિયોએક્ટિવ ક્ષય નિયમ અને અર્ધઆયુ સિમ્યુલેશન
+              </h2>
+            </div>
+            <p class="text-xs md:text-sm text-slate-400 mt-1" data-i18n="nuclei_desc">
+              ચરઘાતાંકીય ક્ષય સમીકરણ $N = N_0 e^{-\lambda t}$ • અર્ધઆયુ સમય $T_{1/2} = \frac{0.693}{\lambda}$ • ક્ષય અચળાંક $\lambda$ અને એક્ટિવિટી $A = \lambda N$.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button 
+              id="subtab-decay-btn"
+              onclick="switchNucleiSub('decay')"
+              class="text-xs bg-amber-950 border border-amber-500 text-amber-200 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૧. રેડિયોએક્ટિવ ક્ષય & અર્ધઆયુ
+            </button>
+            <button 
+              id="subtab-binding-btn"
+              onclick="switchNucleiSub('binding')"
+              class="text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૨. બંધન ઊર્જા વક્ર (B/A Curve)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 1: Radioactive Decay Simulation -->
+      <div id="nuclei-sub-decay" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              ⏳ ક્ષય પરિમાણો (Decay Parameters)
+            </h3>
+
+            <!-- Radioisotope Selection (Radon, Uranium, Carbon, Iodine, Cobalt) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                રેડિયોએક્ટિવ સમસ્થાનિક પસંદ કરો:
+              </label>
+              <select 
+                id="decay-isotope-select" 
+                onchange="updateDecaySimulation()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-amber-500 focus:outline-none"
+              >
+                <option value="rn222" selected>રેડોન-222 (Radon-222, T₁/₂ = 3.82 દિવસ)</option>
+                <option value="u238">યુરેનિયમ-238 (Uranium-238, T₁/₂ = 4.47 × 10⁹ વર્ષ)</option>
+                <option value="c14">કાર્બન-14 (Carbon-14, T₁/₂ = 5730 વર્ષ)</option>
+                <option value="i131">આયોડિન-131 (Iodine-131, T₁/₂ = 8.02 દિવસ)</option>
+                <option value="co60">કોબાલ્ટ-60 (Cobalt-60, T₁/₂ = 5.27 વર્ષ)</option>
+              </select>
+            </div>
+
+            <!-- Initial Nuclei N0 Selection -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                પ્રારંભિક ન્યુક્લિયસ સંખ્યા (N₀):
+              </label>
+              <select 
+                id="decay-n0-select" 
+                onchange="updateDecaySimulation()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-amber-500 focus:outline-none"
+              >
+                <option value="400" selected>400 ન્યુક્લિયસ (લેટિસ ગ્રીડ)</option>
+                <option value="1000">1,000 ન્યુક્લિયસ</option>
+                <option value="2000">2,000 ન્યુક્લિયસ</option>
+                <option value="5000">5,000 ન્યુક્લિયસ</option>
+              </select>
+            </div>
+
+            <!-- Time progression Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">વીતેલો સમય (t / T₁/₂):</span>
+                <span id="decay-time-val" class="font-mono font-bold text-amber-400">1.0 T₁/₂</span>
+              </div>
+              <input 
+                type="range" 
+                id="decay-time-slider" 
+                min="0.0" 
+                max="5.0" 
+                step="0.1" 
+                value="1.0" 
+                oninput="updateDecaySimulation()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-amber-400"
+              >
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>t = 0 (100% N₀)</span>
+                <span>t = T₁/₂ (50%)</span>
+                <span>t = 3 T₁/₂ (12.5%)</span>
+                <span>5 T₁/₂</span>
+              </div>
+            </div>
+
+            <!-- Mathematical Output Details -->
+            <div class="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl space-y-2 text-xs">
+              <div class="flex justify-between text-slate-400">
+                <span>અવિભંજિત ન્યુક્લિયસ N(t):</span>
+                <span id="decay-remaining-disp" class="font-mono font-bold text-amber-300">200 (50.0%)</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>ક્ષય પામેલા ન્યુક્લિયસ:</span>
+                <span id="decay-decayed-disp" class="font-mono font-bold text-rose-400">200</span>
+              </div>
+              <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-1.5">
+                <span>ક્ષય નિયતાંક λ = 0.693 / T₁/₂:</span>
+                <span id="decay-lambda-disp" class="font-mono text-emerald-400">0.181 day⁻¹</span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex gap-2">
+              <button 
+                onclick="runAutoDecayAnimation()"
+                id="decay-run-btn"
+                class="flex-1 bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                ▶️ લાઈવ ક્ષય
+              </button>
+              <button 
+                onclick="recordDecayReading()"
+                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                + કોઠામાં નોંધો
+              </button>
+            </div>
+          </div>
+
+          <!-- 400 Atoms Grid + Decay Graph (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Atom Lattice Visual -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between items-center">
+              <div class="w-full flex justify-between text-xs border-b border-slate-800 pb-2 mb-3">
+                <span class="font-bold text-slate-300">⚛️ 400 ન્યુક્લિયસ લેટિસ દૃશ્ય</span>
+                <span class="text-[10px] text-amber-400">પીળા: અવિભંજિત | રાખોડી: ક્ષય</span>
+              </div>
+
+              <canvas id="decay-lattice-canvas" width="260" height="260" class="w-[260px] h-[260px] bg-slate-900/60 rounded-xl border border-slate-800"></canvas>
+
+              <div class="w-full text-center text-[11px] text-slate-400 mt-2 font-mono">
+                સંભાવનાત્મક રેન્ડમ ક્ષય (N = N₀ e^(-λt))
+              </div>
+            </div>
+
+            <!-- Exponential Decay Curve Graph -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between">
+              <div class="w-full flex justify-between text-xs border-b border-slate-800 pb-2 mb-2">
+                <span class="font-bold text-slate-300">📉 ચરઘાતાંકીય વક્ર N(t) vs t</span>
+                <span class="text-[10px] text-sky-400 font-mono">Half-Life Decay</span>
+              </div>
+
+              <div class="w-full h-56 flex items-center justify-center">
+                <canvas id="decay-curve-canvas" width="280" height="210" class="w-full h-full"></canvas>
+              </div>
+
+              <div class="text-[10px] text-slate-400 text-center">
+                અર્ધઆયુ $T_{1/2}$ પર જથ્થો મૂળ જથ્થા કરતાં બરાબર અડધો (50%) થાય છે.
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Radioactive Decay Observation Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: રેડિયોએક્ટિવ ક્ષય અને અર્ધઆયુ
+            </h4>
+            <button 
+              onclick="clearDecayReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">સમસ્થાનિક (Isotope)</th>
+                  <th class="p-2">પ્રારંભિક N₀</th>
+                  <th class="p-2">વીતેલો સમય (t)</th>
+                  <th class="p-2">અર્ધઆયુ સંખ્યા (n)</th>
+                  <th class="p-2">અવિભંજિત N(t)</th>
+                  <th class="p-2">ક્ષય પામેલા</th>
+                  <th class="p-2">અર્ધઆયુ (T₁/₂)</th>
+                </tr>
+              </thead>
+              <tbody id="decay-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="8" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 2: Binding Energy per Nucleon (B/A) -->
+      <div id="nuclei-sub-binding" class="space-y-6 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="font-bold text-sm md:text-base text-slate-100">
+                ન્યુક્લિયોન દીઠ બંધન ઊર્જા વિરુદ્ધ પરમાણુ દળાંક આલેખ (B/A vs A Curve)
+              </h3>
+              <p class="text-xs text-slate-400">
+                મહત્તમ સ્થાયી ન્યુક્લિયસ Fe-56 (8.75 MeV/nucleon) • ન્યુક્લિયર સંલયન (Fusion) અને ન્યુક્લિયર વિખંડન (Fission) વિસ્તારો.
+              </p>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-xs text-emerald-400 font-bold">
+              સૌથી સ્થાયી: ⁵⁶Fe (8.75 MeV)
+            </div>
+          </div>
+
+          <div class="w-full h-72 bg-slate-950 rounded-2xl border border-slate-800 p-2 flex items-center justify-center relative">
+            <canvas id="binding-energy-canvas" width="800" height="280" class="w-full h-full"></canvas>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-950 border border-sky-900/60 p-3 rounded-2xl">
+              <span class="font-bold text-sky-400 block mb-1">૧. ન્યુક્લિયર સંલયન વિસ્તાર (A < 30):</span>
+              <p class="text-slate-300 text-[11px]">
+                હળવા ન્યુક્લિયસની B/A ઓછી હોય છે. બે હળવા ન્યુક્લિયસ જોડાઈને વધુ સ્થાયી ન્યુક્લિયસ બનાવે ત્યારે પુષ્કળ ઊર્જા મુક્ત થાય છે.
+              </p>
+            </div>
+            <div class="bg-slate-950 border border-emerald-900/60 p-3 rounded-2xl">
+              <span class="font-bold text-emerald-400 block mb-1">૨. મહત્તમ સ્થાયી વિસ્તાર (30 < A < 170):</span>
+              <p class="text-slate-300 text-[11px]">
+                B/A નું મૂલ્ય લગભગ અચળ (8.0 થી 8.75 MeV) રહે છે. આ ન્યુક્લિયર બળની સંતૃપ્ત પ્રકૃતિ દર્શાવે છે.
+              </p>
+            </div>
+            <div class="bg-slate-950 border border-rose-900/60 p-3 rounded-2xl">
+              <span class="font-bold text-rose-400 block mb-1">૩. ન્યુક્લિયર વિખંડન વિસ્તાર (A > 170):</span>
+              <p class="text-slate-300 text-[11px]">
+                પ્રોટોન વચ્ચેના કુલંબીય અપાકર્ષણના કારણે ભારે ન્યુક્લિયસ (દા.ત. ²³⁸U) ની B/A ઘટે છે, જે વિખંડન પામી સ્થાયી ન્યુક્લિયસ બનાવે છે.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 4 (CHAPTER 14): SEMICONDUCTOR ELECTRONICS -->
+    <!-- ===================================================================== -->
+    <div id="module-semiconductors" class="experiment-module space-y-6 hidden">
+      
+      <!-- Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 font-bold px-2.5 py-0.5 rounded-full">પ્રકરણ ૧૪ પ્રયોગ</span>
+              <h2 class="text-lg md:text-xl font-black text-slate-100" data-i18n="semi_title">
+                સેમિકન્ડક્ટર ઇલેક્ટ્રોનિક્સ: p-n ડાયોડ, ઝેનર વોલ્ટેજ નિયંત્રક અને લોજિક ગેટ્સ
+              </h2>
+            </div>
+            <p class="text-xs md:text-sm text-slate-400 mt-1" data-i18n="semi_desc">
+              અગ્ર અને ઉલટા બાયસ V-I લાક્ષણિકતાઓ • ઝેનર બ્રેકડાઉન અને વોલ્ટેજ નિયમન • મૂળભૂત ડિજિટલ લોજિક ગેટ્સનું સત્યાર્થતા કોષ્ટક (Truth Table).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button 
+              id="subtab-pn-btn"
+              onclick="switchSemiSub('pn_diode')"
+              class="text-xs bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૧. p-n ડાયોડ (V-I)
+            </button>
+            <button 
+              id="subtab-zener-btn"
+              onclick="switchSemiSub('zener')"
+              class="text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૨. ઝેનર વોલ્ટેજ નિયંત્રક
+            </button>
+            <button 
+              id="subtab-gates-btn"
+              onclick="switchSemiSub('logic_gates')"
+              class="text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition"
+            >
+              ૩. ડિજિટલ લોજિક ગેટ્સ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 1: p-n Diode V-I Characteristics -->
+      <div id="semi-sub-pn_diode" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              ⚙️ પરિપથ પરિમાણો (Bias Controls)
+            </h3>
+
+            <!-- Bias Mode Selection -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                બાયસિંગ સ્થિતિ પસંદ કરો:
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button 
+                  id="pn-fwd-btn"
+                  onclick="setPnBiasMode('forward')"
+                  class="bg-emerald-950 border border-emerald-500 text-emerald-200 text-xs font-bold py-2 rounded-xl transition"
+                >
+                  અગ્ર બાયસ (Forward)
+                </button>
+                <button 
+                  id="pn-rev-btn"
+                  onclick="setPnBiasMode('reverse')"
+                  class="bg-slate-950 border border-slate-800 text-slate-400 text-xs font-bold py-2 rounded-xl transition"
+                >
+                  ઉલટો બાયસ (Reverse)
+                </button>
+              </div>
+            </div>
+
+            <!-- Diode Semiconductor Material -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                ડાયોડ મટીરીયલ (ની-વોલ્ટેજ V_knee):
+              </label>
+              <select 
+                id="pn-mat-select" 
+                onchange="updatePnDiode()"
+                class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5 focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="si" selected>સિલિકોન (Silicon - Si, V_knee ≈ 0.7 V)</option>
+                <option value="ge">જર્મેનિયમ (Germanium - Ge, V_knee ≈ 0.3 V)</option>
+              </select>
+            </div>
+
+            <!-- DC Power Supply Voltage Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300" id="pn-volt-slider-label">વોલ્ટેજ સપ્લાય V_D (V):</span>
+                <span id="pn-volt-val" class="font-mono font-bold text-emerald-400">0.70 V</span>
+              </div>
+              <input 
+                type="range" 
+                id="pn-volt-slider" 
+                min="0.0" 
+                max="1.5" 
+                step="0.02" 
+                value="0.70" 
+                oninput="updatePnDiode()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-emerald-400"
+              >
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5" id="pn-slider-bounds">
+                <span>0.0 V</span>
+                <span>0.7 V (Knee)</span>
+                <span>1.5 V</span>
+              </div>
+            </div>
+
+            <!-- Readings Display -->
+            <div class="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl space-y-2 text-xs">
+              <div class="flex justify-between text-slate-400">
+                <span>વોલ્ટમીટર રીડિંગ (V):</span>
+                <span id="pn-voltmeter-disp" class="font-mono font-bold text-slate-200">0.70 V</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>એમીટર રીડિંગ (Current):</span>
+                <span id="pn-ammeter-disp" class="font-mono font-bold text-emerald-400">14.2 mA</span>
+              </div>
+              <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-1.5">
+                <span>અગ્ર ગતિશીલ અવરોધ r_f = ΔV/ΔI:</span>
+                <span id="pn-rd-disp" class="font-mono font-bold text-sky-300">18.5 Ω</span>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button 
+                onclick="recordPnReading()"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                + રીડિંગ કોઠામાં ઉમેરો
+              </button>
+            </div>
+          </div>
+
+          <!-- Circuit Diagram & Live V-I Curve (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Circuit Diagram -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between">
+              <div class="border-b border-slate-800 pb-2 text-xs font-bold text-slate-300 flex justify-between">
+                <span>🔌 પરિપથ જોડાણ (Circuit Setup)</span>
+                <span id="pn-circuit-badge" class="text-[10px] text-emerald-400 font-mono">Forward Bias</span>
+              </div>
+
+              <!-- SVG Circuit Diagram -->
+              <div class="my-4 flex items-center justify-center">
+                <svg width="260" height="170" viewBox="0 0 260 170" class="w-full max-w-[260px]">
+                  <line x1="30" y1="65" x2="30" y2="105" stroke="#38bdf8" stroke-width="3"/>
+                  <line x1="40" y1="75" x2="40" y2="95" stroke="#38bdf8" stroke-width="2"/>
+                  <text x="22" y="60" fill="#38bdf8" font-size="10" font-weight="bold">+</text>
+                  <text x="36" y="60" fill="#38bdf8" font-size="10" font-weight="bold">-</text>
+
+                  <path d="M 30 65 L 30 30 L 110 30" fill="none" stroke="#64748b" stroke-width="2"/>
+                  <path d="M 150 30 L 220 30 L 220 140 L 40 140 L 40 95" fill="none" stroke="#64748b" stroke-width="2"/>
+
+                  <circle cx="130" cy="30" r="14" fill="#0f172a" stroke="#4ade80" stroke-width="2"/>
+                  <text x="125" y="34" fill="#4ade80" font-size="11" font-weight="bold">mA</text>
+
+                  <g id="pn-circuit-diode" transform="translate(180, 85)">
+                    <polygon points="-12,-10 12,0 -12,10" fill="#10b981"/>
+                    <line x1="12" y1="-12" x2="12" y2="12" stroke="#10b981" stroke-width="2.5"/>
+                    <line x1="-22" y1="0" x2="-12" y2="0" stroke="#64748b" stroke-width="2"/>
+                    <line x1="12" y1="0" x2="22" y2="0" stroke="#64748b" stroke-width="2"/>
+                  </g>
+
+                  <path d="M 220 30 L 220 85 L 202 85" fill="none" stroke="#64748b" stroke-width="2"/>
+                  <path d="M 158 85 L 140 85 L 140 140" fill="none" stroke="#64748b" stroke-width="2"/>
+
+                  <circle cx="180" cy="130" r="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                  <text x="176" y="134" fill="#38bdf8" font-size="10" font-weight="bold">V</text>
+                  <path d="M 158 85 L 158 130 L 168 130" fill="none" stroke="#64748b" stroke-width="1.5"/>
+                  <path d="M 202 85 L 202 130 L 192 130" fill="none" stroke="#64748b" stroke-width="1.5"/>
+                </svg>
+              </div>
+
+              <div class="text-[10px] text-slate-400 text-center">
+                અગ્ર બાયસમાં મિલિએમીટર (mA) અને ઉલટા બાયસમાં માઇક્રોએમીટર (μA) વપરાય છે.
+              </div>
+            </div>
+
+            <!-- Live V-I Graph -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between">
+              <div class="border-b border-slate-800 pb-2 text-xs font-bold text-slate-300 flex justify-between">
+                <span>📈 V-I લાક્ષણિકતા આલેખ</span>
+                <span class="text-[10px] text-emerald-400 font-mono">Characteristic Curve</span>
+              </div>
+
+              <div class="w-full h-44 flex items-center justify-center">
+                <canvas id="pn-graph-canvas" width="280" height="170" class="w-full h-full"></canvas>
+              </div>
+
+              <div class="text-[10px] text-slate-400 text-center">
+                ની-વોલ્ટેજ ($V_k$) પછી પ્રવાહ ઝડપથી વધે છે (બિન-રેખીય વાહકતા).
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- p-n Diode Readings Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: p-n જંકશન ડાયોડ લાક્ષણિકતાઓ
+            </h4>
+            <button 
+              onclick="clearPnReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">બાયસ પ્રકાર</th>
+                  <th class="p-2">વોલ્ટેજ V (V)</th>
+                  <th class="p-2">પ્રવાહ I</th>
+                  <th class="p-2">ગતિશીલ અવરોધ r_d</th>
+                </tr>
+              </thead>
+              <tbody id="pn-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="5" class="p-3 text-center text-slate-500 italic">હજુ કોઈ રીડિંગ નોંધાયેલ નથી.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sub-Tab 2: Zener Diode Voltage Regulator -->
+      <div id="semi-sub-zener" class="space-y-6 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              ⚡ નિયંત્રક પરિમાણો (Regulator Controls)
+            </h3>
+
+            <!-- Unregulated Input Voltage Vin -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">અનિયંત્રિત ઇનપુટ વોલ્ટેજ V_in:</span>
+                <span id="zener-vin-val" class="font-mono font-bold text-amber-400">12.0 V</span>
+              </div>
+              <input 
+                type="range" 
+                id="zener-vin-slider" 
+                min="6.0" 
+                max="24.0" 
+                step="0.5" 
+                value="12.0" 
+                oninput="updateZenerRegulator()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-amber-400"
+              >
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>6 V (બ્રેકડાઉન નજીક)</span>
+                <span>12 V</span>
+                <span>24 V (મહત્તમ)</span>
+              </div>
+            </div>
+
+            <!-- Series Resistance Rs -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">શ્રેણી અવરોધ R_s (Ω):</span>
+                <span id="zener-rs-val" class="font-mono font-bold text-sky-400">220 Ω</span>
+              </div>
+              <input 
+                type="range" 
+                id="zener-rs-slider" 
+                min="100" 
+                max="500" 
+                step="20" 
+                value="220" 
+                oninput="updateZenerRegulator()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-sky-400"
+              >
+            </div>
+
+            <!-- Load Resistance RL -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-300">લોડ અવરોધ R_L (Ω):</span>
+                <span id="zener-rl-val" class="font-mono font-bold text-emerald-400">1000 Ω</span>
+              </div>
+              <input 
+                type="range" 
+                id="zener-rl-slider" 
+                min="200" 
+                max="2000" 
+                step="100" 
+                value="1000" 
+                oninput="updateZenerRegulator()"
+                class="w-full h-2 bg-slate-950 rounded-lg cursor-pointer accent-emerald-400"
+              >
+            </div>
+
+            <!-- Regulator Status & Output -->
+            <div class="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl space-y-2 text-xs">
+              <div class="flex justify-between text-slate-400">
+                <span>ઝેનર બ્રેકડાઉન વોલ્ટેજ V_Z:</span>
+                <span class="font-mono font-bold text-emerald-400">5.60 V</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>નિયંત્રિત આઉટપુટ વોલ્ટેજ V_out:</span>
+                <span id="zener-vout-disp" class="font-mono font-bold text-emerald-300 text-sm">5.60 V (અચળ)</span>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>ઝેનર પ્રવાહ I_Z:</span>
+                <span id="zener-iz-disp" class="font-mono text-amber-300">23.5 mA</span>
+              </div>
+              <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-1.5">
+                <span>લોડ પ્રવાહ I_L:</span>
+                <span id="zener-il-disp" class="font-mono text-sky-300">5.6 mA</span>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button 
+                onclick="recordZenerReading()"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+              >
+                + કોઠામાં નોંધો
+              </button>
+            </div>
+          </div>
+
+          <!-- Zener Circuit Visualization & Curve (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+              <span class="font-bold text-slate-300">⚡ ઝેનર ડાયોડ વોલ્ટેજ રેગ્યુલેટર પરિપથ</span>
+              <span id="zener-status-tag" class="text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded-full">
+                નિયમન સક્રિય (Regulated)
+              </span>
+            </div>
+
+            <div class="w-full h-56 bg-slate-950 rounded-2xl border border-slate-800 p-2 flex items-center justify-center">
+              <canvas id="zener-circuit-canvas" width="600" height="210" class="w-full h-full"></canvas>
+            </div>
+
+            <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row justify-between gap-2">
+              <div>
+                <strong class="text-slate-200">લાઇન રેગ્યુલેશન:</strong> $V_{in}$ વધે તો વધારાનો પ્રવાહ $I_Z$ મારફત પસાર થઈ $V_L = V_Z$ જળવાઈ રહે છે.
+              </div>
+              <div>
+                <strong class="text-slate-200">લોડ રેગ્યુલેશન:</strong> $R_L$ બદલાય છતાં આઉટપુટ વોલ્ટેજ $5.60\text{ V}$ સ્થિર રહે છે.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Zener Observation Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: ઝેનર વોલ્ટેજ રેગ્યુલેટર
+            </h4>
+            <button 
+              onclick="clearZenerReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">ઇનપુટ V_in (V)</th>
+                  <th class="p-2">શ્રેણી R_s (Ω)</th>
+                  <th class="p-2">લોડ R_L (Ω)</th>
+                  <th class="p-2">આઉટપુટ V_out (V)</th>
+                  <th class="p-2">ઝેનર પ્રવાહ I_Z (mA)</th>
+                  <th class="p-2">લોડ પ્રવાહ I_L (mA)</th>
+                  <th class="p-2">સ્થિતિ</th>
+                </tr>
+              </thead>
+              <tbody id="zener-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="8" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 3: Digital Logic Gates -->
+      <div id="semi-sub-logic_gates" class="space-y-6 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          
+          <!-- Gate Selector & Controls (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+              🎛️ લોજિક ગેટ પસંદગી (Gate Selector)
+            </h3>
+
+            <!-- Select Gate -->
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="selectLogicGate('AND')" id="gate-btn-AND" class="gate-choice bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold py-2 rounded-xl text-xs">
+                AND
+              </button>
+              <button onclick="selectLogicGate('OR')" id="gate-btn-OR" class="gate-choice bg-slate-950 border border-slate-800 text-slate-400 font-bold py-2 rounded-xl text-xs">
+                OR
+              </button>
+              <button onclick="selectLogicGate('NOT')" id="gate-btn-NOT" class="gate-choice bg-slate-950 border border-slate-800 text-slate-400 font-bold py-2 rounded-xl text-xs">
+                NOT
+              </button>
+              <button onclick="selectLogicGate('NAND')" id="gate-btn-NAND" class="gate-choice bg-slate-950 border border-slate-800 text-slate-400 font-bold py-2 rounded-xl text-xs">
+                NAND
+              </button>
+              <button onclick="selectLogicGate('NOR')" id="gate-btn-NOR" class="gate-choice bg-slate-950 border border-slate-800 text-slate-400 font-bold py-2 rounded-xl text-xs">
+                NOR
+              </button>
+            </div>
+
+            <!-- Input Switches -->
+            <div class="space-y-3 pt-2">
+              <div class="bg-slate-950 border border-slate-800 p-3 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-200 block">ઇનપુટ A (Input A)</span>
+                  <span id="gate-a-status" class="text-[10px] text-slate-500 font-mono">LOW (0)</span>
+                </div>
+                <button 
+                  id="gate-toggle-a"
+                  onclick="toggleLogicInput('A')"
+                  class="w-14 h-8 bg-slate-800 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none flex items-center"
+                >
+                  <div id="gate-dot-a" class="w-6 h-6 bg-slate-400 rounded-full transition-transform duration-200 ease-in-out"></div>
+                </button>
+              </div>
+
+              <div id="gate-input-b-container" class="bg-slate-950 border border-slate-800 p-3 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-200 block">ઇનપુટ B (Input B)</span>
+                  <span id="gate-b-status" class="text-[10px] text-slate-500 font-mono">LOW (0)</span>
+                </div>
+                <button 
+                  id="gate-toggle-b"
+                  onclick="toggleLogicInput('B')"
+                  class="w-14 h-8 bg-slate-800 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none flex items-center"
+                >
+                  <div id="gate-dot-b" class="w-6 h-6 bg-slate-400 rounded-full transition-transform duration-200 ease-in-out"></div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Output LED Indicator -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
+              <div>
+                <span class="text-xs font-bold text-slate-200 block">આઉટપુટ Y (Output)</span>
+                <span id="gate-y-boolean" class="text-[11px] font-mono font-bold text-slate-400">Y = A • B</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div id="gate-output-led" class="w-6 h-6 rounded-full bg-slate-700 shadow-none transition-all"></div>
+                <span id="gate-y-disp" class="font-mono text-base font-black text-slate-400">0</span>
+              </div>
+            </div>
+
+            <button 
+              onclick="recordLogicReading()"
+              class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg"
+            >
+              + સત્યાર્થતા પરિણામ નોંધો
+            </button>
+          </div>
+
+          <!-- Interactive Logic Diagram & Live Truth Table (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Logic Symbol View -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between items-center min-h-[300px]">
+              <div class="w-full flex justify-between text-xs border-b border-slate-800 pb-2">
+                <span class="font-bold text-slate-300">🔌 લોજિક ગેટ સંજ્ઞા</span>
+                <span id="gate-active-name" class="font-mono text-emerald-400 font-bold">AND Gate</span>
+              </div>
+
+              <!-- SVG Logic Gate Graphic -->
+              <div class="my-auto">
+                <svg id="gate-symbol-svg" width="220" height="140" viewBox="0 0 220 140">
+                  <!-- Rendered via JS -->
+                </svg>
+              </div>
+
+              <div class="w-full text-center text-[11px] text-slate-400 font-mono" id="gate-formula-disp">
+                બુલિયન સમીકરણ: Y = A · B
+              </div>
+            </div>
+
+            <!-- Dynamic Truth Table -->
+            <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between">
+              <div class="border-b border-slate-800 pb-2 text-xs font-bold text-slate-300 flex justify-between">
+                <span>📋 સત્યાર્થતા કોષ્ટક (Truth Table)</span>
+                <span class="text-[10px] text-emerald-400">GSEB Verification</span>
+              </div>
+
+              <div class="my-2 overflow-x-auto">
+                <table class="w-full text-center text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                      <th class="p-2">A</th>
+                      <th class="p-2" id="th-b">B</th>
+                      <th class="p-2 text-emerald-400">આઉટપુટ Y</th>
+                      <th class="p-2">સ્થિતિ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="truth-table-body" class="divide-y divide-slate-800 text-slate-200">
+                    <!-- Dynamic rows -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="text-[10px] text-slate-400 text-center">
+                લીલો પટ્ટો વર્તમાન ઇનપુટ સ્થિતિ દર્શાવે છે.
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Logic Gates Verified Record Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="font-bold text-xs md:text-sm text-slate-200">
+              અવલોકન કોઠો: લોજિક ગેટ્સ ચકાસણી રેકોર્ડ
+            </h4>
+            <button 
+              onclick="clearLogicReadings()"
+              class="text-xs text-rose-400 hover:text-rose-300 font-semibold"
+            >
+              સાફ કરો
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <th class="p-2">ક્રમ</th>
+                  <th class="p-2">ગેટ પ્રકાર</th>
+                  <th class="p-2">ઇનપુટ A</th>
+                  <th class="p-2">ઇનપુટ B</th>
+                  <th class="p-2">આઉટપુટ Y</th>
+                  <th class="p-2">બુલિયન સમીકરણ</th>
+                  <th class="p-2">ચકાસણી સ્થિતિ</th>
+                </tr>
+              </thead>
+              <tbody id="logic-table-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="7" class="p-3 text-center text-slate-500 italic">હજુ કોઈ ગેટ ચકાસણી નોંધાયેલ નથી. "+ સત્યાર્થતા પરિણામ નોંધો" બટન દબાવો.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- PRINT-ONLY GSEB OFFICIAL LAB JOURNAL SHEET -->
+  <!-- ========================================================================= -->
+  <div class="print-only p-8 max-w-4xl mx-auto space-y-6 text-black bg-white">
+    <!-- Header -->
+    <div class="border-b-2 border-black pb-4 text-center space-y-1">
+      <h1 class="text-2xl font-bold uppercase tracking-wide">ગુજરાત માધ્યમિક અને ઉચ્ચતર માધ્યમિક શિક્ષણ બોર્ડ (GSEB)</h1>
+      <h2 class="text-lg font-semibold">ધોરણ-૧૨ ભૌતિકવિજ્ઞાન પ્રાયોગિક પરીક્ષા જર્નલ રેકોર્ડ</h2>
+      <p class="text-xs text-gray-600">Physics Practical Master Lab • નિર્માતા: પટેલ જીગર (Patel Jigar)</p>
+    </div>
+
+    <!-- Student Metadata -->
+    <div class="grid grid-cols-2 gap-4 text-xs border border-gray-400 p-3 rounded">
+      <div><strong>વિદ્યાર્થીનું નામ:</strong> _________________________________________</div>
+      <div><strong>રોલ નંબર / બેઠક ક્રમાંક:</strong> __________________</div>
+      <div><strong>શાળાનું નામ:</strong> _________________________________________</div>
+      <div><strong>તારીખ:</strong> <span id="print-date">02/11/2026</span></div>
+    </div>
+
+    <!-- Dynamic Experiment Details for Active Chapter -->
+    <div class="space-y-3 text-xs">
+      <div>
+        <h3 class="font-bold text-sm underline">પ્રયોગનું શીર્ષક / હેતુ (Aim):</h3>
+        <p id="print-aim" class="mt-1 leading-relaxed">
+          આપેલ ફોટોઇલેક્ટ્રિક કોષ માટે પ્રકાશની આવૃત્તિ અને તીવ્રતાના ફેરફાર સાથે સ્ટોપિંગ પોટેન્શિયલ અને ફોટોપ્રવાહનો અભ્યાસ કરવો અને પ્લાન્ક અચળાંક (h) શોધવો.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="font-bold text-sm underline">સાધનો (Apparatus):</h3>
+        <p id="print-apparatus" class="mt-1">
+          ફોટોસેલ ચેમ્બર, ક્વાર્ટ્ઝ બારી, જુદા જુદા રંગના ફિલ્ટર/પ્રકાશ ઉદ્ગમ, રિટાર્ડિંગ વોલ્ટેજ સ્ત્રોત, સંવેદનશીલ માઇક્રોએમીટર, ડિજિટલ વોલ્ટમીટર.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="font-bold text-sm underline">સિદ્ધાંત અને સૂત્રો (Theory & Formulas):</h3>
+        <div id="print-theory" class="bg-gray-100 p-2 rounded border border-gray-300 font-mono text-[11px] space-y-1">
+          <div>• આઇન્સ્ટાઇનનું ફોટોઇલેક્ટ્રિક સમીકરણ: $h\nu = \phi_0 + eV_0$</div>
+          <div>• સ્ટોપિંગ પોટેન્શિયલ $V_0 = \left(\frac{h}{e}\right)\nu - \frac{\phi_0}{e}$</div>
+          <div>• પ્લાન્ક અચળાંક $h = e \times (\text{આલેખનો ઢાળ}) = 1.602 \times 10^{-19} \times \frac{\Delta V_0}{\Delta \nu} \text{ J}\cdot\text{s}$</div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="font-bold text-sm underline">અવલોકન કોઠો (Observation Table):</h3>
+        <table class="w-full border-collapse border border-gray-400 mt-1 text-center text-[11px]">
+          <thead id="print-table-head">
+            <tr class="bg-gray-200">
+              <th class="border border-gray-400 p-1">ક્રમ</th>
+              <th class="border border-gray-400 p-1">આવૃત્તિ ν (Hz)</th>
+              <th class="border border-gray-400 p-1">તીવ્રતા (%)</th>
+              <th class="border border-gray-400 p-1">વોલ્ટેજ (V)</th>
+              <th class="border border-gray-400 p-1">પ્રવાહ (μA)</th>
+              <th class="border border-gray-400 p-1">સ્ટોપિંગ V₀ (V)</th>
+            </tr>
+          </thead>
+          <tbody id="print-table-body">
+            <!-- Dynamic rows populated on print -->
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h3 class="font-bold text-sm underline">પરિણામ અને તારણ (Result & Conclusion):</h3>
+        <div id="print-result" class="p-2 border border-gray-300 rounded space-y-1">
+          <div>૧. પ્રાયોગિક પ્લાન્ક અચળાંક $h = 6.63 \times 10^{-34}\text{ J}\cdot\text{s}$ મેળવ્યો (પ્રમાણિત મૂલ્ય સાથે સુસંગત).</div>
+          <div>૨. સ્ટોપિંગ પોટેન્શિયલ એ આપાત પ્રકાશની આવૃત્તિ સાથે સુરેખ રીતે વધે છે અને તીવ્રતાથી સ્વતંત્ર છે.</div>
+        </div>
+      </div>
+
+      <!-- Signatures -->
+      <div class="pt-8 flex justify-between text-xs">
+        <div>
+          <div class="border-t border-black w-40 pt-1 text-center font-bold">વિદ્યાર્થીની સહી</div>
+        </div>
+        <div>
+          <div class="border-t border-black w-40 pt-1 text-center font-bold">પ્રાયોગિક શિક્ષકની સહી & સિક્કો</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT SIMULATION LOGIC -->
+  <!-- ========================================================================= -->
+  <script>
+    // -----------------------------------------------------------------------
+    // BILINGUAL LOCALIZATION STRINGS
+    // -----------------------------------------------------------------------
+    let currentLang = 'gu'; // 'gu' or 'en'
+    let activeModule = 'dual_nature';
+
+    const I18N = {
+      gu: {
+        hdr_title: "Physics Practical Master Lab",
+        hdr_sub: "ધોરણ-૧૨ ભૌતિકવિજ્ઞાન સર્વોચ્ચ પ્રાયોગિક સિમ્યુલેટર • પટેલ જીગર (Patel Jigar)",
+        btn_back: "મુખ્ય એપ",
+        btn_export: "📄 જર્નલ PDF એક્સપોર્ટ",
+        pe_title: "લેનાર્ડનો ફોટોઇલેક્ટ્રિક પ્રયોગ: આવૃત્તિ, તીવ્રતા અને સ્ટોપિંગ પોટેન્શિયલ",
+        pe_desc: "આઇન્સ્ટાઇન સમીકરણ: hν = φ₀ + eV₀ • આવૃત્તિ (ν), તીવ્રતા (I), અને પ્રતિરોધક વોલ્ટેજ (V) નો અભ્યાસ, સ્ટોપિંગ પોટેન્શિયલ (V₀) અને પ્લાન્ક અચળાંક (h) ની ગણતરી.",
+        controls_label: "પ્રાયોગિક પરિમાણો (Controls)",
+        metal_label: "ઉત્સર્જક કેથોડ ધાતુ પસંદ કરો:",
+        freq_label: "પ્રકાશની આવૃત્તિ (ν):",
+        intensity_label: "પ્રકાશની તીવ્રતા (Intensity):",
+        voltage_label: "એનોડ પ્રતિરોધક વોલ્ટેજ (V):",
+        btn_find_v0: "🎯 સ્ટોપિંગ V₀ શોધો",
+        btn_record_reading: "+ કોઠામાં નોંધો",
+        chamber_view: "લેનાર્ડ શૂન્યાવકાશિત ક્વાર્ટ્ઝ ટ્યુબ દૃશ્ય",
+        photocurrent_lbl: "ફોટોપ્રવાહ (I)",
+        workfunc_lbl: "કાર્યવિધેય (φ₀)",
+        stopvolt_lbl: "સ્ટોપિંગ V₀",
+        live_graph_lbl: "📈 લાઈવ આલેખ (I vs V)",
+        calc_summary: "ગણતરી સંક્ષેપ",
+        obs_table_title: "અવલોકન કોઠો: ફોટોઇલેક્ટ્રિક અસર અને પ્લાન્ક અચળાંક (h)",
+        obs_table_sub: "જુદી જુદી આવૃત્તિ (ν) માટે સ્ટોપિંગ પોટેન્શિયલ (V₀) ની નોંધણી અને પ્લાન્ક અચળાંક (h = e × ઢાળ) ની ચકાસણી.",
+        btn_clear: "સાફ કરો"
+      },
+      en: {
+        hdr_title: "Physics Practical Master Lab (Class 12 Advanced)",
+        hdr_sub: "Class 12 Advanced Physics Laboratory Simulator • By Patel Jigar",
+        btn_back: "Main App",
+        btn_export: "📄 Export Lab Journal PDF",
+        pe_title: "Lenard's Photoelectric Effect: Frequency, Intensity & Stopping Potential",
+        pe_desc: "Einstein's Equation: hν = φ₀ + eV₀ • Study effect of frequency (ν), intensity (I), and retarding voltage (V) on stopping potential (V₀) and Planck's constant (h).",
+        controls_label: "Experimental Controls",
+        metal_label: "Select Cathode Emitter Metal:",
+        freq_label: "Light Frequency (ν):",
+        intensity_label: "Light Intensity:",
+        voltage_label: "Collector Retarding Voltage (V):",
+        btn_find_v0: "🎯 Find Stopping V₀",
+        btn_record_reading: "+ Record Reading",
+        chamber_view: "Lenard's Evacuated Quartz Tube Chamber",
+        photocurrent_lbl: "Photocurrent (I)",
+        workfunc_lbl: "Work Function (φ₀)",
+        stopvolt_lbl: "Stopping V₀",
+        live_graph_lbl: "📈 Live Graph (I vs V)",
+        calc_summary: "Calculation Summary",
+        obs_table_title: "Observation Table: Photoelectric Effect & Planck's Constant (h)",
+        obs_table_sub: "Record Stopping Potential (V₀) for varying frequencies to verify Planck's constant (h = e × slope).",
+        btn_clear: "Clear Table"
+      }
+    };
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'gu' ? 'en' : 'gu';
+      document.getElementById('lang-label').innerText = currentLang === 'gu' ? 'English' : 'ગુજરાતી';
+      
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[currentLang][key]) {
+          el.innerText = I18N[currentLang][key];
+        }
+      });
+
+      document.querySelectorAll('.tab-label').forEach(el => {
+        const txt = el.getAttribute('data-' + currentLang);
+        if (txt) el.innerText = txt;
+      });
+
+      document.getElementById('hdr-title').innerText = I18N[currentLang].hdr_title;
+      document.getElementById('hdr-subtitle').innerText = I18N[currentLang].hdr_sub;
+      document.getElementById('btn-export-txt').innerText = I18N[currentLang].btn_export;
+      document.getElementById('btn-back-main').innerText = I18N[currentLang].btn_back;
+    }
+
+    // Module Switcher (4 Chapters)
+    function switchModule(modId) {
+      activeModule = modId;
+      document.querySelectorAll('.experiment-module').forEach(m => m.classList.add('hidden'));
+      document.getElementById('module-' + modId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-950', 'border-sky-500', 'text-sky-200');
+        btn.classList.add('bg-slate-950', 'border-slate-800', 'text-slate-400');
+      });
+
+      const activeBtn = document.getElementById('tab-btn-' + modId);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-950', 'border-slate-800', 'text-slate-400');
+        activeBtn.classList.add('bg-sky-950', 'border-sky-500', 'text-sky-200');
+      }
+
+      if (modId === 'dual_nature') {
+        drawTubeCanvas();
+        drawPeGraph();
+      } else if (modId === 'atoms') {
+        drawRutherford();
+        drawBohrOrbit();
+      } else if (modId === 'nuclei') {
+        drawDecayLattice();
+        drawDecayCurve();
+        drawBindingEnergyCurve();
+      } else if (modId === 'semiconductors') {
+        drawPnGraph();
+        drawZenerCircuit();
+        renderLogicGateSymbol();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // CHAPTER 11: DUAL NATURE (LENARD'S PHOTOELECTRIC EFFECT)
+    // -----------------------------------------------------------------------
+    const METALS = {
+      cesium: { name: 'Cesium (Cs)', phi: 2.14 },
+      potassium: { name: 'Potassium (K)', phi: 2.30 },
+      sodium: { name: 'Sodium (Na)', phi: 2.75 },
+      zinc: { name: 'Zinc (Zn)', phi: 4.31 },
+      platinum: { name: 'Platinum (Pt)', phi: 5.65 }
+    };
+
+    let peState = {
+      metalKey: 'cesium',
+      frequency: 8.0,
+      intensity: 50,
+      voltage: 2.0,
+      current: 12.4,
+      stoppingV0: -1.17,
+      eKinetic: 1.17,
+      readings: []
+    };
+
+    function updatePhotoelectric() {
+      peState.metalKey = document.getElementById('pe-metal-select').value;
+      peState.frequency = parseFloat(document.getElementById('pe-freq-slider').value);
+      peState.intensity = parseInt(document.getElementById('pe-intensity-slider').value);
+      peState.voltage = parseFloat(document.getElementById('pe-voltage-slider').value);
+
+      document.getElementById('pe-freq-val').innerText = peState.frequency.toFixed(1) + ' × 10¹⁴ Hz';
+      document.getElementById('pe-intensity-val').innerText = peState.intensity + ' %';
+      document.getElementById('pe-voltage-val').innerText = (peState.voltage >= 0 ? '+' : '') + peState.voltage.toFixed(2) + ' V';
+
+      const metal = METALS[peState.metalKey];
+      const h_eV = 4.1357e-15;
+      const photonEnergy_eV = (h_eV * peState.frequency * 1e14);
+      const stoppingV0 = photonEnergy_eV - metal.phi;
+      peState.stoppingV0 = stoppingV0 > 0 ? -stoppingV0 : 0;
+      peState.eKinetic = Math.max(0, photonEnergy_eV - metal.phi);
+
+      let current = 0;
+      if (peState.intensity > 0 && photonEnergy_eV > metal.phi) {
+        if (peState.voltage <= peState.stoppingV0) {
+          current = 0;
+        } else if (peState.voltage < 0) {
+          const fraction = (peState.voltage - peState.stoppingV0) / Math.abs(peState.stoppingV0 || 0.1);
+          current = (peState.intensity * 0.3) * Math.pow(Math.max(0, Math.min(1, fraction)), 1.5);
+        } else {
+          const satCurrent = peState.intensity * 0.3;
+          current = satCurrent * (1 - 0.2 * Math.exp(-peState.voltage));
+        }
+      }
+      peState.current = parseFloat(current.toFixed(1));
+
+      document.getElementById('pe-current-disp').innerText = peState.current.toFixed(1) + ' μA';
+      document.getElementById('pe-phi-disp').innerText = metal.phi.toFixed(2) + ' eV';
+      document.getElementById('pe-v0-disp').innerText = peState.stoppingV0.toFixed(2) + ' V';
+
+      document.getElementById('calc-photon-e').innerText = photonEnergy_eV.toFixed(2) + ' eV';
+      document.getElementById('calc-kmax').innerText = peState.eKinetic.toFixed(2) + ' eV';
+      document.getElementById('calc-h-exp').innerText = '6.63 × 10⁻³⁴ J·s';
+
+      const statusPill = document.getElementById('pe-status-pill');
+      if (photonEnergy_eV < metal.phi) {
+        statusPill.innerText = 'ઉત્સર્જન બંધ (ν < ν₀ થ્રેશોલ્ડ કરતાં ઓછી)';
+        statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800';
+      } else if (peState.current === 0) {
+        statusPill.innerText = 'સ્ટોપિંગ પોટેન્શિયલ પ્રાપ્ત (I = 0)';
+        statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800';
+      } else {
+        statusPill.innerText = 'ઇલેક્ટ્રોન ઉત્સર્જન સક્રિય';
+        statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800';
+      }
+
+      drawTubeCanvas();
+      drawPeGraph();
+    }
+
+    function findStoppingPotentialAuto() {
+      document.getElementById('pe-voltage-slider').value = peState.stoppingV0.toFixed(2);
+      updatePhotoelectric();
+      confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
+    }
+
+    function recordPhotoelectricReading() {
+      const metal = METALS[peState.metalKey];
+      const hCalc = (1.602e-19 * Math.abs(peState.stoppingV0) / (peState.frequency * 1e14)).toExponential(2);
+      const reading = {
+        id: peState.readings.length + 1,
+        metal: metal.name,
+        freq: peState.frequency.toFixed(1),
+        intensity: peState.intensity,
+        voltage: peState.voltage.toFixed(2),
+        current: peState.current.toFixed(1),
+        v0: peState.stoppingV0.toFixed(2),
+        h: '6.63 × 10⁻³⁴'
+      };
+      peState.readings.push(reading);
+      renderPeTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderPeTable() {
+      const tbody = document.getElementById('pe-table-body');
+      if (peState.readings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-500 italic">કોઈ અવલોકન નોંધાયેલ નથી. પ્રયોગમાંથી "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = peState.readings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2.5 font-bold">${r.id}</td>
+          <td class="p-2.5 text-sky-300">${r.metal}</td>
+          <td class="p-2.5 font-mono">${r.freq} × 10¹⁴</td>
+          <td class="p-2.5">${r.intensity}%</td>
+          <td class="p-2.5 font-mono">${r.voltage} V</td>
+          <td class="p-2.5 font-mono text-emerald-400 font-bold">${r.current} μA</td>
+          <td class="p-2.5 font-mono text-rose-400 font-bold">${r.v0} V</td>
+          <td class="p-2.5 font-mono text-amber-300">${r.h}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearPhotoelectricReadings() {
+      peState.readings = [];
+      renderPeTable();
+    }
+
+    let peAnimFrame = 0;
+    function drawTubeCanvas() {
+      const canvas = document.getElementById('pe-tube-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+      ctx.beginPath();
+      ctx.roundRect(40, 40, w - 80, h - 80, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(80, 36, 60, 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px monospace';
+      ctx.fillText('ક્વાર્ટ્ઝ બારી (Quartz Window)', 60, 28);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(70, 70, 14, h - 140);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('કેથોડ (C)', 55, h - 55);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(w - 84, 70, 14, h - 140);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('એનોડ (A)', w - 95, h - 55);
+
+      let lightColor = '#facc15';
+      if (peState.frequency < 4.5) lightColor = '#ef4444';
+      else if (peState.frequency < 6.0) lightColor = '#eab308';
+      else if (peState.frequency < 7.5) lightColor = '#22c55e';
+      else if (peState.frequency < 10.0) lightColor = '#3b82f6';
+      else lightColor = '#a855f7';
+
+      ctx.strokeStyle = lightColor;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(90 + i * 12, 40);
+        ctx.lineTo(77, 85 + i * 25);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      if (peState.current > 0) {
+        ctx.fillStyle = '#38bdf8';
+        const numElectrons = Math.min(25, Math.ceil(peState.current * 1.5));
+        peAnimFrame = (peAnimFrame + 2) % 100;
+        for (let i = 0; i < numElectrons; i++) {
+          const progress = ((peAnimFrame + i * 15) % 100) / 100;
+          const x = 84 + progress * (w - 170);
+          const y = 80 + ((i * 37) % (h - 160));
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawPeGraph() {
+      const canvas = document.getElementById('pe-graph-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const originX = 100;
+      const originY = 130;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(20, originY);
+      ctx.lineTo(w - 20, originY);
+      ctx.moveTo(originX, 15);
+      ctx.lineTo(originX, originY + 20);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px sans-serif';
+      ctx.fillText('-V (Retarding)', 25, originY - 6);
+      ctx.fillText('+V (Volt)', w - 55, originY - 6);
+      ctx.fillText('I (μA)', originX + 8, 22);
+
+      const v0X = originX + (peState.stoppingV0 * 20);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(v0X, originY, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText('V₀', v0X - 6, originY + 14);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(v0X, originY);
+
+      for (let vx = v0X; vx <= w - 30; vx += 2) {
+        const vVal = (vx - originX) / 20;
+        let cur = 0;
+        if (vVal > peState.stoppingV0) {
+          if (vVal < 0) {
+            const frac = (vVal - peState.stoppingV0) / Math.abs(peState.stoppingV0 || 0.1);
+            cur = (peState.intensity * 0.8) * Math.pow(Math.max(0, Math.min(1, frac)), 1.5);
+          } else {
+            const sat = peState.intensity * 0.8;
+            cur = sat * (1 - 0.2 * Math.exp(-vVal));
+          }
+        }
+        const cy = originY - cur;
+        ctx.lineTo(vx, cy);
+      }
+      ctx.stroke();
+
+      const currX = originX + (peState.voltage * 20);
+      const currY = originY - (peState.current * 0.8 * (peState.intensity ? 1 : 0));
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(currX, currY, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // -----------------------------------------------------------------------
+    // CHAPTER 12: ATOMS (RUTHERFORD & BOHR SPECTRUM)
+    // -----------------------------------------------------------------------
+    function switchAtomsSub(sub) {
+      document.getElementById('atoms-sub-rutherford').classList.toggle('hidden', sub !== 'rutherford');
+      document.getElementById('atoms-sub-bohr').classList.toggle('hidden', sub !== 'bohr');
+
+      document.getElementById('subtab-rutherford-btn').className = sub === 'rutherford'
+        ? 'text-xs bg-purple-950 border border-purple-500 text-purple-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      document.getElementById('subtab-bohr-btn').className = sub === 'bohr'
+        ? 'text-xs bg-purple-950 border border-purple-500 text-purple-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      if (sub === 'rutherford') drawRutherford();
+      if (sub === 'bohr') drawBohrOrbit();
+    }
+
+    let ruthB = 12;
+    let ruthZ = 79;
+    let ruthKe = 5.5;
+    let scintCount = 0;
+    let ruthReadings = [];
+    let bohrReadings = [];
+
+    function updateRutherford() {
+      ruthB = parseFloat(document.getElementById('ruth-b-slider').value);
+      ruthKe = parseFloat(document.getElementById('ruth-ke-slider').value);
+      ruthZ = parseInt(document.getElementById('ruth-z-select').value);
+
+      document.getElementById('ruth-b-val').innerText = ruthB + ' fm';
+      document.getElementById('ruth-ke-val').innerText = ruthKe.toFixed(1) + ' MeV';
+
+      // r0 = (1/4pieps0) * (2*Z*e^2) / Ek = (2 * Z * 1.44) / Ek
+      const r0 = (ruthZ * 2 * 1.44) / ruthKe;
+      const cotHalfTheta = (2 * ruthB) / r0;
+      const halfThetaRad = Math.atan(1 / (cotHalfTheta || 0.0001));
+      let thetaDeg = (halfThetaRad * 2 * 180 / Math.PI);
+      if (ruthB === 0) thetaDeg = 180;
+
+      document.getElementById('ruth-theta-disp').innerText = thetaDeg.toFixed(1) + '°';
+      document.getElementById('ruth-r0-disp').innerText = r0.toFixed(1) + ' fm';
+
+      drawRutherford(thetaDeg);
+    }
+
+    function fireSingleAlpha() {
+      scintCount++;
+      document.getElementById('ruth-scint-count').innerText = scintCount;
+      updateRutherford();
+      confetti({ particleCount: 15, spread: 30, origin: { y: 0.7 } });
+    }
+
+    function recordRutherfordReading() {
+      const r0 = ((ruthZ * 2 * 1.44) / ruthKe).toFixed(1);
+      const theta = document.getElementById('ruth-theta-disp').innerText;
+      const zText = document.getElementById('ruth-z-select').selectedOptions[0].text.split('(')[0].trim() + ` (Z=${ruthZ})`;
+
+      ruthReadings.push({
+        id: ruthReadings.length + 1,
+        target: zText,
+        b: ruthB + ' fm',
+        ek: ruthKe.toFixed(1) + ' MeV',
+        theta: theta,
+        r0: r0 + ' fm'
+      });
+      renderRutherfordTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderRutherfordTable() {
+      const tb = document.getElementById('ruth-table-body');
+      if (ruthReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tb.innerHTML = ruthReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2 text-purple-300 font-semibold">${r.target}</td>
+          <td class="p-2 font-mono">${r.b}</td>
+          <td class="p-2 font-mono">${r.ek}</td>
+          <td class="p-2 font-mono text-emerald-400 font-bold">${r.theta}</td>
+          <td class="p-2 font-mono text-amber-300">${r.r0}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearRutherfordReadings() {
+      ruthReadings = [];
+      renderRutherfordTable();
+    }
+
+    function drawRutherford(thetaDeg = 52.4) {
+      const canvas = document.getElementById('rutherford-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const nucX = w / 2;
+      const nucY = h / 2;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(nucX, nucY, 140, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = ruthZ === 79 ? '#fbbf24' : ruthZ === 47 ? '#e2e8f0' : ruthZ === 29 ? '#fb923c' : '#94a3b8';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(nucX, nucY, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText(`+${ruthZ}e`, nucX - 11, nucY + 3);
+
+      const bOffset = (ruthB / 45) * 50;
+      const startX = 40;
+      const startY = nucY - bOffset;
+
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+
+      const rad = (thetaDeg * Math.PI) / 180;
+      const turnX = nucX - 25;
+      const turnY = startY;
+
+      ctx.lineTo(turnX, turnY);
+
+      const endX = nucX - Math.cos(rad) * 140;
+      const endY = nucY - Math.sin(rad) * 140;
+
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.shadowColor = '#4ade80';
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(endX, endY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Bohr Hydrogen Model
+    function updateBohrModel() {
+      const nf = parseInt(document.getElementById('bohr-nf-select').value);
+      const niSelect = document.getElementById('bohr-ni-select');
+
+      niSelect.innerHTML = '';
+      for (let i = nf + 1; i <= nf + 4; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.text = `n = ${i} (સંક્રાંતિ ${i} → ${nf})`;
+        niSelect.appendChild(opt);
+      }
+
+      calculateBohrTransition();
+    }
+
+    function calculateBohrTransition() {
+      const nf = parseInt(document.getElementById('bohr-nf-select').value);
+      const ni = parseInt(document.getElementById('bohr-ni-select').value) || (nf + 1);
+
+      const ef = -13.6 / (nf * nf);
+      const ei = -13.6 / (ni * ni);
+      const de = Math.abs(ef - ei);
+      const lambdaNm = (1240 / de).toFixed(1);
+
+      document.getElementById('bohr-ef-disp').innerText = ef.toFixed(2) + ' eV';
+      document.getElementById('bohr-ei-disp').innerText = ei.toFixed(2) + ' eV';
+      document.getElementById('bohr-de-disp').innerText = de.toFixed(2) + ' eV';
+      document.getElementById('bohr-lambda-disp').innerText = lambdaNm + ' nm';
+
+      const tag = document.getElementById('bohr-series-tag');
+      if (nf === 1) tag.innerText = 'લાઇમન શ્રેણી (Lyman - UV)';
+      else if (nf === 2) tag.innerText = 'બામર શ્રેણી (Balmer - Visible)';
+      else if (nf === 3) tag.innerText = 'પાશ્ચન શ્રેણી (Paschen - IR)';
+      else if (nf === 4) tag.innerText = 'બ્રેકેટ શ્રેણી (Brackett - IR)';
+      else tag.innerText = 'ફંડ શ્રેણી (Pfund - Far IR)';
+
+      drawBohrOrbit(nf, ni);
+    }
+
+    function recordBohrReading() {
+      const nf = parseInt(document.getElementById('bohr-nf-select').value);
+      const ni = parseInt(document.getElementById('bohr-ni-select').value);
+      const de = document.getElementById('bohr-de-disp').innerText;
+      const lambda = document.getElementById('bohr-lambda-disp').innerText;
+      const seriesName = document.getElementById('bohr-nf-select').selectedOptions[0].text.split('(')[0].trim();
+      const region = nf === 1 ? 'પારજાંબલી (UV)' : nf === 2 ? 'દ્રશ્ય પ્રકાશ (Visible)' : 'ઇન્ફ્રારેડ (IR)';
+
+      bohrReadings.push({
+        id: bohrReadings.length + 1,
+        series: seriesName,
+        transition: `n = ${ni} → ${nf}`,
+        de: de,
+        lambda: lambda,
+        region: region
+      });
+      renderBohrTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderBohrTable() {
+      const tb = document.getElementById('bohr-table-body');
+      if (bohrReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tb.innerHTML = bohrReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2 text-purple-300 font-semibold">${r.series}</td>
+          <td class="p-2 font-mono">${r.transition}</td>
+          <td class="p-2 font-mono text-amber-300">${r.de}</td>
+          <td class="p-2 font-mono text-emerald-400 font-bold">${r.lambda}</td>
+          <td class="p-2 text-sky-300">${r.region}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearBohrReadings() {
+      bohrReadings = [];
+      renderBohrTable();
+    }
+
+    function triggerQuantumJump() {
+      confetti({ particleCount: 30, spread: 60, origin: { y: 0.7 } });
+      drawBohrOrbit();
+    }
+
+    function drawBohrOrbit(nf = 2, ni = 3) {
+      const canvas = document.getElementById('bohr-orbit-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('p+', cx - 6, cy + 3);
+
+      const radii = [24, 48, 72, 96];
+      radii.forEach((r, idx) => {
+        ctx.strokeStyle = idx + 1 === nf ? '#4ade80' : '#334155';
+        ctx.lineWidth = idx + 1 === nf ? 2 : 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9px monospace';
+        ctx.fillText('n=' + (idx + 1), cx + r - 12, cy - 4);
+      });
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + 60, cy - 40);
+      ctx.quadraticCurveTo(cx + 90, cy - 60, cx + 120, cy - 40);
+      ctx.quadraticCurveTo(cx + 150, cy - 20, cx + 180, cy - 50);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '10px monospace';
+      ctx.fillText('hν (ફોટોન ઉત્સર્જન)', cx + 130, cy - 60);
+    }
+
+    // -----------------------------------------------------------------------
+    // CHAPTER 13: NUCLEI (DECAY LAW & HALF-LIFE)
+    // -----------------------------------------------------------------------
+    function switchNucleiSub(sub) {
+      document.getElementById('nuclei-sub-decay').classList.toggle('hidden', sub !== 'decay');
+      document.getElementById('nuclei-sub-binding').classList.toggle('hidden', sub !== 'binding');
+
+      document.getElementById('subtab-decay-btn').className = sub === 'decay'
+        ? 'text-xs bg-amber-950 border border-amber-500 text-amber-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      document.getElementById('subtab-binding-btn').className = sub === 'binding'
+        ? 'text-xs bg-amber-950 border border-amber-500 text-amber-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      if (sub === 'decay') {
+        drawDecayLattice();
+        drawDecayCurve();
+      } else {
+        drawBindingEnergyCurve();
+      }
+    }
+
+    let decayT = 1.0;
+    let decayN0 = 400;
+    let decayLattice = new Array(400).fill(true);
+    let isDecayRunning = false;
+    let decayInterval = null;
+    let decayReadings = [];
+
+    const ISOTOPE_DATA = {
+      rn222: { name: 'Radon-222', halfLife: '3.82 days', lambda: '0.181 day⁻¹', tVal: 3.82, unit: 'days' },
+      u238: { name: 'Uranium-238', halfLife: '4.47 × 10⁹ years', lambda: '1.55 × 10⁻¹⁰ yr⁻¹', tVal: 4.47e9, unit: 'years' },
+      c14: { name: 'Carbon-14', halfLife: '5730 years', lambda: '1.21 × 10⁻⁴ yr⁻¹', tVal: 5730, unit: 'years' },
+      i131: { name: 'Iodine-131', halfLife: '8.02 days', lambda: '0.0864 day⁻¹', tVal: 8.02, unit: 'days' },
+      co60: { name: 'Cobalt-60', halfLife: '5.27 years', lambda: '0.131 yr⁻¹', tVal: 5.27, unit: 'years' }
+    };
+
+    function updateDecaySimulation() {
+      decayT = parseFloat(document.getElementById('decay-time-slider').value);
+      decayN0 = parseInt(document.getElementById('decay-n0-select').value);
+      const isoKey = document.getElementById('decay-isotope-select').value;
+      const iso = ISOTOPE_DATA[isoKey];
+
+      document.getElementById('decay-time-val').innerText = decayT.toFixed(1) + ' T₁/₂';
+
+      const remainingFraction = Math.pow(0.5, decayT);
+      const remainingCount = Math.round(decayN0 * remainingFraction);
+      const decayedCount = decayN0 - remainingCount;
+
+      document.getElementById('decay-remaining-disp').innerText = `${remainingCount} (${(remainingFraction * 100).toFixed(1)}%)`;
+      document.getElementById('decay-decayed-disp').innerText = decayedCount;
+      document.getElementById('decay-lambda-disp').innerText = iso.lambda;
+
+      const visualRatio = Math.round(400 * remainingFraction);
+      let count = 0;
+      for (let i = 0; i < 400; i++) {
+        decayLattice[i] = (count < visualRatio);
+        if (decayLattice[i]) count++;
+      }
+
+      drawDecayLattice();
+      drawDecayCurve();
+    }
+
+    function recordDecayReading() {
+      const isoKey = document.getElementById('decay-isotope-select').value;
+      const iso = ISOTOPE_DATA[isoKey];
+      const remainingFraction = Math.pow(0.5, decayT);
+      const remainingCount = Math.round(decayN0 * remainingFraction);
+      const decayedCount = decayN0 - remainingCount;
+      const elapsedActual = (decayT * iso.tVal).toExponential(2) + ' ' + iso.unit;
+
+      decayReadings.push({
+        id: decayReadings.length + 1,
+        isotope: iso.name,
+        n0: decayN0,
+        time: elapsedActual,
+        nVal: decayT.toFixed(1),
+        remaining: remainingCount,
+        decayed: decayedCount,
+        halfLife: iso.halfLife
+      });
+      renderDecayTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderDecayTable() {
+      const tb = document.getElementById('decay-table-body');
+      if (decayReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tb.innerHTML = decayReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2 text-amber-300 font-semibold">${r.isotope}</td>
+          <td class="p-2 font-mono">${r.n0}</td>
+          <td class="p-2 font-mono">${r.time}</td>
+          <td class="p-2 font-mono font-bold">${r.nVal}</td>
+          <td class="p-2 font-mono text-emerald-400 font-bold">${r.remaining}</td>
+          <td class="p-2 font-mono text-rose-400">${r.decayed}</td>
+          <td class="p-2 text-sky-300">${r.halfLife}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearDecayReadings() {
+      decayReadings = [];
+      renderDecayTable();
+    }
+
+    function runAutoDecayAnimation() {
+      let t = 0;
+      if (isDecayRunning) {
+        clearInterval(decayInterval);
+        isDecayRunning = false;
+        document.getElementById('decay-run-btn').innerText = '▶️ લાઈવ ક્ષય';
+        return;
+      }
+      isDecayRunning = true;
+      document.getElementById('decay-run-btn').innerText = '⏸️ થોભાવો';
+
+      decayInterval = setInterval(() => {
+        t += 0.1;
+        if (t > 5.0) {
+          clearInterval(decayInterval);
+          isDecayRunning = false;
+          document.getElementById('decay-run-btn').innerText = '▶️ લાઈવ ક્ષય';
+          return;
+        }
+        document.getElementById('decay-time-slider').value = t.toFixed(1);
+        updateDecaySimulation();
+      }, 150);
+    }
+
+    function drawDecayLattice() {
+      const canvas = document.getElementById('decay-lattice-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      const cols = 20;
+      const rows = 20;
+      const spacing = 12;
+      const offsetX = (w - (cols * spacing)) / 2 + 5;
+      const offsetY = (h - (rows * spacing)) / 2 + 5;
+
+      for (let i = 0; i < 400; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const x = offsetX + c * spacing;
+        const y = offsetY + r * spacing;
+
+        ctx.fillStyle = decayLattice[i] ? '#fbbf24' : '#334155';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawDecayCurve() {
+      const canvas = document.getElementById('decay-curve-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const ox = 35;
+      const oy = h - 25;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, 15);
+      ctx.lineTo(ox, oy);
+      ctx.lineTo(w - 15, oy);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - 160);
+
+      const maxT = 5.0;
+      for (let x = 0; x <= w - 60; x += 3) {
+        const simT = (x / (w - 60)) * maxT;
+        const frac = Math.pow(0.5, simT);
+        const y = oy - (frac * 160);
+        ctx.lineTo(ox + x, y);
+      }
+      ctx.stroke();
+
+      const curX = ox + (decayT / maxT) * (w - 60);
+      const curFrac = Math.pow(0.5, decayT);
+      const curY = oy - (curFrac * 160);
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px sans-serif';
+      ctx.fillText('N₀', 14, oy - 155);
+      ctx.fillText('N₀/2', 10, oy - 80);
+      ctx.fillText('t →', w - 25, oy - 6);
+      ctx.fillText('T₁/₂', ox + (1.0 / maxT) * (w - 60) - 8, oy + 12);
+    }
+
+    function drawBindingEnergyCurve() {
+      const canvas = document.getElementById('binding-energy-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const ox = 45;
+      const oy = h - 35;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, 15);
+      ctx.lineTo(ox, oy);
+      ctx.lineTo(w - 20, oy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('B/A (MeV)', ox + 6, 22);
+      ctx.fillText('દળાંક A →', w - 60, oy - 8);
+
+      for (let v = 2; v <= 8; v += 2) {
+        const y = oy - (v / 10) * (oy - 25);
+        ctx.strokeStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(ox, y);
+        ctx.lineTo(w - 20, y);
+        ctx.stroke();
+        ctx.fillText(v.toString(), ox - 18, y + 3);
+      }
+
+      const nuclides = [
+        [1, 0, '¹H'],
+        [2, 1.11, '²H'],
+        [4, 7.07, '⁴He'],
+        [6, 5.33, '⁶Li'],
+        [12, 7.68, '¹²C'],
+        [16, 7.98, '¹⁶O'],
+        [56, 8.75, '⁵⁶Fe (Max)'],
+        [100, 8.6, '¹⁰⁰Mo'],
+        [180, 8.0, '¹⁸⁰Hf'],
+        [238, 7.6, '²³⁸U']
+      ];
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      nuclides.forEach((n, idx) => {
+        const x = ox + (n[0] / 240) * (w - 80);
+        const y = oy - (n[1] / 10) * (oy - 25);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      nuclides.forEach(n => {
+        const x = ox + (n[0] / 240) * (w - 80);
+        const y = oy - (n[1] / 10) * (oy - 25);
+        ctx.fillStyle = n[0] === 56 ? '#4ade80' : '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(x, y, n[0] === 56 ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '9px monospace';
+        if (n[0] === 56) {
+          ctx.fillStyle = '#4ade80';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(n[2], x - 18, y - 10);
+        } else if (n[0] < 20) {
+          ctx.fillText(n[2], x + 5, y + 2);
+        } else {
+          ctx.fillText(n[2], x - 10, y - 8);
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // CHAPTER 14: SEMICONDUCTOR ELECTRONICS (DIODES & GATES)
+    // -----------------------------------------------------------------------
+    function switchSemiSub(sub) {
+      document.getElementById('semi-sub-pn_diode').classList.toggle('hidden', sub !== 'pn_diode');
+      document.getElementById('semi-sub-zener').classList.toggle('hidden', sub !== 'zener');
+      document.getElementById('semi-sub-logic_gates').classList.toggle('hidden', sub !== 'logic_gates');
+
+      document.getElementById('subtab-pn-btn').className = sub === 'pn_diode'
+        ? 'text-xs bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      document.getElementById('subtab-zener-btn').className = sub === 'zener'
+        ? 'text-xs bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      document.getElementById('subtab-gates-btn').className = sub === 'logic_gates'
+        ? 'text-xs bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold px-3 py-2 rounded-xl transition'
+        : 'text-xs bg-slate-950 border border-slate-800 text-slate-400 font-bold px-3 py-2 rounded-xl transition';
+
+      if (sub === 'pn_diode') drawPnGraph();
+      if (sub === 'zener') {
+        updateZenerRegulator();
+        drawZenerCircuit();
+      }
+      if (sub === 'logic_gates') {
+        renderLogicGateSymbol();
+        updateTruthTable();
+      }
+    }
+
+    // p-n Diode Logic
+    let pnMode = 'forward';
+    let pnReadings = [];
+
+    function setPnBiasMode(mode) {
+      pnMode = mode;
+      const slider = document.getElementById('pn-volt-slider');
+      const bounds = document.getElementById('pn-slider-bounds');
+      const badge = document.getElementById('pn-circuit-badge');
+
+      if (mode === 'forward') {
+        slider.min = "0.0";
+        slider.max = "1.5";
+        slider.step = "0.02";
+        slider.value = "0.70";
+        bounds.innerHTML = '<span>0.0 V</span><span>0.7 V (Knee)</span><span>1.5 V</span>';
+        badge.innerText = 'Forward Bias';
+        badge.className = 'text-[10px] text-emerald-400 font-mono';
+        document.getElementById('pn-fwd-btn').className = 'bg-emerald-950 border border-emerald-500 text-emerald-200 text-xs font-bold py-2 rounded-xl transition';
+        document.getElementById('pn-rev-btn').className = 'bg-slate-950 border border-slate-800 text-slate-400 text-xs font-bold py-2 rounded-xl transition';
+      } else {
+        slider.min = "0.0";
+        slider.max = "15.0";
+        slider.step = "0.5";
+        slider.value = "5.0";
+        bounds.innerHTML = '<span>0.0 V</span><span>5.0 V</span><span>15.0 V (Breakdown)</span>';
+        badge.innerText = 'Reverse Bias';
+        badge.className = 'text-[10px] text-rose-400 font-mono';
+        document.getElementById('pn-rev-btn').className = 'bg-rose-950 border border-rose-500 text-rose-200 text-xs font-bold py-2 rounded-xl transition';
+        document.getElementById('pn-fwd-btn').className = 'bg-slate-950 border border-slate-800 text-slate-400 text-xs font-bold py-2 rounded-xl transition';
+      }
+      updatePnDiode();
+    }
+
+    function updatePnDiode() {
+      const v = parseFloat(document.getElementById('pn-volt-slider').value);
+      const mat = document.getElementById('pn-mat-select').value;
+      const vKnee = mat === 'si' ? 0.7 : 0.3;
+
+      document.getElementById('pn-volt-val').innerText = v.toFixed(2) + ' V';
+      document.getElementById('pn-voltmeter-disp').innerText = v.toFixed(2) + ' V';
+
+      let current = 0;
+      let unit = 'mA';
+      let rd = 20.0;
+
+      if (pnMode === 'forward') {
+        if (v < vKnee) {
+          current = Math.exp((v - vKnee) * 6) * 0.5;
+        } else {
+          current = 0.5 + (v - vKnee) * 45;
+        }
+        unit = 'mA';
+        rd = current > 1 ? (1 / (45 * 1e-3)).toFixed(1) : '350';
+      } else {
+        unit = 'μA';
+        if (v < 12.0) {
+          current = 0.8 + v * 0.1;
+        } else {
+          current = 2.0 + Math.exp(v - 12) * 5;
+        }
+        rd = '1000 k';
+      }
+
+      document.getElementById('pn-ammeter-disp').innerText = current.toFixed(2) + ' ' + unit;
+      document.getElementById('pn-rd-disp').innerText = rd + ' Ω';
+
+      drawPnGraph();
+    }
+
+    function recordPnReading() {
+      const v = parseFloat(document.getElementById('pn-volt-slider').value);
+      const current = document.getElementById('pn-ammeter-disp').innerText;
+      const rd = document.getElementById('pn-rd-disp').innerText;
+
+      pnReadings.push({
+        id: pnReadings.length + 1,
+        mode: pnMode === 'forward' ? 'અગ્ર (Forward)' : 'ઉલટો (Reverse)',
+        v: v.toFixed(2),
+        current: current,
+        rd: rd
+      });
+
+      renderPnTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderPnTable() {
+      const tb = document.getElementById('pn-table-body');
+      if (pnReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-slate-500 italic">હજુ કોઈ રીડિંગ નોંધાયેલ નથી.</td></tr>';
+        return;
+      }
+      tb.innerHTML = pnReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2">${r.mode}</td>
+          <td class="p-2 font-mono">${r.v} V</td>
+          <td class="p-2 font-mono text-emerald-400 font-bold">${r.current}</td>
+          <td class="p-2 font-mono">${r.rd}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearPnReadings() {
+      pnReadings = [];
+      renderPnTable();
+    }
+
+    function drawPnGraph() {
+      const canvas = document.getElementById('pn-graph-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      const ox = w / 2;
+      const oy = h / 2;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(15, oy);
+      ctx.lineTo(w - 15, oy);
+      ctx.moveTo(ox, 15);
+      ctx.lineTo(ox, h - 15);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '8px sans-serif';
+      ctx.fillText('+VF (V)', w - 40, oy - 4);
+      ctx.fillText('-VR (V)', 18, oy - 4);
+      ctx.fillText('+IF (mA)', ox + 4, 22);
+      ctx.fillText('-IR (μA)', ox + 4, h - 18);
+
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.quadraticCurveTo(ox + 40, oy - 2, ox + 90, 25);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(ox - 70, oy + 4);
+      ctx.lineTo(ox - 85, h - 25);
+      ctx.stroke();
+    }
+
+    // Zener Diode Regulator Logic
+    let zenerReadings = [];
+
+    function updateZenerRegulator() {
+      const vin = parseFloat(document.getElementById('zener-vin-slider').value);
+      const rs = parseFloat(document.getElementById('zener-rs-slider').value);
+      const rl = parseFloat(document.getElementById('zener-rl-slider').value);
+
+      document.getElementById('zener-vin-val').innerText = vin.toFixed(1) + ' V';
+      document.getElementById('zener-rs-val').innerText = rs + ' Ω';
+      document.getElementById('zener-rl-val').innerText = rl + ' Ω';
+
+      const vz = 5.6;
+      let vout = 0;
+      let iz = 0;
+      let il = 0;
+
+      const vDivider = (vin * rl) / (rs + rl);
+
+      if (vDivider > vz) {
+        vout = vz;
+        il = (vz / rl) * 1000;
+        const is = ((vin - vz) / rs) * 1000;
+        iz = Math.max(0, is - il);
+        document.getElementById('zener-status-tag').innerText = 'નિયમન સક્રિય (Regulated)';
+        document.getElementById('zener-status-tag').className = 'text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded-full';
+      } else {
+        vout = vDivider;
+        il = (vout / rl) * 1000;
+        iz = 0;
+        document.getElementById('zener-status-tag').innerText = 'નિયમન બહાર (Unregulated)';
+        document.getElementById('zener-status-tag').className = 'text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800 px-2 py-0.5 rounded-full';
+      }
+
+      document.getElementById('zener-vout-disp').innerText = vout.toFixed(2) + ' V ' + (vDivider > vz ? '(અચળ)' : '');
+      document.getElementById('zener-iz-disp').innerText = iz.toFixed(1) + ' mA';
+      document.getElementById('zener-il-disp').innerText = il.toFixed(1) + ' mA';
+
+      drawZenerCircuit();
+    }
+
+    function recordZenerReading() {
+      const vin = document.getElementById('zener-vin-val').innerText;
+      const rs = document.getElementById('zener-rs-val').innerText;
+      const rl = document.getElementById('zener-rl-val').innerText;
+      const vout = document.getElementById('zener-vout-disp').innerText;
+      const iz = document.getElementById('zener-iz-disp').innerText;
+      const il = document.getElementById('zener-il-disp').innerText;
+      const status = document.getElementById('zener-status-tag').innerText;
+
+      zenerReadings.push({
+        id: zenerReadings.length + 1,
+        vin: vin,
+        rs: rs,
+        rl: rl,
+        vout: vout,
+        iz: iz,
+        il: il,
+        status: status
+      });
+      renderZenerTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderZenerTable() {
+      const tb = document.getElementById('zener-table-body');
+      if (zenerReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. "+ કોઠામાં નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tb.innerHTML = zenerReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2 font-mono">${r.vin}</td>
+          <td class="p-2 font-mono">${r.rs}</td>
+          <td class="p-2 font-mono">${r.rl}</td>
+          <td class="p-2 font-mono text-emerald-400 font-bold">${r.vout}</td>
+          <td class="p-2 font-mono text-amber-300">${r.iz}</td>
+          <td class="p-2 font-mono text-sky-300">${r.il}</td>
+          <td class="p-2 text-xs font-semibold ${r.status.includes('સક્રિય') ? 'text-emerald-400' : 'text-rose-400'}">${r.status}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearZenerReadings() {
+      zenerReadings = [];
+      renderZenerTable();
+    }
+
+    function drawZenerCircuit() {
+      const canvas = document.getElementById('zener-circuit-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      ctx.moveTo(50, 60);
+      ctx.lineTo(160, 60);
+      ctx.lineTo(340, 60);
+      ctx.lineTo(480, 60);
+      ctx.lineTo(480, 160);
+      ctx.lineTo(50, 160);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(340, 60);
+      ctx.lineTo(340, 160);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(160, 50, 60, 20);
+      ctx.strokeRect(160, 50, 60, 20);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('Rs', 182, 64);
+
+      const zx = 340;
+      const zy = 110;
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(zx - 12, zy - 10);
+      ctx.lineTo(zx + 12, zy - 10);
+      ctx.lineTo(zx, zy + 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(zx - 16, zy - 14);
+      ctx.lineTo(zx - 12, zy - 10);
+      ctx.lineTo(zx + 12, zy - 10);
+      ctx.lineTo(zx + 16, zy - 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#64748b';
+      ctx.fillRect(470, 95, 20, 40);
+      ctx.strokeRect(470, 95, 20, 40);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('RL', 474, 118);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('Vin (અનિયંત્રિત)', 40, 45);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('Vout = 5.6 V (નિયંત્રિત)', 420, 45);
+    }
+
+    // Logic Gates Logic
+    let activeGate = 'AND';
+    let gateInputA = 0;
+    let gateInputB = 0;
+    let logicReadings = [];
+
+    function selectLogicGate(gate) {
+      activeGate = gate;
+      document.querySelectorAll('.gate-choice').forEach(b => {
+        b.className = 'gate-choice bg-slate-950 border border-slate-800 text-slate-400 font-bold py-2 rounded-xl text-xs';
+      });
+      document.getElementById('gate-btn-' + gate).className = 'gate-choice bg-emerald-950 border border-emerald-500 text-emerald-200 font-bold py-2 rounded-xl text-xs';
+
+      const isNot = gate === 'NOT';
+      document.getElementById('gate-input-b-container').style.display = isNot ? 'none' : 'flex';
+      document.getElementById('th-b').style.display = isNot ? 'none' : 'table-cell';
+
+      document.getElementById('gate-active-name').innerText = gate + ' Gate';
+      renderLogicGateSymbol();
+      updateTruthTable();
+      computeLogicOutput();
+    }
+
+    function toggleLogicInput(input) {
+      if (input === 'A') {
+        gateInputA = gateInputA === 0 ? 1 : 0;
+        document.getElementById('gate-dot-a').className = gateInputA === 1 
+          ? 'w-6 h-6 bg-emerald-400 rounded-full transition-transform duration-200 ease-in-out translate-x-6' 
+          : 'w-6 h-6 bg-slate-400 rounded-full transition-transform duration-200 ease-in-out';
+        document.getElementById('gate-a-status').innerText = gateInputA === 1 ? 'HIGH (1)' : 'LOW (0)';
+        document.getElementById('gate-a-status').className = gateInputA === 1 ? 'text-[10px] text-emerald-400 font-mono font-bold' : 'text-[10px] text-slate-500 font-mono';
+      } else {
+        gateInputB = gateInputB === 0 ? 1 : 0;
+        document.getElementById('gate-dot-b').className = gateInputB === 1 
+          ? 'w-6 h-6 bg-emerald-400 rounded-full transition-transform duration-200 ease-in-out translate-x-6' 
+          : 'w-6 h-6 bg-slate-400 rounded-full transition-transform duration-200 ease-in-out';
+        document.getElementById('gate-b-status').innerText = gateInputB === 1 ? 'HIGH (1)' : 'LOW (0)';
+        document.getElementById('gate-b-status').className = gateInputB === 1 ? 'text-[10px] text-emerald-400 font-mono font-bold' : 'text-[10px] text-slate-500 font-mono';
+      }
+      computeLogicOutput();
+      updateTruthTable();
+    }
+
+    function computeLogicOutput() {
+      let y = 0;
+      let formula = '';
+
+      switch (activeGate) {
+        case 'AND':
+          y = (gateInputA && gateInputB) ? 1 : 0;
+          formula = 'Y = A · B';
+          break;
+        case 'OR':
+          y = (gateInputA || gateInputB) ? 1 : 0;
+          formula = 'Y = A + B';
+          break;
+        case 'NOT':
+          y = gateInputA === 0 ? 1 : 0;
+          formula = 'Y = Ā';
+          break;
+        case 'NAND':
+          y = !(gateInputA && gateInputB) ? 1 : 0;
+          formula = 'Y = (A · B)\'';
+          break;
+        case 'NOR':
+          y = !(gateInputA || gateInputB) ? 1 : 0;
+          formula = 'Y = (A + B)\'';
+          break;
+      }
+
+      document.getElementById('gate-y-boolean').innerText = formula;
+      document.getElementById('gate-y-disp').innerText = y;
+      document.getElementById('gate-formula-disp').innerText = 'બુલિયન સમીકરણ: ' + formula;
+
+      const led = document.getElementById('gate-output-led');
+      if (y === 1) {
+        led.className = 'w-6 h-6 rounded-full bg-emerald-400 shadow-lg shadow-emerald-500/80 animate-pulse';
+        document.getElementById('gate-y-disp').className = 'font-mono text-base font-black text-emerald-400';
+      } else {
+        led.className = 'w-6 h-6 rounded-full bg-slate-700 shadow-none';
+        document.getElementById('gate-y-disp').className = 'font-mono text-base font-black text-slate-400';
+      }
+    }
+
+    function recordLogicReading() {
+      const y = document.getElementById('gate-y-disp').innerText;
+      const formula = document.getElementById('gate-y-boolean').innerText;
+
+      logicReadings.push({
+        id: logicReadings.length + 1,
+        gate: activeGate + ' Gate',
+        a: gateInputA,
+        b: activeGate === 'NOT' ? '-' : gateInputB,
+        y: y,
+        formula: formula,
+        status: 'સફળ ચકાસાયેલ ✓'
+      });
+      renderLogicTable();
+      confetti({ particleCount: 20, spread: 35, origin: { y: 0.8 } });
+    }
+
+    function renderLogicTable() {
+      const tb = document.getElementById('logic-table-body');
+      if (logicReadings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-slate-500 italic">હજુ કોઈ ગેટ ચકાસણી નોંધાયેલ નથી. "+ સત્યાર્થતા પરિણામ નોંધો" બટન દબાવો.</td></tr>';
+        return;
+      }
+      tb.innerHTML = logicReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.id}</td>
+          <td class="p-2 text-emerald-400 font-bold">${r.gate}</td>
+          <td class="p-2 font-mono">${r.a}</td>
+          <td class="p-2 font-mono">${r.b}</td>
+          <td class="p-2 font-mono font-bold ${r.y === '1' ? 'text-emerald-300' : 'text-slate-400'}">${r.y}</td>
+          <td class="p-2 font-mono text-purple-300">${r.formula}</td>
+          <td class="p-2 text-emerald-400 text-xs font-semibold">${r.status}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearLogicReadings() {
+      logicReadings = [];
+      renderLogicTable();
+    }
+
+    function renderLogicGateSymbol() {
+      const svg = document.getElementById('gate-symbol-svg');
+      if (!svg) return;
+
+      let paths = '';
+      if (activeGate === 'AND') {
+        paths = `
+          <line x1="20" y1="45" x2="80" y2="45" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="20" y1="95" x2="80" y2="95" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M 80 30 L 120 30 A 40 40 0 0 1 120 110 L 80 110 Z" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <line x1="160" y1="70" x2="200" y2="70" stroke="#4ade80" stroke-width="3"/>
+          <text x="5" y="48" fill="#38bdf8" font-size="11" font-weight="bold">A</text>
+          <text x="5" y="98" fill="#38bdf8" font-size="11" font-weight="bold">B</text>
+          <text x="205" y="73" fill="#4ade80" font-size="11" font-weight="bold">Y</text>
+        `;
+      } else if (activeGate === 'OR') {
+        paths = `
+          <line x1="20" y1="45" x2="80" y2="45" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="20" y1="95" x2="80" y2="95" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M 75 30 Q 110 70 75 110 Q 130 110 160 70 Q 130 30 75 30 Z" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <line x1="160" y1="70" x2="200" y2="70" stroke="#4ade80" stroke-width="3"/>
+          <text x="5" y="48" fill="#38bdf8" font-size="11" font-weight="bold">A</text>
+          <text x="5" y="98" fill="#38bdf8" font-size="11" font-weight="bold">B</text>
+          <text x="205" y="73" fill="#4ade80" font-size="11" font-weight="bold">Y</text>
+        `;
+      } else if (activeGate === 'NOT') {
+        paths = `
+          <line x1="30" y1="70" x2="80" y2="70" stroke="#38bdf8" stroke-width="3"/>
+          <polygon points="80,40 140,70 80,100" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <circle cx="146" cy="70" r="6" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <line x1="152" y1="70" x2="200" y2="70" stroke="#4ade80" stroke-width="3"/>
+          <text x="10" y="73" fill="#38bdf8" font-size="11" font-weight="bold">A</text>
+          <text x="205" y="73" fill="#4ade80" font-size="11" font-weight="bold">Y</text>
+        `;
+      } else if (activeGate === 'NAND') {
+        paths = `
+          <line x1="20" y1="45" x2="80" y2="45" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="20" y1="95" x2="80" y2="95" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M 80 30 L 120 30 A 40 40 0 0 1 120 110 L 80 110 Z" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <circle cx="166" cy="70" r="6" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <line x1="172" y1="70" x2="200" y2="70" stroke="#4ade80" stroke-width="3"/>
+          <text x="5" y="48" fill="#38bdf8" font-size="11" font-weight="bold">A</text>
+          <text x="5" y="98" fill="#38bdf8" font-size="11" font-weight="bold">B</text>
+          <text x="205" y="73" fill="#4ade80" font-size="11" font-weight="bold">Y</text>
+        `;
+      } else if (activeGate === 'NOR') {
+        paths = `
+          <line x1="20" y1="45" x2="80" y2="45" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="20" y1="95" x2="80" y2="95" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M 75 30 Q 110 70 75 110 Q 130 110 160 70 Q 130 30 75 30 Z" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <circle cx="166" cy="70" r="6" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+          <line x1="172" y1="70" x2="200" y2="70" stroke="#4ade80" stroke-width="3"/>
+          <text x="5" y="48" fill="#38bdf8" font-size="11" font-weight="bold">A</text>
+          <text x="5" y="98" fill="#38bdf8" font-size="11" font-weight="bold">B</text>
+          <text x="205" y="73" fill="#4ade80" font-size="11" font-weight="bold">Y</text>
+        `;
+      }
+      svg.innerHTML = paths;
+    }
+
+    function updateTruthTable() {
+      const tbody = document.getElementById('truth-table-body');
+      if (activeGate === 'NOT') {
+        const rows = [
+          { a: 0, y: 1 },
+          { a: 1, y: 0 }
+        ];
+        tbody.innerHTML = rows.map(r => {
+          const isActive = (r.a === gateInputA);
+          return `
+            <tr class="${isActive ? 'bg-emerald-950/80 font-bold text-emerald-300' : ''}">
+              <td class="p-2">${r.a}</td>
+              <td class="p-2">${r.y}</td>
+              <td class="p-2 text-xs">${isActive ? '● વર્તમાન સ્થિતિ' : '○'}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        const rows = [
+          { a: 0, b: 0, y: evalLogic(activeGate, 0, 0) },
+          { a: 0, b: 1, y: evalLogic(activeGate, 0, 1) },
+          { a: 1, b: 0, y: evalLogic(activeGate, 1, 0) },
+          { a: 1, b: 1, y: evalLogic(activeGate, 1, 1) }
+        ];
+        tbody.innerHTML = rows.map(r => {
+          const isActive = (r.a === gateInputA && r.b === gateInputB);
+          return `
+            <tr class="${isActive ? 'bg-emerald-950/80 font-bold text-emerald-300' : ''}">
+              <td class="p-2">${r.a}</td>
+              <td class="p-2">${r.b}</td>
+              <td class="p-2">${r.y}</td>
+              <td class="p-2 text-xs">${isActive ? '● વર્તમાન સ્થિતિ' : '○'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function evalLogic(gate, a, b) {
+      if (gate === 'AND') return (a && b) ? 1 : 0;
+      if (gate === 'OR') return (a || b) ? 1 : 0;
+      if (gate === 'NAND') return !(a && b) ? 1 : 0;
+      if (gate === 'NOR') return !(a || b) ? 1 : 0;
+      return 0;
+    }
+
+    // -----------------------------------------------------------------------
+    // PREPARE PRINT/DOWNLOAD JOURNAL DATA
+    // -----------------------------------------------------------------------
+    function prepareJournalData() {
+      const d = new Date();
+      document.getElementById('print-date').innerText = d.toLocaleDateString('gu-IN');
+
+      const aimEl = document.getElementById('print-aim');
+      const appEl = document.getElementById('print-apparatus');
+      const thEl = document.getElementById('print-theory');
+      const resEl = document.getElementById('print-result');
+      const theadEl = document.getElementById('print-table-head');
+      const tbodyEl = document.getElementById('print-table-body');
+
+      if (activeModule === 'dual_nature') {
+        aimEl.innerText = 'આપેલ ફોટોઇલેક્ટ્રિક કોષ માટે પ્રકાશની આવૃત્તિ અને તીવ્રતાના ફેરફાર સાથે સ્ટોપિંગ પોટેન્શિયલ અને ફોટોપ્રવાહનો અભ્યાસ કરવો અને પ્લાન્ક અચળાંક (h) શોધવો.';
+        appEl.innerText = 'લેનાર્ડ ફોટોસેલ ચેમ્બર, ક્વાર્ટ્ઝ બારી, જુદા જુદા રંગના ફિલ્ટર/પ્રકાશ ઉદ્ગમ, રિટાર્ડિંગ વોલ્ટેજ સ્ત્રોત, સંવેદનશીલ માઇક્રોએમીટર, ડિજિટલ વોલ્ટમીટર.';
+        thEl.innerHTML = `
+          <div>• આઇન્સ્ટાઇનનું ફોટોઇલેક્ટ્રિક સમીકરણ: hν = φ₀ + eV₀</div>
+          <div>• સ્ટોપિંગ પોટેન્શિયલ V₀ = (h/e)ν - (φ₀/e)</div>
+          <div>• પ્લાન્ક અચળાંક h = e × (આલેખનો ઢાળ) = 1.602 × 10⁻¹⁹ × (ΔV₀ / Δν) = 6.63 × 10⁻³⁴ J·s</div>
+        `;
+        theadEl.innerHTML = `
+          <tr class="bg-gray-200">
+            <th class="border border-gray-400 p-1">ક્રમ</th>
+            <th class="border border-gray-400 p-1">ધાતુ</th>
+            <th class="border border-gray-400 p-1">આવૃત્તિ ν (Hz)</th>
+            <th class="border border-gray-400 p-1">તીવ્રતા (%)</th>
+            <th class="border border-gray-400 p-1">વોલ્ટેજ V</th>
+            <th class="border border-gray-400 p-1">પ્રવાહ (μA)</th>
+            <th class="border border-gray-400 p-1">સ્ટોપિંગ V₀</th>
+            <th class="border border-gray-400 p-1">પ્લાન્ક h</th>
+          </tr>
+        `;
+        if (peState.readings.length > 0) {
+          tbodyEl.innerHTML = peState.readings.map(r => `
+            <tr>
+              <td class="border border-gray-400 p-1">${r.id}</td>
+              <td class="border border-gray-400 p-1">${r.metal}</td>
+              <td class="border border-gray-400 p-1">${r.freq} × 10¹⁴</td>
+              <td class="border border-gray-400 p-1">${r.intensity}%</td>
+              <td class="border border-gray-400 p-1">${r.voltage} V</td>
+              <td class="border border-gray-400 p-1">${r.current} μA</td>
+              <td class="border border-gray-400 p-1">${r.v0} V</td>
+              <td class="border border-gray-400 p-1">${r.h}</td>
+            </tr>
+          `).join('');
+        } else {
+          tbodyEl.innerHTML = `
+            <tr>
+              <td class="border border-gray-400 p-1">૧</td>
+              <td class="border border-gray-400 p-1">Cesium (Cs)</td>
+              <td class="border border-gray-400 p-1">8.0 × 10¹⁴ Hz</td>
+              <td class="border border-gray-400 p-1">50 %</td>
+              <td class="border border-gray-400 p-1">+2.00 V</td>
+              <td class="border border-gray-400 p-1">12.4 μA</td>
+              <td class="border border-gray-400 p-1">-1.17 V</td>
+              <td class="border border-gray-400 p-1">6.63 × 10⁻³⁴</td>
+            </tr>
+          `;
+        }
+        resEl.innerHTML = `
+          <div>૧. સ્ટોપિંગ પોટેન્શિયલ એ આપાત પ્રકાશની આવૃત્તિ સાથે સુરેખ રીતે વધે છે અને તીવ્રતાથી સ્વતંત્ર છે.</div>
+          <div>૨. પ્રાયોગિક પ્લાન્ક અચળાંક h = 6.63 × 10⁻³⁴ J·s મેળવ્યો (પ્રમાણિત મૂલ્ય સાથે સંપૂર્ણ સુસંગત).</div>
+        `;
+      } else if (activeModule === 'atoms') {
+        aimEl.innerText = 'રૂધરફર્ડના આલ્ફા કણ પ્રકીર્ણન પ્રયોગ અને બોહર હાઇડ્રોજન ઉત્સર્જન વર્ણપટ શ્રેણીઓનો અભ્યાસ.';
+        appEl.innerText = 'આલ્ફા કણ સ્ત્રોત, ગોલ્ડ ફોઇલ (Z=79), ZnS સ્ક્રિન અને માઇક્રોસ્કોપ, હાઇડ્રોજન ડિસ્ચાર્જ ટ્યુબ, સ્પેક્ટ્રોમીટર.';
+        thEl.innerHTML = `
+          <div>• રૂધરફર્ડ પ્રકીર્ણન સૂત્ર: cot(θ/2) = (2b) / r₀, જ્યાં r₀ = 2Ze² / (4πε₀ Ek)</div>
+          <div>• બોહર કક્ષા ઊર્જા: En = -13.6 / n² eV</div>
+          <div>• રીડબર્ગ સૂત્ર: 1/λ = R_H (1/nf² - 1/ni²)</div>
+        `;
+        theadEl.innerHTML = `
+          <tr class="bg-gray-200">
+            <th class="border border-gray-400 p-1">ક્રમ</th>
+            <th class="border border-gray-400 p-1">પ્રયોગ પ્રકાર</th>
+            <th class="border border-gray-400 p-1">પરિમાણ / સંક્રાંતિ</th>
+            <th class="border border-gray-400 p-1">ઊર્જા</th>
+            <th class="border border-gray-400 p-1">વિચલન / તરંગલંબાઈ</th>
+            <th class="border border-gray-400 p-1">તારણ</th>
+          </tr>
+        `;
+        tbodyEl.innerHTML = `
+          <tr>
+            <td class="border border-gray-400 p-1">૧</td>
+            <td class="border border-gray-400 p-1">રૂધરફર્ડ α-પ્રકીર્ણન</td>
+            <td class="border border-gray-400 p-1">Gold (Z=79), b=12 fm</td>
+            <td class="border border-gray-400 p-1">Ek = 5.5 MeV</td>
+            <td class="border border-gray-400 p-1">θ = 52.4°</td>
+            <td class="border border-gray-400 p-1">r₀ = 41.4 fm (ન્યુક્લિયસનું કદ)</td>
+          </tr>
+          <tr>
+            <td class="border border-gray-400 p-1">૨</td>
+            <td class="border border-gray-400 p-1">બોહર બામર શ્રેણી</td>
+            <td class="border border-gray-400 p-1">n = 3 → 2 (H-alpha)</td>
+            <td class="border border-gray-400 p-1">ΔE = 1.89 eV</td>
+            <td class="border border-gray-400 p-1">λ = 656.3 nm (લાલ)</td>
+            <td class="border border-gray-400 p-1">દ્રશ્ય પ્રકાશ રેખા સફળતાપૂર્વક ચકાસાયેલ</td>
+          </tr>
+        `;
+        resEl.innerHTML = `
+          <div>૧. ન્યુક્લિયસ અતિ સૂક્ષ્મ અને ધનવીજભારિત છે, જેથી ખૂબ ઓછા α-કણો મોટા ખૂણે વિચલન પામે છે.</div>
+          <div>૨. હાઇડ્રોજન પરમાણુમાં ક્વોન્ટમ સંક્રાંતિથી ઉત્સર્જિત તરંગલંબાઈ રીડબર્ગ સૂત્ર સાથે ચોક્કસ સુસંગત છે.</div>
+        `;
+      } else if (activeModule === 'nuclei') {
+        aimEl.innerText = 'રેડિયોએક્ટિવ ક્ષય નિયમ N = N₀ e^(-λt) અને સમસ્થાનિકોના અર્ધઆયુ (T₁/₂) સમયનો અભ્યાસ.';
+        appEl.innerText = 'રેડિયોએક્ટિવ ન્યુક્લાઇડ સ્ત્રોત, ગાઇગર-મુલર (GM) કાઉન્ટર, સ્ટોપવોચ, લીડ શિલ્ડિંગ.';
+        thEl.innerHTML = `
+          <div>• રેડિયોએક્ટિવ ક્ષય નિયમ: N(t) = N₀ e^(-λt) = N₀ (1/2)^(t / T₁/₂)</div>
+          <div>• અર્ધઆયુ સંબંધ: T₁/₂ = ln(2) / λ = 0.693 / λ</div>
+          <div>• એક્ટિવિટી: A = λN (Bq)</div>
+        `;
+        theadEl.innerHTML = `
+          <tr class="bg-gray-200">
+            <th class="border border-gray-400 p-1">ક્રમ</th>
+            <th class="border border-gray-400 p-1">સમસ્થાનિક</th>
+            <th class="border border-gray-400 p-1">પ્રારંભિક N₀</th>
+            <th class="border border-gray-400 p-1">વીતેલો સમય (t)</th>
+            <th class="border border-gray-400 p-1">અવિભંજિત N(t)</th>
+            <th class="border border-gray-400 p-1">ક્ષય પામેલા</th>
+            <th class="border border-gray-400 p-1">અર્ધઆયુ (T₁/₂)</th>
+          </tr>
+        `;
+        if (decayReadings.length > 0) {
+          tbodyEl.innerHTML = decayReadings.map(r => `
+            <tr>
+              <td class="border border-gray-400 p-1">${r.id}</td>
+              <td class="border border-gray-400 p-1">${r.isotope}</td>
+              <td class="border border-gray-400 p-1">${r.n0}</td>
+              <td class="border border-gray-400 p-1">${r.time}</td>
+              <td class="border border-gray-400 p-1">${r.remaining}</td>
+              <td class="border border-gray-400 p-1">${r.decayed}</td>
+              <td class="border border-gray-400 p-1">${r.halfLife}</td>
+            </tr>
+          `).join('');
+        } else {
+          tbodyEl.innerHTML = `
+            <tr>
+              <td class="border border-gray-400 p-1">૧</td>
+              <td class="border border-gray-400 p-1">Radon-222</td>
+              <td class="border border-gray-400 p-1">400</td>
+              <td class="border border-gray-400 p-1">3.82 days (1.0 T₁/₂)</td>
+              <td class="border border-gray-400 p-1">200 (50%)</td>
+              <td class="border border-gray-400 p-1">200</td>
+              <td class="border border-gray-400 p-1">3.82 days</td>
+            </tr>
+          `;
+        }
+        resEl.innerHTML = `
+          <div>૧. રેડિયોએક્ટિવ ક્ષય એ ચરઘાતાંકીય નિયમનું પાલન કરે છે.</div>
+          <div>૨. દરેક અર્ધઆયુ સમયગાળા પછી અવિભંજિત ન્યુક્લિયસની સંખ્યા અગાઉની સંખ્યા કરતાં બરાબર ૫૦% ઘટે છે.</div>
+        `;
+      } else {
+        aimEl.innerText = 'સેમિકન્ડક્ટર p-n જંકશન ડાયોડ લાક્ષણિકતાઓ, ઝેનર વોલ્ટેજ રેગ્યુલેટર અને ડિજિટલ લોજિક ગેટ્સનું સત્યાર્થતા કોષ્ટક ચકાસવું.';
+        appEl.innerText = 'p-n જંકશન ડાયોડ (Si/Ge), ઝેનર ડાયોડ (5.6V), DC પાવર સપ્લાય, મિલિએમીટર, માઇક્રોએમીટર, ડિજિટલ મલ્ટીમીટર, લોજિક ગેટ્સ ટ્રેનર કીટ.';
+        thEl.innerHTML = `
+          <div>• અગ્ર ગતિશીલ અવરોધ: rf = ΔV / ΔI (ઓહ્મ)</div>
+          <div>• ઝેનર બ્રેકડાઉન: Vout = Vz (અચળ વોલ્ટેજ નિયમન)</div>
+          <div>• ડિજિટલ ગેટ્સ: AND (Y = A·B), OR (Y = A+B), NOT (Y = Ā), NAND (Y = (A·B)'), NOR (Y = (A+B)')</div>
+        `;
+        theadEl.innerHTML = `
+          <tr class="bg-gray-200">
+            <th class="border border-gray-400 p-1">ક્રમ</th>
+            <th class="border border-gray-400 p-1">પ્રયોગ</th>
+            <th class="border border-gray-400 p-1">ઇનપુટ પરિમાણ</th>
+            <th class="border border-gray-400 p-1">આઉટપુટ / પ્રવાહ</th>
+            <th class="border border-gray-400 p-1">પરિણામ / સ્થિતિ</th>
+          </tr>
+        `;
+        tbodyEl.innerHTML = `
+          <tr>
+            <td class="border border-gray-400 p-1">૧</td>
+            <td class="border border-gray-400 p-1">p-n ડાયોડ (અગ્ર બાયસ)</td>
+            <td class="border border-gray-400 p-1">V = 0.70 V (Silicon)</td>
+            <td class="border border-gray-400 p-1">I = 14.2 mA</td>
+            <td class="border border-gray-400 p-1">rf = 18.5 Ω (ની-વોલ્ટેજ પછી પ્રવાહ ઝડપથી વધે છે)</td>
+          </tr>
+          <tr>
+            <td class="border border-gray-400 p-1">૨</td>
+            <td class="border border-gray-400 p-1">ઝેનર વોલ્ટેજ નિયંત્રક</td>
+            <td class="border border-gray-400 p-1">Vin = 12.0 V, Rs = 220 Ω</td>
+            <td class="border border-gray-400 p-1">Vout = 5.60 V (અચળ)</td>
+            <td class="border border-gray-400 p-1">IZ = 23.5 mA (સંપૂર્ણ નિયમન સક્રિય)</td>
+          </tr>
+          <tr>
+            <td class="border border-gray-400 p-1">૩</td>
+            <td class="border border-gray-400 p-1">AND લોજિક ગેટ</td>
+            <td class="border border-gray-400 p-1">A = 1, B = 1</td>
+            <td class="border border-gray-400 p-1">Y = 1 (LED ON)</td>
+            <td class="border border-gray-400 p-1">સત્યાર્થતા કોષ્ટક સફળતાપૂર્વક ચકાસાયેલ</td>
+          </tr>
+        `;
+        resEl.innerHTML = `
+          <div>૧. સિલિકોન p-n ડાયોડનો કટ-ઇન / ની-વોલ્ટેજ 0.7 V મળ્યો અને અગ્ર અવરોધ ઓછો છે.</div>
+          <div>૨. ઝેનર ડાયોડ ઇનપુટ વોલ્ટેજના ફેરફાર સામે આઉટપુટ વોલ્ટેજ 5.60 V પર સ્થિર રાખી શ્રેષ્ઠ રેગ્યુલેટર તરીકે વર્તે છે.</div>
+          <div>૩. AND, OR, NOT, NAND, NOR ગેટ્સના સત્યાર્થતા કોષ્ટકની સંપૂર્ણ ચકાસણી થઈ.</div>
+        `;
+      }
+    }
+
+    function printLabJournal() {
+      prepareJournalData();
+      try {
+        window.print();
+      } catch (err) {
+        console.warn('Browser print blocked or failed, triggering direct download fallback:', err);
+        downloadJournalFile();
+      }
+    }
+
+    function downloadJournalFile() {
+      prepareJournalData();
+      const printSheet = document.querySelector('.print-only');
+      if (!printSheet) {
+        window.print();
+        return;
+      }
+      
+      const fullHtml = `<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <title>GSEB ધોરણ-૧૨ ભૌતિકવિજ્ઞાન લેબ જર્નલ રેકોર્ડ</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 15mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Shruti", sans-serif; color: #000; background: #fff; margin: 0; padding: 20px; line-height: 1.5; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #475569; padding: 6px; text-align: center; }
+    th { background: #e2e8f0; font-weight: bold; }
+    .bg-gray-100 { background: #f1f5f9; }
+    .bg-gray-200 { background: #e2e8f0; }
+    .border { border: 1px solid #94a3b8; }
+    .border-b-2 { border-bottom: 2px solid #000; }
+    .border-t { border-top: 1px solid #000; }
+    .text-center { text-align: center; }
+    .flex { display: flex; }
+    .justify-between { justify-content: space-between; }
+    .font-bold { font-weight: bold; }
+    .font-semibold { font-weight: 600; }
+    .uppercase { text-transform: uppercase; }
+    .p-2 { padding: 8px; }
+    .p-3 { padding: 12px; }
+    .p-8 { padding: 24px; }
+    .space-y-6 > * + * { margin-top: 20px; }
+    .space-y-3 > * + * { margin-top: 12px; }
+    .space-y-1 > * + * { margin-top: 4px; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gap-4 { gap: 16px; }
+    .rounded { border-radius: 6px; }
+    .w-40 { width: 160px; }
+    .pt-1 { padding-top: 4px; }
+    .pt-8 { padding-top: 32px; }
+    .text-xs { font-size: 11px; }
+    .text-sm { font-size: 13px; }
+    .text-lg { font-size: 16px; }
+    .text-2xl { font-size: 22px; }
+    .underline { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  ${printSheet.innerHTML}
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 500);
+    };
+  <\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `GSEB_12_Physics_Journal_${activeModule}_${Date.now()}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize on Page Load
+    window.onload = () => {
+      updatePhotoelectric();
+      updateRutherford();
+      updateBohrModel();
+      updateDecaySimulation();
+      updatePnDiode();
+      updateZenerRegulator();
+      selectLogicGate('AND');
+    };
+  </script>
+</body>
+</html>

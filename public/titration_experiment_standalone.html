@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SciLab 12 Pro — સર્વોચ્ચ વર્ચ્યુઅલ સાયન્સ લેબ અને ટાઇટ્રેશન સિમ્યુલેટર</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+  
+  <!-- Google Fonts: Noto Sans Gujarati & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      font-family: 'Noto Sans Gujarati', 'Inter', -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Print Styles for Printable Lab Report */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .card-print {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      table th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+      }
+      table td {
+        color: #0f172a !important;
+      }
+    }
+
+    /* Stopcock Rotation */
+    .stopcock-handle {
+      transform-origin: center;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .stopcock-handle.open {
+      transform: rotate(90deg);
+    }
+    .stopcock-handle.drop {
+      transform: rotate(45deg);
+    }
+
+    /* Swirl Animation */
+    @keyframes flaskSwirl {
+      0% { transform: rotate(0deg) translateX(0); }
+      25% { transform: rotate(3deg) translateX(3px); }
+      75% { transform: rotate(-3deg) translateX(-3px); }
+      100% { transform: rotate(0deg) translateX(0); }
+    }
+    .swirling {
+      animation: flaskSwirl 0.5s ease-in-out infinite;
+    }
+
+    /* Drop Animation */
+    @keyframes singleDropFall {
+      0% { transform: translateY(0) scaleY(1); opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(85px) scaleY(1.3); opacity: 0; }
+    }
+    .drop-falling {
+      animation: singleDropFall 0.35s cubic-bezier(0.55, 0.055, 0.675, 0.19) infinite;
+    }
+
+    /* Glass reflection sheen */
+    .glass-sheen {
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 60%, transparent 100%);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col p-2 sm:p-4 selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="no-print bg-slate-900/90 border border-slate-800 rounded-3xl p-3 sm:p-4 mb-4 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-3">
+    <div class="flex items-center gap-3 w-full md:w-auto">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 via-sky-500 to-indigo-600 p-0.5 shadow-lg shadow-cyan-500/20 flex items-center justify-center shrink-0">
+        <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center text-xl">
+          ⚗️
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <span>SciLab 12 Pro</span>
+            <span class="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800 px-2 py-0.5 rounded-full font-bold">
+              GSEB Science
+            </span>
+          </h1>
+          <span class="text-[10px] bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2 py-0.5 rounded-full font-bold">
+            ✨ પટેલ જીગર (Patel Jigar)
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">સર્વોચ્ચ ઇન્ટરેક્ટિવ કેમિસ્ટ્રી અને ફિઝિક્સ વર્ચ્યુઅલ સાયન્સ લેબ</p>
+      </div>
+    </div>
+
+    <!-- Multi-Experiment Navigation Tabs -->
+    <div class="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 p-1.5 rounded-2xl overflow-x-auto w-full md:w-auto scrollbar-none">
+      <button onclick="switchExperiment('titration')" id="tab-titration" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-lg shadow-pink-950/50">
+        <span>🧪 ટાઇટ્રેશન (Titration)</span>
+      </button>
+      <button onclick="switchExperiment('ohms')" id="tab-ohms" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-900">
+        <span>⚡ ઓહ્મનો નિયમ (Ohm's Law)</span>
+      </button>
+      <button onclick="switchExperiment('salt')" id="tab-salt" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-900">
+        <span>🧂 ક્ષાર પૃથક્કરણ (Salt Analysis)</span>
+      </button>
+      <button onclick="switchExperiment('optics')" id="tab-optics" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-900">
+        <span>🔍 ઓપ્ટિક્સ (Lens Optics)</span>
+      </button>
+    </div>
+
+    <!-- Quick Global Actions -->
+    <div class="flex items-center gap-2 self-end md:self-auto">
+      <button onclick="window.print()" class="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-950/40 flex items-center gap-1.5 transition active:scale-95">
+        <span>🖨️ PDF લેબ રિપોર્ટ</span>
+      </button>
+      <button onclick="resetCurrentExperiment()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition" title="પ્રયોગ ફરીથી શરૂ કરો (Reset)">
+        🔄
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= PRINTABLE LAB REPORT HEADER (Print Only) ================= -->
+  <div class="hidden print-only mb-6 border-b-2 border-slate-900 pb-4">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-black text-slate-900">ગુજરાત માધ્યમિક અને ઉચ્ચતર માધ્યમિક શિક્ષણ બોર્ડ (GSEB)</h1>
+        <h2 class="text-lg font-bold text-slate-700">ધોરણ-૧૨ વિજ્ઞાન પ્રવાહ • રસાયણવિજ્ઞાન & ભૌતિકવિજ્ઞાન પ્રાયોગિક જર્નલ રિપોર્ટ</h2>
+      </div>
+      <div class="text-right text-xs">
+        <p><strong>તારીખ:</strong> <span id="print-date"></span></p>
+        <p><strong>સોફ્ટવેર:</strong> SciLab 12 Pro (પટેલ જીગર)</p>
+      </div>
+    </div>
+    <div class="mt-3 grid grid-cols-3 gap-2 text-xs bg-slate-100 p-2 rounded">
+      <p><strong>વિદ્યાર્થીનું નામ:</strong> <span id="print-student-name">જીગર (JIGAR)</span></p>
+      <p><strong>રોલ નંબર:</strong> 12045</p>
+      <p><strong>વિષય:</strong> રસાયણવિજ્ઞાન કદમાપક પૃથક્કરણ</p>
+    </div>
+  </div>
+
+  <!-- ================= 1. EXPERIMENT: TITRATION LAB ================= -->
+  <main id="view-titration" class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+    
+    <!-- Left Column: Interactive Titration Apparatus Stage (7 Cols) -->
+    <section class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col shadow-2xl relative overflow-hidden">
+      
+      <!-- Stage Header & Step Guide -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-pink-500 animate-pulse"></span>
+          <h2 class="text-sm font-extrabold text-slate-200">
+            એસિડ-બેઇઝ ટાઇટ્રેશન ડિજિટલ બેન્ચ (HCl vs NaOH)
+          </h2>
+        </div>
+        <span id="titration-stage-badge" class="text-[11px] font-bold text-cyan-400 bg-cyan-950/80 border border-cyan-800 px-2.5 py-1 rounded-full">
+          સ્ટેપ ૧: ૧૦ mL HCl પિપેટ કરો
+        </span>
+      </div>
+
+      <!-- Step Navigator Pills -->
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-2 mb-3 text-center text-[10px] sm:text-xs font-bold">
+        <div id="step-pill-1" class="p-1.5 sm:p-2 rounded-xl bg-cyan-950 text-cyan-300 border border-cyan-700 shadow-sm transition">
+          ૧. પિપેટ (10 ml)
+        </div>
+        <div id="step-pill-2" class="p-1.5 sm:p-2 rounded-xl bg-slate-950 text-slate-500 border border-slate-800 transition">
+          ૨. સૂચક (૨-૩ ટીપાં)
+        </div>
+        <div id="step-pill-3" class="p-1.5 sm:p-2 rounded-xl bg-slate-950 text-slate-500 border border-slate-800 transition">
+          ૩. બ્યુરેટ NaOH
+        </div>
+        <div id="step-pill-4" class="p-1.5 sm:p-2 rounded-xl bg-slate-950 text-slate-500 border border-slate-800 transition">
+          ૪. અંતિમ બિંદુ & વાચન
+        </div>
+      </div>
+
+      <!-- Stage Visual Canvas -->
+      <div class="relative w-full h-[440px] sm:h-[480px] bg-gradient-to-b from-[#070b14] via-[#0d1527] to-[#070b14] border border-slate-800/80 rounded-2xl flex items-center justify-center overflow-hidden">
+        
+        <!-- Ambient Laboratory Glow -->
+        <div class="absolute w-96 h-96 rounded-full bg-sky-500/10 blur-3xl pointer-events-none -top-10 -right-10"></div>
+        <div class="absolute w-80 h-80 rounded-full bg-pink-500/10 blur-3xl pointer-events-none -bottom-10 -left-10"></div>
+
+        <!-- Floating Quick Chemical Reagent Tools (Top-Left) -->
+        <div class="absolute top-3 left-3 flex flex-col gap-2 z-20">
+          
+          <!-- Pipette Box -->
+          <div class="bg-slate-950/90 border border-slate-800 p-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 backdrop-blur-md">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-lg">
+              🧪
+            </div>
+            <div>
+              <p class="text-[11px] font-bold text-slate-200">10 mL વોલ્યુમેટ્રિક પિપેટ</p>
+              <button id="btn-pipette" onclick="actionPipetteAcid()" class="mt-1 px-3 py-1 bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-500 hover:to-cyan-500 text-white text-[11px] font-extrabold rounded-lg shadow transition active:scale-95 flex items-center gap-1">
+                <span>૧૦ mL HCl ભરો</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Phenolphthalein Dropper Box -->
+          <div class="bg-slate-950/90 border border-slate-800 p-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 backdrop-blur-md">
+            <div class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-lg">
+              💧
+            </div>
+            <div>
+              <p class="text-[11px] font-bold text-pink-300">ફેનોલ્ફથેલીન ડ્રોપર</p>
+              <button id="btn-indicator" onclick="actionAddIndicator()" disabled class="mt-1 px-3 py-1 bg-pink-600 hover:bg-pink-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[11px] font-extrabold rounded-lg shadow transition active:scale-95 flex items-center gap-1">
+                <span>૨-૩ ટીપાં ઉમેરો</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Real-time Meniscus Zoom Gauge (Top-Right) -->
+        <div class="absolute top-3 right-3 bg-slate-950/95 border border-cyan-500/40 p-2.5 rounded-2xl shadow-2xl backdrop-blur-md z-20 text-right">
+          <span class="text-[10px] text-slate-400 font-bold block">ચોક્કસ બ્યુરેટ વાચન (Meniscus):</span>
+          <div class="flex items-baseline justify-end gap-1">
+            <span id="burette-readout-large" class="text-2xl font-black text-cyan-300 font-mono tracking-tight">0.00</span>
+            <span class="text-xs font-bold text-slate-400">mL</span>
+          </div>
+          <span id="endpoint-delta-hint" class="text-[9px] text-amber-300 font-semibold block mt-0.5">
+            સૂચક: રંગહીન
+          </span>
+        </div>
+
+        <!-- Lab Retort Stand Assembly -->
+        <div class="absolute bottom-6 w-44 h-3.5 bg-slate-700 rounded border border-slate-600 shadow-2xl"></div>
+        <div class="absolute bottom-9 left-[calc(50%-75px)] w-2.5 h-[380px] bg-gradient-to-r from-slate-400 via-slate-200 to-slate-500 rounded-sm"></div>
+        <div class="absolute top-28 left-[calc(50%-75px)] w-20 h-2.5 bg-slate-600 rounded"></div>
+
+        <!-- 50 mL Glass Burette Assembly -->
+        <div class="absolute top-10 left-[calc(50%-10px)] flex flex-col items-center z-10">
+          
+          <!-- Glass Tube -->
+          <div class="relative w-5 h-64 bg-white/10 border-2 border-white/40 rounded-t-lg rounded-b overflow-hidden shadow-2xl backdrop-blur-sm">
+            <!-- Liquid column inside burette (NaOH) -->
+            <div id="burette-column" class="absolute bottom-0 inset-x-0 bg-gradient-to-r from-sky-400/50 via-sky-300/60 to-cyan-400/50 transition-all duration-150 border-t-2 border-cyan-300" style="height: 100%;"></div>
+            
+            <!-- Milliliter Tick marks -->
+            <div class="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent,transparent_8px,rgba(255,255,255,0.4)_8px,rgba(255,255,255,0.4)_9px)] pointer-events-none"></div>
+            
+            <!-- Major marks: 0, 10, 20, 30, 40, 50 -->
+            <div class="absolute right-0.5 top-2 text-[7px] text-white/80 font-mono pointer-events-none">0</div>
+            <div class="absolute right-0.5 top-14 text-[7px] text-white/80 font-mono pointer-events-none">10</div>
+            <div class="absolute right-0.5 top-28 text-[7px] text-white/80 font-mono pointer-events-none">20</div>
+            <div class="absolute right-0.5 top-42 text-[7px] text-white/80 font-mono pointer-events-none">30</div>
+            <div class="absolute right-0.5 bottom-12 text-[7px] text-white/80 font-mono pointer-events-none">40</div>
+            <div class="absolute right-0.5 bottom-2 text-[7px] text-white/80 font-mono pointer-events-none">50</div>
+          </div>
+
+          <!-- Virtual Stopcock Valve (Clickable) -->
+          <div onclick="toggleStopcock()" class="relative w-9 h-6 bg-slate-300 border border-slate-500 rounded cursor-pointer flex items-center justify-center my-0.5 shadow-lg group" title="વાલ્વ ખોલવા/બંધ કરવા અહીં ક્લિક કરો">
+            <div id="stopcock-visual-handle" class="stopcock-handle w-2 h-7 bg-amber-500 rounded group-hover:bg-amber-400 shadow"></div>
+          </div>
+
+          <!-- Burette Tip Nozzle -->
+          <div class="w-1.5 h-6 bg-white/20 border-x border-b border-white/50 rounded-b"></div>
+        </div>
+
+        <!-- Animated Liquid Drop Falling into Flask -->
+        <div id="burette-drop" class="absolute top-[350px] left-[calc(50%-2.5px)] w-1.5 h-2.5 bg-cyan-400 rounded-full opacity-0 pointer-events-none z-10"></div>
+
+        <!-- White Ceramic Tile under Flask -->
+        <div class="absolute bottom-6 w-28 h-2 bg-white border border-slate-300 rounded-sm shadow-xl"></div>
+
+        <!-- Conical Flask (ચંબુ) -->
+        <div id="conical-flask" class="absolute bottom-8 w-24 h-28 flex flex-col items-center z-10 transition-transform">
+          <!-- Flask Neck -->
+          <div class="w-6 h-10 bg-white/10 border-x-2 border-t-2 border-white/40 rounded-t-sm backdrop-blur-sm"></div>
+          <!-- Flask Triangular Body -->
+          <div class="relative w-24 h-20 bg-white/10 [clip-path:polygon(38%_0%,62%_0%,100%_100%,0%_100%)] border-b-2 border-white/50 backdrop-blur-sm overflow-hidden flex items-end">
+            <!-- Flask Liquid (Color Changing!) -->
+            <div id="flask-liquid" class="w-full h-0 bg-sky-200/40 transition-all duration-300 ease-out"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Burette Drop-by-Drop Flow Controls Deck -->
+      <div class="mt-3 bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <span class="text-[10px] text-slate-400 block font-bold">સ્ટોપકોક વાલ્વ સ્થિતિ:</span>
+          <span id="valve-state-text" class="text-xs font-black text-rose-400">🛑 બંધ (Closed)</span>
+        </div>
+
+        <!-- Action Control Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button id="btn-drop-single" onclick="addSingleBuretteDrop()" disabled class="px-3 py-1.5 bg-sky-900/60 hover:bg-sky-800 disabled:opacity-40 text-cyan-300 border border-sky-700/60 text-xs font-bold rounded-xl transition active:scale-95 flex items-center gap-1">
+            <span>💧 ૧ ટીપું (+0.05 ml)</span>
+          </button>
+          
+          <button id="btn-flow-toggle" onclick="toggleStopcock()" disabled class="px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 disabled:opacity-40 text-white text-xs font-black rounded-xl shadow-lg shadow-cyan-950/50 transition active:scale-95 flex items-center gap-1">
+            <span id="flow-btn-label">▶️ બુંદ-બુંદ પ્રવાહ ચાલુ</span>
+          </button>
+
+          <button id="btn-swirl-flask" onclick="swirlFlask()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold rounded-xl transition active:scale-95 flex items-center gap-1">
+            <span>🌪️ હલાવો (Swirl)</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Smart Calculation, AI Error Detector & Observation Table (5 Cols) -->
+    <section class="lg:col-span-5 space-y-4">
+      
+      <!-- Smart Observation Entry & Auto Calculations -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📊</span>
+            <h3 class="text-sm font-black text-slate-100">અવલોકન કોઠો & AI ત્રુટિ નિવારણ</h3>
+          </div>
+          <button onclick="recordCurrentTrialReading()" id="btn-record-reading" disabled class="px-3 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow transition">
+            ➕ વાચન નોંધો
+          </button>
+        </div>
+
+        <!-- Live Metrics Cards -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-950 p-2 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block font-semibold">HCl કદ (V₁)</span>
+            <span id="metric-acid-vol" class="text-xs sm:text-sm font-black text-sky-400">0.0 mL</span>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block font-semibold">NaOH વપરાયું (V₂)</span>
+            <span id="metric-base-vol" class="text-xs sm:text-sm font-black text-pink-400">0.0 mL</span>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block font-semibold">રંગ સ્થિતિ</span>
+            <span id="metric-color-state" class="text-xs sm:text-sm font-black text-slate-400">રંગહીન</span>
+          </div>
+        </div>
+
+        <!-- Dynamic Observations Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-center text-xs border border-slate-800 rounded-xl overflow-hidden">
+            <thead class="bg-slate-950 text-slate-400 font-bold">
+              <tr>
+                <th class="p-2 border-b border-slate-800">ક્રમ</th>
+                <th class="p-2 border-b border-slate-800">શરૂઆત (mL)</th>
+                <th class="p-2 border-b border-slate-800">અંતિમ (mL)</th>
+                <th class="p-2 border-b border-slate-800">વપરાયેલ (mL)</th>
+                <th class="p-2 border-b border-slate-800">પરિણામ</th>
+              </tr>
+            </thead>
+            <tbody id="titration-table-body" class="divide-y divide-slate-800 text-slate-300">
+              <tr>
+                <td colspan="5" class="p-3 text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. પ્રયોગ પૂર્ણ કરી 'વાચન નોંધો' દબાવો.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- AI Titration Error & Molarity Calculator Box -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold text-cyan-400 flex items-center gap-1">
+              <span>🤖 સ્માર્ટ AI કૅલ્ક્યુલેટર & ત્રુટિ શોધક</span>
+            </span>
+            <span class="text-[10px] text-slate-500">N₁V₁ = N₂V₂</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">સુસંગત વાચન (V₂):</span>
+              <span id="calc-concordant-vol" class="text-sm font-mono font-bold text-white">-- mL</span>
+            </div>
+            <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">અજ્ઞાત HCl સાંદ્રતા (N₁):</span>
+              <span id="calc-normality-result" class="text-sm font-mono font-bold text-emerald-400">-- N</span>
+            </div>
+          </div>
+
+          <!-- Dynamic AI Feedback Message Banner -->
+          <div id="ai-titration-feedback" class="p-2.5 rounded-xl text-xs bg-slate-900 border border-slate-800 text-slate-300 flex items-start gap-2">
+            <span class="text-base shrink-0">💡</span>
+            <p id="ai-feedback-text">પિપેટ વડે 10 mL એસિડ લઈ ફેનોલ્ફથેલીનના ૨-૩ ટીપાં ઉમેરો. અંતિમ બિંદુ આશરે 10.00 mL નજીક આવશે.</p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ================= 2. EXPERIMENT: OHM'S LAW LAB ================= -->
+  <main id="view-ohms" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+    <section class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+      <div>
+        <h2 class="text-base font-extrabold text-sky-400 mb-1">⚡ ઓહ્મનો નિયમ પરિપથ સિમ્યુલેટર (V = I × R)</h2>
+        <p class="text-xs text-slate-400 mb-4">વાહક તારનો અવરોધ શોધવા વિદ્યુતસ્થિતિમાન (V) અને વિદ્યુતપ્રવાહ (I) વચ્ચેનો સંબંધ ચકાસો.</p>
+        
+        <!-- Interactive Circuit Canvas -->
+        <div class="w-full h-64 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-around p-4 relative">
+          <!-- Battery -->
+          <div class="text-center">
+            <div class="w-14 h-24 bg-gradient-to-b from-amber-500 to-amber-700 rounded-xl flex items-center justify-center font-bold text-slate-950 shadow-lg">
+              🔋 6V
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 block">બેટરી (6V)</span>
+          </div>
+
+          <!-- Voltmeter Dial -->
+          <div class="w-24 h-24 rounded-full bg-slate-900 border-4 border-sky-500 flex flex-col items-center justify-center shadow-lg">
+            <span class="text-[9px] text-slate-400 font-bold">વોલ્ટમીટર (V)</span>
+            <span id="ohms-voltmeter" class="text-base font-mono font-black text-sky-300">2.50 V</span>
+          </div>
+
+          <!-- Ammeter Dial -->
+          <div class="w-24 h-24 rounded-full bg-slate-900 border-4 border-emerald-500 flex flex-col items-center justify-center shadow-lg">
+            <span class="text-[9px] text-slate-400 font-bold">એમીટર (A)</span>
+            <span id="ohms-ammeter" class="text-base font-mono font-black text-emerald-300">0.50 A</span>
+          </div>
+
+          <!-- Resistance Coil -->
+          <div class="text-center">
+            <div class="w-16 h-8 bg-slate-800 border-2 border-dashed border-amber-400 rounded flex items-center justify-center font-mono text-xs text-amber-300 font-bold">
+              R = 5.0 Ω
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 block">અવરોધક તાર</span>
+          </div>
+        </div>
+
+        <!-- Rheostat Slider -->
+        <div class="mt-4 bg-slate-950 p-3 rounded-2xl border border-slate-800">
+          <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+            <span>રિયોસ્ટેટ સ્થિતિ (ચલ અવરોધ):</span>
+            <span id="rheo-slider-val" class="text-sky-400">50%</span>
+          </div>
+          <input type="range" id="ohms-rheo-slider" min="10" max="90" value="50" oninput="updateOhmsPhysics()" class="w-full accent-sky-400 cursor-pointer">
+        </div>
+      </div>
+
+      <button onclick="recordOhmsReading()" class="mt-4 w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow transition">
+        ➕ ઓહ્મ અવલોકન કોઠામાં ઉમેરો
+      </button>
+    </section>
+
+    <!-- Ohms Table -->
+    <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+      <div>
+        <h3 class="text-sm font-black text-slate-200 border-b border-slate-800 pb-2 mb-3">ઓહ્મનો નિયમ: અવલોકન કોઠો</h3>
+        <table class="w-full text-center text-xs border border-slate-800 rounded-xl overflow-hidden">
+          <thead class="bg-slate-950 text-slate-400">
+            <tr>
+              <th class="p-2">ક્રમ</th>
+              <th class="p-2">વોલ્ટેજ V (વોલ્ટ)</th>
+              <th class="p-2">પ્રવાહ I (એમ્પીયર)</th>
+              <th class="p-2">R = V/I (Ω)</th>
+            </tr>
+          </thead>
+          <tbody id="ohms-table-body" class="divide-y divide-slate-800 text-slate-300">
+            <tr>
+              <td class="p-2">1</td>
+              <td class="p-2">1.50 V</td>
+              <td class="p-2">0.30 A</td>
+              <td class="p-2 text-emerald-400 font-bold">5.00 Ω</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 mt-4 text-xs">
+        <p class="text-slate-400">સરેરાશ અવરોધ: <strong id="ohms-mean-res" class="text-emerald-300 font-mono">5.00 Ω</strong></p>
+        <p class="text-slate-400 mt-1">V-I આલેખનો ઢાળ: <strong class="text-sky-300 font-mono">Slope = 1/R = 0.20 A/V</strong></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 3. EXPERIMENT: SALT ANALYSIS ================= -->
+  <main id="view-salt" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+    <section class="lg:col-span-12 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div>
+        <h2 class="text-base font-extrabold text-amber-400">🧂 અકાર્બનિક ક્ષાર ગુણાત્મક પૃથક્કરણ (Inorganic Qualitative Analysis)</h2>
+        <p class="text-xs text-slate-400">ધન આયન (Cation) અને ઋણ આયન (Anion) ની વ્યવસ્થિત પરખ કસોટીઓ</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Test 1 -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <span class="text-xs font-black text-sky-400 block">૧. એમોનિયમ આયન (NH₄⁺) પરખ</span>
+          <p class="text-xs text-slate-300">ક્ષાર + NaOH દ્રાવણ ઉમેરી ગરમ કરો:</p>
+          <button onclick="alert('પરિણામ: તીવ્ર એમોનિયા વાયુ ઉત્પન્ન થાય છે, જે નેસ્લર પ્રક્રિયક સાથે કથ્થાઈ અવક્ષેપ આપે છે. (NH₄⁺ હાજર)')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs rounded-xl border border-slate-700">
+            કસોટી કરો
+          </button>
+        </div>
+        <!-- Test 2 -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <span class="text-xs font-black text-rose-400 block">૨. ક્લોરાઈડ આયન (Cl⁻) પરખ</span>
+          <p class="text-xs text-slate-300">ક્ષારનું જલીય દ્રાવણ + AgNO₃:</p>
+          <button onclick="alert('પરિણામ: દહીં જેવા સફેદ અવક્ષેપ (AgCl) મળે છે, જે NH₄OH માં દ્રાવ્ય થાય છે. (Cl⁻ હાજર)')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold text-xs rounded-xl border border-slate-700">
+            કસોટી કરો
+          </button>
+        </div>
+        <!-- Test 3 -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <span class="text-xs font-black text-emerald-400 block">૩. સલ્ફેટ આયન (SO₄²⁻) પરખ</span>
+          <p class="text-xs text-slate-300">ક્ષારનું દ્રાવણ + BaCl₂:</p>
+          <button onclick="alert('પરિણામ: સફેદ અદ્રાવ્ય BaSO₄ ના અવક્ષેપ મળે છે, જે સાંદ્ર HCl માં અદ્રાવ્ય રહે છે. (SO₄²⁻ હાજર)')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-xs rounded-xl border border-slate-700">
+            કસોટી કરો
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 4. EXPERIMENT: OPTICS LAB ================= -->
+  <main id="view-optics" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+    <section class="lg:col-span-12 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+      <h2 class="text-base font-extrabold text-cyan-400">🔍 બહિર્ગોળ લેન્સની કેન્દ્રલંબાઈ (Focal Length of Convex Lens)</h2>
+      <p class="text-xs text-slate-400">લેન્સ ફોર્મ્યુલા: 1/f = 1/v - 1/u દ્વારા કેન્દ્રલંબાઈ f શોધો.</p>
+
+      <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 text-center space-y-4">
+        <div class="flex items-center justify-center gap-8">
+          <div>
+            <span class="text-xs text-slate-400 block">વસ્તુ અંતર (u)</span>
+            <span class="text-lg font-mono font-bold text-amber-300">-30.0 cm</span>
+          </div>
+          <div class="w-16 h-24 border-2 border-cyan-400 rounded-[50%] flex items-center justify-center text-xs text-cyan-300">
+            લેન્સ
+          </div>
+          <div>
+            <span class="text-xs text-slate-400 block">પ્રતિબિંબ અંતર (v)</span>
+            <span class="text-lg font-mono font-bold text-emerald-300">+20.0 cm</span>
+          </div>
+        </div>
+        <div class="p-3 bg-slate-900 rounded-xl inline-block text-xs font-mono text-cyan-300">
+          f = (u × v) / (u - v) = (-30 × 20) / (-30 - 20) = -600 / -50 = <strong class="text-white font-bold">+12.0 cm</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="no-print mt-4 border-t border-slate-900 pt-3 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <span>SciLab 12 Pro • ધોરણ-૧૨ સાયન્સ વર્ચ્યુઅલ પ્રેક્ટિકલ લેબ</span>
+    <span class="text-amber-400 font-semibold bg-amber-950/60 border border-amber-800/60 px-2 py-0.5 rounded-lg text-[11px]">
+      ✨ નિર્માતા: પટેલ જીગર (Patel Jigar)
+    </span>
+  </footer>
+
+  <!-- ================= JAVASCRIPT CONTROLLER ENGINE ================= -->
+  <script>
+    // Set print report date
+    document.getElementById('print-date').innerText = new Date().toLocaleDateString('gu-IN', {
+      day: '2-digit', month: '2-digit', year: 'numeric'
+    });
+
+    // Navigation Switcher
+    function switchExperiment(name) {
+      ['titration', 'ohms', 'salt', 'optics'].forEach(exp => {
+        document.getElementById(`view-${exp}`).classList.add('hidden');
+        document.getElementById(`tab-${exp}`).className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-900';
+      });
+
+      document.getElementById(`view-${name}`).classList.remove('hidden');
+      document.getElementById(`tab-${name}`).className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-lg shadow-pink-950/50';
+    }
+
+    // ----------------------------------------------------------------
+    // TITRATION STATE & SIMULATION ENGINE
+    // ----------------------------------------------------------------
+    let titrStep = 1;
+    let hasAcid = false;
+    let hasIndicator = false;
+    let buretteVolume = 0.00;
+    let isFlowing = false;
+    let flowInterval = null;
+    const TARGET_EQUIVALENCE = 10.00; // mL NaOH required for exact equivalence point
+
+    // Load saved titration readings from localStorage
+    let titrationReadings = [];
+    try {
+      const saved = localStorage.getItem('scilab12_pro_titration_readings');
+      if (saved) titrationReadings = JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTitrationTable();
+      updateTitrationCalculations();
+    });
+
+    // Step 1: Pipette 10 mL Acid into Flask
+    function actionPipetteAcid() {
+      if (hasAcid) return;
+      hasAcid = true;
+      document.getElementById('btn-pipette').disabled = true;
+      document.getElementById('flask-liquid').style.height = '35%';
+      document.getElementById('metric-acid-vol').innerText = '10.0 mL';
+      
+      // Update step indicator
+      setTitrationStep(2);
+      document.getElementById('btn-indicator').disabled = false;
+      document.getElementById('titration-stage-badge').innerText = 'સ્ટેપ ૨: ડ્રોપર વડે ૨-૩ ટીપાં ફેનોલ્ફથેલીન ઉમેરો';
+      document.getElementById('ai-feedback-text').innerText = 'સરસ! ૧૦ mL HCl કોનિકલ ફ્લાસ્કમાં લેવાઈ ગયું છે. હવે ફેનોલ્ફથેલીન સૂચક ઉમેરો.';
+    }
+
+    // Step 2: Add Indicator
+    function actionAddIndicator() {
+      if (!hasAcid) return;
+      hasIndicator = true;
+      document.getElementById('btn-indicator').disabled = true;
+
+      setTitrationStep(3);
+      document.getElementById('btn-drop-single').disabled = false;
+      document.getElementById('btn-flow-toggle').disabled = false;
+      document.getElementById('titration-stage-badge').innerText = 'સ્ટેપ ૩: બ્યુરેટમાંથી NaOH ઉમેરી ટાઇટ્રેશન શરૂ કરો';
+      document.getElementById('ai-feedback-text').innerText = 'ફેનોલ્ફથેલીન ઉમેરાઈ ગયું છે. એસિડમાં તે રંગહીન રહે છે. હવે બ્યુરેટનો વાલ્વ ખોલી બુંદ-બુંદ NaOH ઉમેરો.';
+      document.getElementById('endpoint-delta-hint').innerText = 'સૂચક ઉમેરાયેલ (રંગહીન)';
+    }
+
+    function setTitrationStep(stepNo) {
+      titrStep = stepNo;
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`step-pill-${i}`);
+        if (i < stepNo) {
+          pill.className = 'p-1.5 sm:p-2 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-700 transition font-bold';
+        } else if (i === stepNo) {
+          pill.className = 'p-1.5 sm:p-2 rounded-xl bg-cyan-950 text-cyan-300 border border-cyan-700 shadow-sm transition font-bold';
+        } else {
+          pill.className = 'p-1.5 sm:p-2 rounded-xl bg-slate-950 text-slate-500 border border-slate-800 transition font-bold';
+        }
+      }
+    }
+
+    // Step 3: Burette Stopcock Flow
+    function addSingleBuretteDrop() {
+      if (buretteVolume >= 50.0) return;
+      buretteVolume = Number((buretteVolume + 0.05).toFixed(2));
+      animateSingleDrop();
+      updateTitrationVisuals();
+    }
+
+    function toggleStopcock() {
+      const handle = document.getElementById('stopcock-visual-handle');
+      const stateText = document.getElementById('valve-state-text');
+      const flowBtnLabel = document.getElementById('flow-btn-label');
+      const dropElem = document.getElementById('burette-drop');
+
+      if (!isFlowing) {
+        isFlowing = true;
+        handle.classList.add('open');
+        stateText.innerText = '💧 પ્રવાહ ચાલુ છે (Flowing)';
+        stateText.className = 'text-xs font-black text-emerald-400';
+        flowBtnLabel.innerText = '⏸️ પ્રવાહ થોભો (Pause)';
+        dropElem.classList.add('drop-falling');
+
+        flowInterval = setInterval(() => {
+          if (buretteVolume >= 50.0) {
+            toggleStopcock();
+            return;
+          }
+          buretteVolume = Number((buretteVolume + 0.05).toFixed(2));
+          updateTitrationVisuals();
+        }, 120);
+      } else {
+        isFlowing = false;
+        clearInterval(flowInterval);
+        handle.classList.remove('open');
+        stateText.innerText = '🛑 બંધ (Closed)';
+        stateText.className = 'text-xs font-black text-rose-400';
+        flowBtnLabel.innerText = '▶️ બુંદ-બુંદ પ્રવાહ ચાલુ';
+        dropElem.classList.remove('drop-falling');
+      }
+    }
+
+    function animateSingleDrop() {
+      const drop = document.getElementById('burette-drop');
+      drop.classList.remove('drop-falling');
+      void drop.offsetWidth; // trigger reflow
+      drop.classList.add('drop-falling');
+      setTimeout(() => drop.classList.remove('drop-falling'), 350);
+    }
+
+    function swirlFlask() {
+      const flask = document.getElementById('conical-flask');
+      flask.classList.add('swirling');
+      setTimeout(() => flask.classList.remove('swirling'), 600);
+    }
+
+    // Update Visuals & Dynamic Color Transition
+    function updateTitrationVisuals() {
+      document.getElementById('burette-readout-large').innerText = buretteVolume.toFixed(2);
+      document.getElementById('metric-base-vol').innerText = buretteVolume.toFixed(2) + ' mL';
+
+      // Burette Column Liquid Height (0 - 50 mL)
+      const pct = Math.max(0, 100 - (buretteVolume / 50.0) * 100);
+      document.getElementById('burette-column').style.height = pct + '%';
+
+      // Flask Liquid Rise
+      if (hasAcid) {
+        const flaskPct = Math.min(85, 35 + (buretteVolume / 20.0) * 40);
+        document.getElementById('flask-liquid').style.height = flaskPct + '%';
+      }
+
+      // Exact Color Transition Dynamics
+      const flaskLiquid = document.getElementById('flask-liquid');
+      const metricColor = document.getElementById('metric-color-state');
+      const hint = document.getElementById('endpoint-delta-hint');
+
+      if (hasAcid && hasIndicator) {
+        if (buretteVolume >= TARGET_EQUIVALENCE && buretteVolume <= TARGET_EQUIVALENCE + 0.35) {
+          // Exact Equivalence Point: Faint Permanent Pink!
+          flaskLiquid.style.backgroundColor = 'rgba(244, 114, 182, 0.65)';
+          flaskLiquid.style.boxShadow = 'inset 0 0 15px rgba(244, 114, 182, 0.7)';
+          metricColor.innerText = 'આછો ગુલાબી (અંતિમ બિંદુ)';
+          metricColor.className = 'text-xs sm:text-sm font-black text-pink-400';
+          hint.innerText = '✨ અંતિમ બિંદુ આવી ગયું! (Faint Pink)';
+          setTitrationStep(4);
+          document.getElementById('btn-record-reading').disabled = false;
+          document.getElementById('titration-stage-badge').innerText = '🎉 અંતિમ બિંદુ પ્રાપ્ત થયું!';
+          document.getElementById('ai-feedback-text').innerText = 'અદ્ભુત! આછો ગુલાબી રંગ સ્થાયી થયો છે. આ તમારું સાચું અંતિમ બિંદુ છે. હવે "વાચન નોંધો" બટન દબાવો.';
+          
+          if (typeof confetti === 'function' && buretteVolume === TARGET_EQUIVALENCE) {
+            confetti({ particleCount: 35, spread: 50, origin: { y: 0.75 } });
+          }
+        } else if (buretteVolume > TARGET_EQUIVALENCE + 0.35) {
+          // Over-Titrated: Dark Pink / Magenta Error
+          flaskLiquid.style.backgroundColor = 'rgba(219, 39, 119, 0.9)';
+          flaskLiquid.style.boxShadow = 'inset 0 0 20px rgba(219, 39, 119, 0.9)';
+          metricColor.innerText = 'ઘેરો ગુલાબી (ઓવર)';
+          metricColor.className = 'text-xs sm:text-sm font-black text-rose-500';
+          hint.innerText = '⚠️ ઓવર ટાઇટ્રેશન (વધુ પડતો બેઇઝ)';
+          document.getElementById('btn-record-reading').disabled = false;
+          document.getElementById('ai-feedback-text').innerText = 'ધ્યાન આપો: ઘેરો ગુલાબી રંગ સૂચવે છે કે થોડા ટીપાં વધારે NaOH ઉમેરાઈ ગયા છે (ઓવર ટાઇટ્રેશન). ફરીથી નવો ટ્રાયલ લો.';
+        } else {
+          // Below Equivalence: Clear Colorless
+          flaskLiquid.style.backgroundColor = 'rgba(224, 242, 254, 0.45)';
+          flaskLiquid.style.boxShadow = 'none';
+          metricColor.innerText = 'રંગહીન';
+          metricColor.className = 'text-xs sm:text-sm font-black text-slate-400';
+          hint.innerText = `અંતિમ બિંદુ માટે હજુ ${(TARGET_EQUIVALENCE - buretteVolume).toFixed(2)} mL બાકી`;
+        }
+      }
+    }
+
+    // Step 4: Record Reading & LocalStorage
+    function recordCurrentTrialReading() {
+      if (buretteVolume <= 0) return;
+
+      const isExact = Math.abs(buretteVolume - TARGET_EQUIVALENCE) <= 0.35;
+      const reading = {
+        trialNo: titrationReadings.length + 1,
+        initial: "0.00",
+        final: buretteVolume.toFixed(2),
+        used: buretteVolume.toFixed(2),
+        status: isExact ? 'સાચો અંતિમ બિંદુ (આછો ગુલાબી)' : (buretteVolume > TARGET_EQUIVALENCE ? 'ઓવર ટાઇટ્રેશન (ઘેરો)' : 'અધૂરું વાચન')
+      };
+
+      titrationReadings.push(reading);
+      try {
+        localStorage.setItem('scilab12_pro_titration_readings', JSON.stringify(titrationReadings));
+      } catch (e) {}
+
+      renderTitrationTable();
+      updateTitrationCalculations();
+
+      // Reset for next trial
+      if (isFlowing) toggleStopcock();
+      buretteVolume = 0.00;
+      hasAcid = false;
+      hasIndicator = false;
+      document.getElementById('btn-pipette').disabled = false;
+      document.getElementById('btn-indicator').disabled = true;
+      document.getElementById('btn-drop-single').disabled = true;
+      document.getElementById('btn-flow-toggle').disabled = true;
+      document.getElementById('btn-record-reading').disabled = true;
+
+      document.getElementById('flask-liquid').style.height = '0%';
+      document.getElementById('burette-column').style.height = '100%';
+      document.getElementById('burette-readout-large').innerText = '0.00';
+      document.getElementById('metric-acid-vol').innerText = '0.0 mL';
+      document.getElementById('metric-base-vol').innerText = '0.0 mL';
+      document.getElementById('metric-color-state').innerText = 'રંગહીન';
+      document.getElementById('titration-stage-badge').innerText = 'સ્ટેપ ૧: ૧૦ mL HCl પિપેટ કરો';
+      setTitrationStep(1);
+    }
+
+    function renderTitrationTable() {
+      const tbody = document.getElementById('titration-table-body');
+      if (titrationReadings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી. પ્રયોગ પૂર્ણ કરી "વાચન નોંધો" દબાવો.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = titrationReadings.map(r => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="p-2 font-bold">${r.trialNo}</td>
+          <td class="p-2">${r.initial} mL</td>
+          <td class="p-2">${r.final} mL</td>
+          <td class="p-2 font-mono font-bold text-sky-400">${r.used} mL</td>
+          <td class="p-2 font-semibold ${r.status.includes('સાચો') ? 'text-emerald-400' : 'text-rose-400'}">
+            ${r.status}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateTitrationCalculations() {
+      if (titrationReadings.length === 0) {
+        document.getElementById('calc-concordant-vol').innerText = '-- mL';
+        document.getElementById('calc-normality-result').innerText = '-- N';
+        return;
+      }
+
+      // Calculate concordant volume V2
+      const lastVal = parseFloat(titrationReadings[titrationReadings.length - 1].used);
+      // N1 * V1 = N2 * V2 => N1 = (0.1 * V2) / 10.0
+      const n1 = ((0.1 * lastVal) / 10.0).toFixed(4);
+
+      document.getElementById('calc-concordant-vol').innerText = lastVal.toFixed(2) + ' mL';
+      document.getElementById('calc-normality-result').innerText = n1 + ' N';
+    }
+
+    function resetCurrentExperiment() {
+      if (confirm('શું તમે વર્તમાન પ્રયોગ રિસેટ કરવા માંગો છો?')) {
+        if (isFlowing) toggleStopcock();
+        buretteVolume = 0.00;
+        hasAcid = false;
+        hasIndicator = false;
+        document.getElementById('btn-pipette').disabled = false;
+        document.getElementById('btn-indicator').disabled = true;
+        document.getElementById('btn-drop-single').disabled = true;
+        document.getElementById('btn-flow-toggle').disabled = true;
+        document.getElementById('btn-record-reading').disabled = true;
+        document.getElementById('flask-liquid').style.height = '0%';
+        document.getElementById('burette-column').style.height = '100%';
+        document.getElementById('burette-readout-large').innerText = '0.00';
+        document.getElementById('metric-acid-vol').innerText = '0.0 mL';
+        document.getElementById('metric-base-vol').innerText = '0.0 mL';
+        document.getElementById('metric-color-state').innerText = 'રંગહીન';
+        setTitrationStep(1);
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // OHM'S LAW PHYSICS ENGINE
+    // ----------------------------------------------------------------
+    let ohmsReadings = [];
+    function updateOhmsPhysics() {
+      const sliderVal = document.getElementById('ohms-rheo-slider').value;
+      document.getElementById('rheo-slider-val').innerText = sliderVal + '%';
+
+      // Base resistance 5.0 ohms, adjust current based on rheostat
+      const current = (0.2 + (sliderVal / 100) * 0.6).toFixed(2);
+      const voltage = (current * 5.0).toFixed(2);
+
+      document.getElementById('ohms-ammeter').innerText = current + ' A';
+      document.getElementById('ohms-voltmeter').innerText = voltage + ' V';
+    }
+
+    function recordOhmsReading() {
+      const v = parseFloat(document.getElementById('ohms-voltmeter').innerText);
+      const i = parseFloat(document.getElementById('ohms-ammeter').innerText);
+      const r = (v / i).toFixed(2);
+
+      ohmsReadings.push({ v, i, r });
+      const tbody = document.getElementById('ohms-table-body');
+      tbody.innerHTML = ohmsReadings.map((row, idx) => `
+        <tr>
+          <td class="p-2">${idx + 1}</td>
+          <td class="p-2">${row.v} V</td>
+          <td class="p-2">${row.i} A</td>
+          <td class="p-2 text-emerald-400 font-bold">${row.r} Ω</td>
+        </tr>
+      `).join('');
+
+      const mean = (ohmsReadings.reduce((acc, row) => acc + parseFloat(row.r), 0) / ohmsReadings.length).toFixed(2);
+      document.getElementById('ohms-mean-res').innerText = mean + ' Ω';
+    }
+  </script>
+</body>
+</html>

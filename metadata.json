@@ -1,0 +1,6 @@
+{
+  "name": "SciLab 12",
+  "description": "ધોરણ-12 સાયન્સ (GSEB) ભૌતિકવિજ્ઞાન અને રસાયણવિજ્ઞાન ઇન્ટરેક્ટિવ પ્રેક્ટિકલ સિમ્યુલેટર (ઓહ્મનો નિયમ, વાયરિંગ, ટાઇટ્રેશન, ગ્રાફ અને જર્નલ).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

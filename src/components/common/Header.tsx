@@ -1,0 +1,518 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import { 
+  Atom, 
+  FlaskConical, 
+  BookMarked, 
+  FileCode2, 
+  Sparkles, 
+  Sliders, 
+  Zap, 
+  Bot,
+  Search,
+  Flame,
+  CloudCheck,
+  CheckCircle2,
+  Database,
+  Menu,
+  X,
+  Code2,
+  ExternalLink,
+  Layers,
+  Trophy,
+  ShieldCheck
+} from 'lucide-react';
+import { motion } from 'motion/react';
+import { LabSubject, ExperimentId, MainTab } from '../../types';
+import { appStorage } from '../../lib/storage';
+import { GSEB_PRACTICALS } from '../../data/gsebPracticals';
+import { PWAInstallButton } from './PWAComponents';
+
+interface HeaderProps {
+  activeTab: MainTab;
+  setActiveTab: (tab: MainTab) => void;
+  activeSubject: LabSubject;
+  setActiveSubject: (subject: LabSubject) => void;
+  activeExperiment: ExperimentId;
+  setActiveExperiment: (exp: ExperimentId) => void;
+  onOpenExporter: () => void;
+  onOpenSearch: () => void;
+  onOpenAiCodeModal?: () => void;
+  onOpenHackathonModal?: () => void;
+  onOpenPrivacy?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  activeTab,
+  setActiveTab,
+  activeSubject,
+  setActiveSubject,
+  activeExperiment,
+  setActiveExperiment,
+  onOpenExporter,
+  onOpenSearch,
+  onOpenAiCodeModal,
+  onOpenHackathonModal,
+  onOpenPrivacy
+}) => {
+  const [streak, setStreak] = useState<number>(1);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const updateStats = () => {
+      const stats = appStorage.getStats();
+      setStreak(stats.studyStreakDays || 1);
+      setSyncedAt(appStorage.getLastSyncedAt());
+    };
+
+    updateStats();
+    const unsubscribe = appStorage.subscribe(updateStats);
+    return () => unsubscribe();
+  }, []);
+
+  const navItems: { id: MainTab; label: string; icon: React.ReactNode; color: string }[] = [
+    {
+      id: 'ai_mode',
+      label: '✨ AI મોડ (Voice)',
+      icon: <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />,
+      color: 'from-amber-500 via-orange-500 to-rose-600',
+    },
+    {
+      id: 'assistant',
+      label: 'લેબ આસિસ્ટન્ટ (AI)',
+      icon: <Bot className="w-4 h-4" />,
+      color: 'from-teal-500 to-emerald-500',
+    },
+    {
+      id: 'extra_practicals',
+      label: '⭐ એક્સ્ટ્રા પ્રયોગો (Extra Lab)',
+      icon: <Layers className="w-4 h-4 text-emerald-300" />,
+      color: 'from-emerald-500 via-teal-500 to-cyan-600',
+    },
+    {
+      id: 'physics',
+      label: 'ભૌતિકવિજ્ઞાન (Physics)',
+      icon: <Atom className="w-4 h-4" />,
+      color: 'from-sky-500 to-blue-600',
+    },
+    {
+      id: 'chemistry',
+      label: 'રસાયણવિજ્ઞાન (Chemistry)',
+      icon: <FlaskConical className="w-4 h-4" />,
+      color: 'from-pink-500 to-rose-600',
+    },
+    {
+      id: 'journal',
+      label: 'નોંધપોથી (Journal)',
+      icon: <BookMarked className="w-4 h-4" />,
+      color: 'from-indigo-500 to-purple-600',
+    },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-2xl px-3 sm:px-6 py-2.5 transition-all">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+        
+        {/* Brand & Title */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <motion.div 
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setActiveTab('assistant')}
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group"
+          >
+            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-sky-950/60 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-200">
+              <img
+                src="/logo.png"
+                alt="SciLab 12 Logo"
+                className="w-full h-full object-cover rounded-full"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-black text-base sm:text-lg text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-pink-400 tracking-tight">
+                  SciLab 12
+                </h1>
+                <span className="text-[9px] sm:text-[10px] font-extrabold bg-sky-950/90 text-sky-300 border border-sky-800/80 px-1.5 sm:px-2 py-0.5 rounded-full shadow-inner">
+                  GSEB ધોરણ-૧૨
+                </span>
+                <span className="text-[9px] sm:text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/70 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                  ✨ નિર્માતા: પટેલ જીગર (Patel Jigar)
+                </span>
+              </div>
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block">
+                આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (ગુજરાતી માધ્યમ)
+              </p>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Desktop Primary Navigation Tabs */}
+        <nav className="hidden lg:flex items-center gap-1.5 bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                id={`nav-tab-${item.id}`}
+                onClick={() => {
+                  if (item.id === 'physics') setActiveSubject('physics');
+                  if (item.id === 'chemistry') setActiveSubject('chemistry');
+                  setActiveTab(item.id);
+                }}
+                className={`relative px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 z-10 ${
+                  isActive 
+                    ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40` 
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                }`}
+              >
+                <span className={isActive ? 'text-white' : 'text-slate-400'}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Header Right Actions */}
+        <div className="flex items-center gap-2">
+          {/* Study Streak Badge */}
+          <div 
+            title={`તમારી સતત અભ્યાસ સ્ટ્રીક: ${streak} દિવસ`}
+            className="flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2.5 py-1 rounded-xl text-[11px] font-extrabold shadow-sm"
+          >
+            <Flame className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
+            <span>{streak} દિવસ</span>
+          </div>
+
+          {/* Search Trigger Button */}
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            id="global-search-btn"
+            onClick={onOpenSearch}
+            className="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group"
+            title="પ્રયોગ શોધો (Ctrl+K અથવા /)"
+          >
+            <Search className="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform" />
+            <span className="text-sky-300 hidden sm:inline">પ્રયોગ શોધો</span>
+            <kbd className="hidden md:inline bg-slate-950 text-[9px] text-slate-400 px-1.5 py-0.5 rounded border border-slate-800 font-mono">
+              ⌘K
+            </kbd>
+          </motion.button>
+
+          {/* Advanced Physics Master Lab Standalone Direct Link */}
+          <a
+            href="/physics_master_lab.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden md:flex text-xs bg-gradient-to-r from-sky-950 via-indigo-950 to-purple-950 hover:from-sky-900 hover:to-indigo-900 text-sky-200 border border-sky-500/60 font-bold px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow-lg shadow-sky-950/50"
+            title="ફિઝિક્સ માસ્ટર લેબ (વિકિરણ, પરમાણુ, ન્યુક્લિયસ, સેમિકન્ડક્ટર) નવી વિંડોમાં ખોલો"
+          >
+            <span className="text-amber-400">⚡</span>
+            <span>માસ્ટર લેબ (Adv. Physics)</span>
+          </a>
+
+          {/* PWA App Install Button (shows when installable or on iOS Safari) */}
+          <PWAInstallButton compact />
+
+          {/* HTML Exporter Modal Button */}
+          <button
+            onClick={onOpenExporter}
+            className="hidden sm:flex text-xs bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow"
+            title="ઓફલાઇન વર્કિંગ HTML ફાઇલ ડાઉનલોડ કરો"
+          >
+            <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden md:inline">ઓફલાઇન</span> HTML
+          </button>
+
+          {/* Connected Partner App Link */}
+          <a
+            href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:flex text-xs bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow"
+            title="કનેક્ટ કરેલ પાર્ટનર સ્ટડી AI એપ ખોલો"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="hidden md:inline">પાર્ટનર</span> એપ
+          </a>
+
+          {/* Hackathon Pitch Kit & Video Demo Button */}
+          {onOpenHackathonModal && (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={onOpenHackathonModal}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-amber-950/50 cursor-pointer"
+              title="હેકાથોન (Smart Gujarat / SIH) પ્રેઝન્ટેશન PPT, વિડીયો સ્ક્રિપ્ટ અને સોલો ગાઇડ જુઓ"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
+              <span>🏆 હેકાથોન કિટ</span>
+              <span className="hidden sm:inline bg-amber-500/20 text-amber-200 text-[10px] px-1.5 py-0.5 rounded font-black border border-amber-500/30">PPT & Video</span>
+            </motion.button>
+          )}
+
+          {/* AI Code & Full API Documentation PDF Button */}
+          {onOpenAiCodeModal && (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={onOpenAiCodeModal}
+              className="hidden md:flex items-center gap-1.5 bg-gradient-to-r from-cyan-950 to-sky-950 hover:from-cyan-900 hover:to-sky-900 text-cyan-300 border border-cyan-500/50 hover:border-cyan-400 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-cyan-950/40 cursor-pointer"
+              title="AI ના બેકએન્ડ API નો તમામ કોડ અને PDF ડાઉનલોડ કરો"
+            >
+              <Code2 className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden lg:inline">AI API કોડ</span> <span className="bg-cyan-500/20 text-cyan-200 text-[10px] px-1.5 py-0.5 rounded font-extrabold border border-cyan-500/30">PDF</span>
+            </motion.button>
+          )}
+
+          {/* Privacy Policy Quick Button */}
+          {onOpenPrivacy && (
+            <button
+              onClick={onOpenPrivacy}
+              className="hidden sm:flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-700/50 font-bold px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer"
+              title="ગોપનીયતા નીતિ (Privacy Policy) જુઓ"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden lg:inline">Privacy</span>
+            </button>
+          )}
+
+          {/* Mobile Menu Toggle */}
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="lg:hidden p-1.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 hover:text-white"
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer Navigation */}
+      {isMobileMenuOpen && (
+        <motion.div 
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="lg:hidden mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2"
+        >
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (item.id === 'physics') setActiveSubject('physics');
+                  if (item.id === 'chemistry') setActiveSubject('chemistry');
+                  setActiveTab(item.id);
+                  setIsMobileMenuOpen(false);
+                }}
+                className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${
+                  isActive 
+                    ? 'bg-slate-800 border-sky-500/60 text-white shadow-md' 
+                    : 'bg-slate-900/60 border-slate-800/80 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <div className={`p-1 rounded-lg ${isActive ? 'bg-sky-500/20 text-sky-400' : 'text-slate-500'}`}>
+                  {item.icon}
+                </div>
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+
+          <a
+            href="/physics_master_lab.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-gradient-to-r from-sky-950/80 to-purple-950/80 border-sky-600/60 text-sky-200 transition shadow"
+          >
+            <span className="text-amber-400">⚡</span>
+            <span>ફિઝિક્સ માસ્ટર લેબ ખોલો (Class 12 Advanced Lab)</span>
+          </a>
+
+          <a
+            href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-indigo-950/60 border-indigo-700/60 text-indigo-300 transition"
+          >
+            <ExternalLink className="w-4 h-4 text-indigo-400" />
+            <span>🔗 પાર્ટનર સ્ટડી AI એપ ખોલો (Connected App)</span>
+          </a>
+
+          {onOpenHackathonModal && (
+            <button
+              onClick={() => {
+                onOpenHackathonModal();
+                setIsMobileMenuOpen(false);
+              }}
+              className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-gradient-to-r from-amber-950/90 to-yellow-950/90 border-amber-500/70 text-amber-200 transition shadow"
+            >
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>🏆 હેકાથોન કિટ (PPT, વિડીયો ડેમો & સોલો ગાઇડ)</span>
+            </button>
+          )}
+
+          {onOpenAiCodeModal && (
+            <button
+              onClick={() => {
+                onOpenAiCodeModal();
+                setIsMobileMenuOpen(false);
+              }}
+              className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-cyan-950/60 border-cyan-700/60 text-cyan-300 transition"
+            >
+              <Code2 className="w-4 h-4 text-cyan-400" />
+              <span>AI API નો તમામ કોડ & PDF ડાઉનલોડ</span>
+            </button>
+          )}
+
+          <div className="col-span-2 grid grid-cols-2 gap-2">
+            <PWAInstallButton fullWidth />
+            {onOpenPrivacy && (
+              <button
+                onClick={() => {
+                  onOpenPrivacy();
+                  setIsMobileMenuOpen(false);
+                }}
+                className="w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border bg-emerald-950/60 border-emerald-700/60 text-emerald-300 transition"
+              >
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>Privacy Policy</span>
+              </button>
+            )}
+          </div>
+
+          <div className="col-span-2 text-center pt-2.5 pb-1 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+            <span>SciLab 12 •</span>
+            <span className="text-amber-300 font-bold bg-amber-950/70 border border-amber-800/60 px-2 py-0.5 rounded-md text-[10px]">
+              ✨ નિર્માતા: પટેલ જીગર (Patel Jigar)
+            </span>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Sub-Experiment Fast Switcher Bar for Physics / Chemistry */}
+      {(activeTab === 'physics' || activeTab === 'chemistry') && (
+        <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-start gap-2 overflow-x-auto text-xs pb-0.5 scrollbar-none">
+          <span className="text-[11px] text-slate-400 font-semibold shrink-0 flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-amber-400" />
+            લાઈવ લેબ પસંદ કરો:
+          </span>
+
+          {/* Quick Select Dropdown for all practicals in this subject */}
+          <select
+            value={activeExperiment}
+            onChange={(e) => setActiveExperiment(e.target.value as ExperimentId)}
+            className="bg-slate-900 border border-slate-700 text-sky-300 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:border-sky-500 max-w-[280px] sm:max-w-xs truncate shrink-0"
+          >
+            {GSEB_PRACTICALS.filter(p => p.subject === activeSubject).map(p => (
+              <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+                {p.gujaratiTitle}
+              </option>
+            ))}
+          </select>
+
+          {/* Popular fast chips */}
+          {activeSubject === 'physics' ? (
+            <>
+              <button
+                onClick={() => setActiveExperiment('ohms_law')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'ohms_law'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                ઓહ્મનો નિયમ
+              </button>
+              <button
+                onClick={() => setActiveExperiment('meter_bridge')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'meter_bridge'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                મીટર બ્રિજ
+              </button>
+              <button
+                onClick={() => setActiveExperiment('potentiometer_emf')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'potentiometer_emf'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                પોટેન્શિયોમીટર
+              </button>
+              <button
+                onClick={() => setActiveExperiment('prism_deviation')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'prism_deviation'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                પ્રિઝમ વિચલન
+              </button>
+              <button
+                onClick={() => setActiveExperiment('pn_junction_diode')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'pn_junction_diode'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                p-n ડાયોડ
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setActiveExperiment('titration_acid_base')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'titration_acid_base'
+                    ? 'bg-pink-500/20 text-pink-300 border border-pink-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                એસિડ-બેઇઝ ટાઇટ્રેશન
+              </button>
+              <button
+                onClick={() => setActiveExperiment('salt_analysis')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'salt_analysis'
+                    ? 'bg-pink-500/20 text-pink-300 border border-pink-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                ક્ષાર વિશ્લેષણ (Salt)
+              </button>
+              <button
+                onClick={() => setActiveExperiment('chemical_kinetics')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'chemical_kinetics'
+                    ? 'bg-pink-500/20 text-pink-300 border border-pink-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                રાસાયણિક ગતિકી
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  );
+};

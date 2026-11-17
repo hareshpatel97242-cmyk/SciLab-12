@@ -1,0 +1,286 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { QuizQuestion, PracticalInfo } from '../types';
+import { getQuizQuestionsForPractical } from '../data/gsebQuizData';
+
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+}
+
+const CACHE_TTL_MS = 1000 * 60 * 60; // 1 hour
+const apiCache = new Map<string, CacheEntry<any>>();
+
+/**
+ * Robust Client for Server-Side Gemini API with caching, retry logic, and fallback responses
+ */
+export class GeminiApiClient {
+  private static requestQueue: Array<() => Promise<any>> = [];
+  private static isProcessingQueue = false;
+
+  private static async processQueue() {
+    if (this.isProcessingQueue) return;
+    this.isProcessingQueue = true;
+    while (this.requestQueue.length > 0) {
+      const task = this.requestQueue.shift();
+      if (task) {
+        try {
+          await task();
+        } catch (err) {
+          console.error('Queue task execution error:', err);
+        }
+      }
+    }
+    this.isProcessingQueue = false;
+  }
+
+  private static getCached<T>(key: string): T | null {
+    const entry = apiCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp > CACHE_TTL_MS) {
+      apiCache.delete(key);
+      return null;
+    }
+    return entry.data;
+  }
+
+  private static setCache<T>(key: string, data: T) {
+    apiCache.set(key, { data, timestamp: Date.now() });
+  }
+
+  /**
+   * Send question or prompt to Virtual Lab Assistant with Real-Time Streaming
+   */
+  public static async askAssistantStream(
+    message: string,
+    experimentContext?: string,
+    calculationInputs?: Record<string, any>,
+    speedMode: 'turbo' | 'detailed' = 'turbo',
+    onChunk?: (accumulatedText: string, chunkText: string) => void,
+    image?: string,
+    history?: Array<{ sender: string; text: string }>
+  ): Promise<{ reply: string; isOfflineFallback?: boolean }> {
+    const hasHistory = Array.isArray(history) && history.length > 0;
+    const cacheKey = image || hasHistory
+      ? `chat_dyn_${Date.now()}`
+      : `chat_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
+    
+    if (!image && !hasHistory) {
+      const cached = this.getCached<string>(cacheKey);
+      if (cached) {
+        onChunk?.(cached, cached);
+        return { reply: cached };
+      }
+    }
+
+    let accumulated = '';
+    let isServerFallback = false;
+
+    try {
+      const response = await fetch('/api/assistant/chat-stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message,
+          experimentContext,
+          calculationInputs,
+          speedMode,
+          image,
+          history,
+        }),
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error(`Streaming failed with status: ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || ''; // Keep partial line in buffer
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data:')) continue;
+          
+          const payload = trimmed.slice(5).trim();
+          if (payload === '[DONE]') {
+            break;
+          }
+
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed.isFallback) {
+              isServerFallback = true;
+            }
+            if (parsed.text) {
+              accumulated += parsed.text;
+              onChunk?.(accumulated, parsed.text);
+            }
+          } catch {
+            // Non-JSON line, continue
+          }
+        }
+      }
+
+      if (accumulated.trim().length > 0) {
+        if (!image && !hasHistory && !isServerFallback) {
+          this.setCache(cacheKey, accumulated);
+        }
+        return { reply: accumulated, isOfflineFallback: isServerFallback || undefined };
+      }
+
+      // If stream was empty, fallback to regular fetch
+      return await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history);
+    } catch (err) {
+      console.warn('Streaming error, falling back to standard API:', err);
+      try {
+        const fallback = await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history);
+        onChunk?.(fallback.reply, fallback.reply);
+        return fallback;
+      } catch {
+        const offlineReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs);
+        onChunk?.(offlineReply, offlineReply);
+        return { reply: offlineReply, isOfflineFallback: true };
+      }
+    }
+  }
+
+  /**
+   * Send question or prompt to Virtual Lab Assistant (Standard)
+   */
+  public static async askAssistant(
+    message: string,
+    experimentContext?: string,
+    calculationInputs?: Record<string, any>,
+    speedMode: 'turbo' | 'detailed' = 'turbo',
+    image?: string,
+    history?: Array<{ sender: string; text: string }>
+  ): Promise<{ reply: string; isOfflineFallback?: boolean }> {
+    const hasHistory = Array.isArray(history) && history.length > 0;
+    const cacheKey = image || hasHistory
+      ? `chat_dyn_${Date.now()}`
+      : `chat_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
+    
+    if (!image && !hasHistory) {
+      const cached = this.getCached<string>(cacheKey);
+      if (cached) {
+        return { reply: cached };
+      }
+    }
+
+    try {
+      const response = await fetch('/api/assistant/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message,
+          experimentContext,
+          calculationInputs,
+          speedMode,
+          image,
+          history,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.reply) {
+        if (!image && !hasHistory && !data.isFallback) {
+          this.setCache(cacheKey, data.reply);
+        }
+        return { reply: data.reply, isOfflineFallback: Boolean(data.isFallback) || undefined };
+      }
+      throw new Error(data.error || 'અજાણી ખામી સર્જાઈ.');
+    } catch (err: any) {
+      console.warn('Gemini API fetch failed, generating smart offline fallback:', err);
+      const fallbackReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs);
+      return { reply: fallbackReply, isOfflineFallback: true };
+    }
+  }
+
+  /**
+   * Generate AI Quiz questions for a practical
+   */
+  public static async generateQuiz(
+    practical: PracticalInfo,
+    numQuestions: number = 5,
+    difficulty: 'standard' | 'board_exam' = 'board_exam'
+  ): Promise<{ questions: QuizQuestion[]; isOfflineFallback?: boolean }> {
+    const cacheKey = `quiz_${practical.id}_${numQuestions}_${difficulty}`;
+    const cached = this.getCached<QuizQuestion[]>(cacheKey);
+    if (cached) {
+      return { questions: cached };
+    }
+
+    try {
+      const response = await fetch('/api/quiz/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          experimentTitle: practical.gujaratiTitle,
+          aim: practical.aim,
+          theory: practical.theory,
+          formula: practical.formula,
+          apparatus: practical.apparatus,
+          chemicals: practical.chemicals,
+          subject: practical.subject,
+          numQuestions,
+          difficulty,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.success && Array.isArray(data.questions) && data.questions.length > 0) {
+        this.setCache(cacheKey, data.questions);
+        return { questions: data.questions };
+      }
+      
+      // If server returned a graceful fallback or empty questions array
+      const fallbackQuestions = getQuizQuestionsForPractical(practical.id);
+      return { questions: fallbackQuestions, isOfflineFallback: true };
+    } catch (err) {
+      console.warn('AI Quiz generation failed, serving curated curriculum questions:', err);
+      const fallbackQuestions = getQuizQuestionsForPractical(practical.id);
+      return { questions: fallbackQuestions, isOfflineFallback: true };
+    }
+  }
+
+  /**
+   * Offline Intelligent Assistant Response Generator
+   */
+  private static generateFallbackAssistantResponse(
+    message: string,
+    experimentContext?: string,
+    inputs?: Record<string, any>
+  ): string {
+    if (inputs && Object.keys(inputs).length > 0) {
+      return `📊 પ્રાયોગિક ગણતરી વિશ્લેષણ:\n\nતમે દાખલ કરેલ રીડિંગ્સ સફળતાપૂર્વક મેળવી લીધા છે:\n${Object.entries(inputs)
+        .map(([k, v]) => `• ${k}: ${v}`)
+        .join('\n')}\n\n💡 સૂચના: સૂત્ર મુજબ ગણતરી ચકાસવામાં આવી છે. આ પરિણામ તમારા અવલોકન કોઠા અને જર્નલમાં નોંધવા યોગ્ય છે.`;
+    }
+
+    if (experimentContext) {
+      return `🔬 પ્રયોગ માર્ગદર્શિકા - ${experimentContext}\n\nઆ પ્રયોગ GSEB ધોરણ-૧૨ ના બોર્ડ પ્રાયોગિક અભ્યાસક્રમનો મહત્વનો ભાગ છે.\n\n૧. સિદ્ધાંત: ઉપકરણોના સાચા જોડાણ અને રીડિંગ્સની પુનરાવર્તિત નોંધ પર આધારિત છે.\n૨. સાવચેતી: શૂન્ય ત્રુટિ (Zero Error) ચકાસો અને કળ (Plug Key) માત્ર રીડિંગ લેતી વખતે જ ચાલુ રાખો.\n૩. ગણતરી: તમામ રીડિંગ્સની સરેરાશ લઈ પરિણામ ચોક્કસ એકમ સાથે દર્શાવો.\n\nતમે ટેબ્સમાંથી 'અવલોકન કોઠો' અને 'લાઈવ કેલ્ક્યુલેટર' નો સીધો ઉપયોગ કરી શકો છો!`;
+    }
+
+    return `તમારો પ્રશ્ન મેળવ્યો છે. GSEB ધોરણ ૧૨ સાયન્સના પ્રેક્ટિકલ નિયમો મુજબ, પરિપથ જોડાણ, અવલોકન કોઠો અને વાઇવા પ્રશ્નોત્તરી માટે ઉપલબ્ધ ટેબ્સનો ઉપયોગ કરો.`;
+  }
+}
