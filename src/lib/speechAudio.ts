@@ -118,10 +118,13 @@ export function playChimeFeedback(frequency = 587.33, durationMs = 120) {
 
 /**
  * Cleans markdown, formatting, code blocks, and replaces scientific abbreviations
- * with readable Gujarati words so speech sounds smooth and natural.
+ * with readable words in Gujarati, English, or Hindi so speech sounds smooth and natural.
  */
-export function cleanTextForSpeech(raw: string): string {
+export function cleanTextForSpeech(raw: string, language: 'gu' | 'en' | 'hi' = 'gu'): string {
   if (!raw) return '';
+
+  const isEn = language === 'en';
+  const isHi = language === 'hi';
 
   let text = raw
     // Strip markdown code blocks & inline code
@@ -130,12 +133,12 @@ export function cleanTextForSpeech(raw: string): string {
     // Strip LaTeX math markers and common commands
     .replace(/\$/g, '')
     .replace(/\\\[|\\\]|\\\(|\\\)/g, ' ')
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 ભાગ્યા $2')
-    .replace(/\\Delta/g, ' ડેલ્ટા ')
-    .replace(/\\Phi|\\phi/g, ' ફાઈ ')
-    .replace(/\\nu/g, ' ન્યુ ')
-    .replace(/\\lambda/g, ' લેમ્ડા ')
-    .replace(/\\times|\\cdot/g, ' ગુણ્યા ')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, isEn ? '$1 divided by $2' : isHi ? '$1 बटा $2' : '$1 ભાગ્યા $2')
+    .replace(/\\Delta/g, isEn ? ' delta ' : isHi ? ' डेल्टा ' : ' ડેલ્ટા ')
+    .replace(/\\Phi|\\phi/g, isEn ? ' phi ' : isHi ? ' फाई ' : ' ફાઈ ')
+    .replace(/\\nu/g, isEn ? ' nu ' : isHi ? ' न्यू ' : ' ન્યુ ')
+    .replace(/\\lambda/g, isEn ? ' lambda ' : isHi ? ' लैम्ब्डा ' : ' લેમ્ડા ')
+    .replace(/\\times|\\cdot/g, isEn ? ' times ' : isHi ? ' गुणा ' : ' ગુણ્યા ')
     .replace(/\\text\{([^}]+)\}/g, '$1')
     .replace(/\\[,;:!]/g, ' ')
     // Strip markdown headers & bold/italic symbols
@@ -144,26 +147,26 @@ export function cleanTextForSpeech(raw: string): string {
     // Strip URLs and markdown links
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
-    // Common scientific formulas and symbols to Gujarati pronunciation
-    .replace(/\bV\b/g, ' વોલ્ટ ')
-    .replace(/\bI\b/g, ' પ્રવાહ આઈ ')
-    .replace(/\bR\b/g, ' અવરોધ આર ')
-    .replace(/Ω|ohm|ohms/gi, ' ઓહ્મ ')
-    .replace(/µA|uA/g, ' માઇક્રો એમ્પીયર ')
-    .replace(/mA/g, ' મિલી એમ્પીયર ')
-    .replace(/\bA\b/g, ' એમ્પીયર ')
-    .replace(/cm/g, ' સેન્ટીમીટર ')
-    .replace(/mm/g, ' મિલીમીટર ')
-    .replace(/ml/g, ' મિલીલીટર ')
-    .replace(/°C/g, ' ડિગ્રી સેલ્સિયસ ')
-    .replace(/HCl/g, ' હાઈડ્રોક્લોરિક એસિડ ')
-    .replace(/NaOH/g, ' સોડિયમ હાઈડ્રોક્સાઈડ ')
-    .replace(/KMnO4/g, ' પોટેશિયમ પરમેંગેનેટ ')
-    .replace(/H2SO4/g, ' સલ્ફ્યુરિક એસિડ ')
-    .replace(/HNO3/g, ' નાઈટ્રિક એસિડ ')
-    .replace(/NH4\+/g, ' એમોનિયમ આયન ')
-    .replace(/Fe\+?2\+?|Fe\+?3\+?/g, ' આયર્ન ')
-    .replace(/Cu\+?2\+?/g, ' કોપર ')
+    // Common scientific formulas and symbols
+    .replace(/\bV\b/g, isEn ? ' volts ' : isHi ? ' वोल्ट ' : ' વોલ્ટ ')
+    .replace(/\bI\b/g, isEn ? ' current I ' : isHi ? ' धारा आई ' : ' પ્રવાહ આઈ ')
+    .replace(/\bR\b/g, isEn ? ' resistance R ' : isHi ? ' प्रतिरोध आर ' : ' અવરોધ આર ')
+    .replace(/Ω|ohm|ohms/gi, isEn ? ' ohms ' : isHi ? ' ओम ' : ' ઓહ્મ ')
+    .replace(/µA|uA/g, isEn ? ' microamperes ' : isHi ? ' माइक्रो एम्पियर ' : ' માઇક્રો એમ્પીયર ')
+    .replace(/mA/g, isEn ? ' milliamperes ' : isHi ? ' मिली एम्पियर ' : ' મિલી એમ્પીયર ')
+    .replace(/\bA\b/g, isEn ? ' amperes ' : isHi ? ' एम्पियर ' : ' એમ્પીયર ')
+    .replace(/cm/g, isEn ? ' centimeters ' : isHi ? ' सेंटीमीटर ' : ' સેન્ટીમીટર ')
+    .replace(/mm/g, isEn ? ' millimeters ' : isHi ? ' मिलीमीटर ' : ' મિલીમીટર ')
+    .replace(/ml/g, isEn ? ' milliliters ' : isHi ? ' मिलीलीटर ' : ' મિલીલીટર ')
+    .replace(/°C/g, isEn ? ' degree Celsius ' : isHi ? ' डिग्री सेल्सियस ' : ' ડિગ્રી સેલ્સિયસ ')
+    .replace(/HCl/g, isEn ? ' hydrochloric acid ' : isHi ? ' हाइड्रोक्लोरिक अम्ल ' : ' હાઈડ્રોક્લોરિક એસિડ ')
+    .replace(/NaOH/g, isEn ? ' sodium hydroxide ' : isHi ? ' सोडियम हाइड्रॉक्साइड ' : ' સોડિયમ હાઈડ્રોક્સાઈડ ')
+    .replace(/KMnO4/g, isEn ? ' potassium permanganate ' : isHi ? ' पोटेशियम परमैंगनेट ' : ' પોટેશિયમ પરમેંગેનેટ ')
+    .replace(/H2SO4/g, isEn ? ' sulfuric acid ' : isHi ? ' सल्फ्यूरिक अम्ल ' : ' સલ્ફ્યુરિક એસિડ ')
+    .replace(/HNO3/g, isEn ? ' nitric acid ' : isHi ? ' नाइट्रिक अम्ल ' : ' નાઈટ્રિક એસિડ ')
+    .replace(/NH4\+/g, isEn ? ' ammonium ion ' : isHi ? ' अमोनियम आयन ' : ' એમોનિયમ આયન ')
+    .replace(/Fe\+?2\+?|Fe\+?3\+?/g, isEn ? ' iron ' : isHi ? ' आयरन ' : ' આયર્ન ')
+    .replace(/Cu\+?2\+?/g, isEn ? ' copper ' : isHi ? ' कॉपर ' : ' કોપર ')
     // Remove unwanted symbols
     .replace(/[{}[\]()<>=+*/\\|^]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -173,12 +176,12 @@ export function cleanTextForSpeech(raw: string): string {
 }
 
 /**
- * Finds the most suitable voice available on the device,
- * prioritizing the warm, calm Indian tutor voice heard in the video.
+ * Finds the most suitable voice available on the device for Gujarati, English, or Hindi.
  */
-function getBestVoice(): { voice: SpeechSynthesisVoice | null; langCode: string } {
+function getBestVoice(language: 'gu' | 'en' | 'hi' = 'gu'): { voice: SpeechSynthesisVoice | null; langCode: string } {
+  const defaultCode = language === 'en' ? 'en-IN' : language === 'hi' ? 'hi-IN' : 'gu-IN';
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return { voice: null, langCode: 'gu-IN' };
+    return { voice: null, langCode: defaultCode };
   }
 
   let voices = cachedVoices;
@@ -187,7 +190,35 @@ function getBestVoice(): { voice: SpeechSynthesisVoice | null; langCode: string 
     cachedVoices = voices;
   }
 
-  // 1. Try Native Gujarati Voice - prefer male if available
+  if (language === 'en') {
+    const enInMale = voices.find(v =>
+      v.lang.toLowerCase().includes('en-in') &&
+      (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('prabhat') || v.name.toLowerCase().includes('ravi'))
+    );
+    if (enInMale) return { voice: enInMale, langCode: enInMale.lang || 'en-IN' };
+
+    const enInVoice = voices.find(v => v.lang.toLowerCase().includes('en-in'));
+    if (enInVoice) return { voice: enInVoice, langCode: enInVoice.lang || 'en-IN' };
+
+    const enVoice = voices.find(v => v.lang.toLowerCase().startsWith('en'));
+    if (enVoice) return { voice: enVoice, langCode: enVoice.lang || 'en-US' };
+  }
+
+  if (language === 'hi') {
+    const hiMale = voices.find(v =>
+      (v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi')) &&
+      (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('hemant') || v.name.toLowerCase().includes('madhur') || v.name.toLowerCase().includes('google'))
+    );
+    if (hiMale) return { voice: hiMale, langCode: hiMale.lang || 'hi-IN' };
+
+    const hiVoice = voices.find(v =>
+      v.lang.toLowerCase().includes('hi') ||
+      v.name.toLowerCase().includes('hindi')
+    );
+    if (hiVoice) return { voice: hiVoice, langCode: hiVoice.lang || 'hi-IN' };
+  }
+
+  // Gujarati priority (or fallback when en/hi unavailable)
   const guMale = voices.find(v => 
     (v.lang.toLowerCase().includes('gu') || v.name.toLowerCase().includes('gujarati')) &&
     (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('man') || v.name.toLowerCase().includes('hemant') || v.name.toLowerCase().includes('madhur'))
@@ -202,28 +233,13 @@ function getBestVoice(): { voice: SpeechSynthesisVoice | null; langCode: string 
     return { voice: guVoice, langCode: guVoice.lang || 'gu-IN' };
   }
 
-  // 2. Try Hindi Voice - prefer natural male tutor voice (Hemant, Madhur, Google Hindi Male)
-  // Devanagari phonetics accurately pronounce Gujarati with the natural tutor cadence in the video
-  const hiMale = voices.find(v => 
-    (v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi')) &&
-    (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('hemant') || v.name.toLowerCase().includes('madhur') || v.name.toLowerCase().includes('google'))
-  );
-  if (hiMale) return { voice: hiMale, langCode: hiMale.lang || 'hi-IN' };
-
-  const hiVoice = voices.find(v => 
+  const hiFallback = voices.find(v => 
     v.lang.toLowerCase().includes('hi') || 
     v.name.toLowerCase().includes('hindi')
   );
-  if (hiVoice) {
-    return { voice: hiVoice, langCode: hiVoice.lang || 'hi-IN' };
+  if (hiFallback) {
+    return { voice: hiFallback, langCode: hiFallback.lang || 'hi-IN' };
   }
-
-  // 3. Try Indian English Male Voice
-  const inMale = voices.find(v => 
-    (v.lang.toLowerCase().includes('in') || v.name.toLowerCase().includes('india')) &&
-    (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('prabhat') || v.name.toLowerCase().includes('ravi'))
-  );
-  if (inMale) return { voice: inMale, langCode: inMale.lang || 'en-IN' };
 
   const inVoice = voices.find(v => 
     v.lang.toLowerCase().includes('in') || 
@@ -233,12 +249,12 @@ function getBestVoice(): { voice: SpeechSynthesisVoice | null; langCode: string 
     return { voice: inVoice, langCode: inVoice.lang || 'en-IN' };
   }
 
-  // 4. Fallback to default system voice
   const defaultVoice = voices.find(v => v.default) || voices[0] || null;
   return { voice: defaultVoice, langCode: defaultVoice?.lang || 'en-US' };
 }
 
 export interface SpeakOptions {
+  language?: 'gu' | 'en' | 'hi';
   rate?: number; // 0.8 to 1.3
   pitch?: number; // 0.85 to 1.1
   onStart?: () => void;
@@ -250,7 +266,6 @@ export interface SpeakOptions {
 /**
  * Plays speech aloud with multi-layer fallback, sentence chunking,
  * Chrome keep-alive, and audio un-suspension.
- * Defaults to the calm, natural tutor pitch (0.88) and rate (0.90) from the video.
  */
 export function speakTextAloud(text: string, options: SpeakOptions = {}): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -259,25 +274,23 @@ export function speakTextAloud(text: string, options: SpeakOptions = {}): boolea
     return false;
   }
 
-  // Always stop previous speech before starting
   stopSpeech();
 
-  // Play auditory feedback chime so user knows button click succeeded
   if (options.playChime !== false) {
     playChimeFeedback(660, 100);
   }
 
   unlockAudioPipeline();
 
-  const cleaned = cleanTextForSpeech(text);
+  const lang = options.language || 'gu';
+  const cleaned = cleanTextForSpeech(text, lang);
   if (!cleaned) {
     options.onEnd?.();
     return false;
   }
 
-  const { voice, langCode } = getBestVoice();
+  const { voice, langCode } = getBestVoice(lang);
 
-  // Split long texts into manageable sentences to prevent Chrome 15-second cutoff
   const sentences = cleaned.match(/[^.!?।\n]+[.!?।\n]*/g) || [cleaned];
   let currentIndex = 0;
 
@@ -298,7 +311,6 @@ export function speakTextAloud(text: string, options: SpeakOptions = {}): boolea
     }
 
     const utterance = new SpeechSynthesisUtterance(chunk);
-    // Tutor settings from video: pitch ~0.88 (warm male voice) and rate ~0.90 (steady teacher pacing)
     utterance.rate = options.rate || 0.90;
     utterance.pitch = options.pitch || 0.88;
     utterance.lang = langCode;

@@ -19,6 +19,7 @@ import {
 import confetti from 'canvas-confetti';
 import { AnalogMeter } from '../common/AnalogMeter';
 import { OhmObservation, Wire } from '../../types';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface TerminalDef {
   id: string;
@@ -38,6 +39,10 @@ interface ComponentDef {
 }
 
 export const OhmsLawLab: React.FC = () => {
+  const { language } = useLanguage();
+  const tr = (gu: string, en: string, hi: string) =>
+    language === 'en' ? en : language === 'hi' ? hi : gu;
+
   // Circuit Settings & State
   const [batteryVoltage, setBatteryVoltage] = useState<number>(6.0);
   const [isBatteryOn, setIsBatteryOn] = useState<boolean>(true);
@@ -51,6 +56,7 @@ export const OhmsLawLab: React.FC = () => {
   const [showWireHint, setShowWireHint] = useState<boolean>(false);
   const [showTheoryModal, setShowTheoryModal] = useState<boolean>(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [confirmClearObs, setConfirmClearObs] = useState<boolean>(false);
   
   // Observation Table
   const [observations, setObservations] = useState<OhmObservation[]>(() => {
@@ -103,9 +109,9 @@ export const OhmsLawLab: React.FC = () => {
     if (wires.length === 0) {
       return {
         isValid: false,
-        message: 'સાધનોને વાયર વડે જોડો. ટર્મિનલ પર ટેપ કરો.',
+        message: tr('સાધનોને વાયર વડે જોડો. ટર્મિનલ પર ટેપ કરો.', 'Connect apparatus using wires. Tap terminals to link.', 'उपकरणों को तार से जोड़ें। टर्मिनल पर टैप करें।'),
         isError: false,
-        details: 'પરિપથ શરૂ કરવા બેટરી(+) થી કી(T1) સુધી વાયર જોડો.'
+        details: tr('પરિપથ શરૂ કરવા બેટરી(+) થી કી(T1) સુધી વાયર જોડો.', 'Start by connecting Battery(+) to Key(T1), or tap Auto Wire.', 'शुरू करने के लिए बैटरी(+) को कुंजी(T1) से जोड़ें।')
       };
     }
 
@@ -118,28 +124,17 @@ export const OhmsLawLab: React.FC = () => {
     };
 
     // Standard connections check:
-    // 1. bat_pos <-> key_t1 (or key_t2)
     const keyConnectedToBatPos = hasConnection('bat_pos', 'key_t1') || hasConnection('bat_pos', 'key_t2');
     const keyOther = hasConnection('bat_pos', 'key_t1') ? 'key_t2' : 'key_t1';
-
-    // 2. keyOther <-> rheo_bot_left (or rheo_top_wiper)
     const rheoConnectedToKey = hasConnection(keyOther, 'rheo_bot_left') || hasConnection(keyOther, 'rheo_top_wiper');
     const rheoOther = hasConnection(keyOther, 'rheo_bot_left') ? 'rheo_top_wiper' : 'rheo_bot_left';
-
-    // 3. rheoOther <-> amm_pos
     const ammConnectedToRheo = hasConnection(rheoOther, 'amm_pos') || hasConnection(rheoOther, 'amm_neg');
     const ammPolarityCorrect = hasConnection(rheoOther, 'amm_pos');
-
-    // 4. amm_neg <-> res_t1 (or res_t2)
     const resConnectedToAmm = hasConnection('amm_neg', 'res_t1') || hasConnection('amm_neg', 'res_t2') ||
                               hasConnection('amm_pos', 'res_t1') || hasConnection('amm_pos', 'res_t2');
     const resConnectedNode = hasConnection('amm_neg', 'res_t1') ? 'res_t1' : 'res_t2';
     const resOtherNode = resConnectedNode === 'res_t1' ? 'res_t2' : 'res_t1';
-
-    // 5. resOtherNode <-> bat_neg
     const resConnectedToBatNeg = hasConnection(resOtherNode, 'bat_neg');
-
-    // 6. Voltmeter parallel across Resistor
     const voltPosConnected = hasConnection('volt_pos', 'res_t1') || hasConnection('volt_pos', 'res_t2');
     const voltNegConnected = hasConnection('volt_neg', 'res_t1') || hasConnection('volt_neg', 'res_t2');
     const voltParallel = voltPosConnected && voltNegConnected && 
@@ -148,22 +143,29 @@ export const OhmsLawLab: React.FC = () => {
 
     const mainLoopClosed = keyConnectedToBatPos && rheoConnectedToKey && ammConnectedToRheo && resConnectedToAmm && resConnectedToBatNeg;
 
-    // Check errors
     if (wires.length >= 4 && !mainLoopClosed && !voltParallel) {
       return {
         isValid: false,
-        message: 'જોડાણ ભૂલભરેલું છે, ફરીથી ચકાસો.',
+        message: tr('જોડાણ ભૂલભરેલું છે, ફરીથી ચકાસો.', 'Incorrect wiring detected, please re-check.', 'परिपथ संयोजन त्रुटिपूर्ण है, पुनः जांचें।'),
         isError: true,
-        details: 'બેટરી(+) → કી → રીઓસ્ટેટ → એમીટર(+) → અવરોધ તાર → બેટરી(-) શ્રેણીમાં જોડો.'
+        details: tr(
+          'બેટરી(+) → કી → રીઓસ્ટેટ → એમીટર(+) → અવરોધ તાર → બેટરી(-) શ્રેણીમાં જોડો.',
+          'Connect Battery(+) → Key → Rheostat → Ammeter(+) → Resistor → Battery(-) in series.',
+          'बैटरी(+) → कुंजी → रियोस्टेट → अमीटर(+) → प्रतिरोध तार → बैटरी(-) श्रेणी में जोड़ें।'
+        )
       };
     }
 
     if (mainLoopClosed && !voltParallel) {
       return {
         isValid: false,
-        message: 'વોલ્ટમીટરનું જોડાણ અધૂરું છે.',
+        message: tr('વોલ્ટમીટરનું જોડાણ અધૂરું છે.', 'Voltmeter connection incomplete.', 'वोल्टमीटर संयोजन अधूरा है।'),
         isError: true,
-        details: 'વોલ્ટમીટરને અજ્ઞાત અવરોધ તાર (A અને B) સાથે સમાંતરમાં જોડો.'
+        details: tr(
+          'વોલ્ટમીટરને અજ્ઞાત અવરોધ તાર (A અને B) સાથે સમાંતરમાં જોડો.',
+          'Connect Voltmeter in parallel across Resistor terminals (A and B).',
+          'वोल्टमीटर को अज्ञात प्रतिरोध तार (A और B) के समानांतर जोड़ें।'
+        )
       };
     }
 
@@ -171,28 +173,32 @@ export const OhmsLawLab: React.FC = () => {
       if (!ammPolarityCorrect) {
         return {
           isValid: false,
-          message: 'જોડાણ ભૂલભરેલું છે, ફરીથી ચકાસો.',
+          message: tr('જોડાણ ભૂલભરેલું છે, ફરીથી ચકાસો.', 'Polarity error, please check Ammeter (+).', 'ध्रुवता त्रुटि, अमीटर (+) पुनः जांचें।'),
           isError: true,
-          details: 'એમીટરના ધન (+) ધ્રુવ તરફ પ્રવાહ આવવો જોઈએ.'
+          details: tr(
+            'એમીટરના ધન (+) ધ્રુવ તરફ પ્રવાહ આવવો જોઈએ.',
+            'Current should enter at the Ammeter positive (+) terminal.',
+            'धारा अमीटर के धन (+) टर्मिनल से प्रवेश करनी चाहिए।'
+          )
         };
       }
       return {
         isValid: true,
-        message: 'સંપૂર્ણ સાચું પરિપથ જોડાણ! ✓',
+        message: tr('સંપૂર્ણ સાચું પરિપથ જોડાણ! ✓', 'Circuit Connected Properly! ✓', 'सही परिपथ संयोजन पूर्ण! ✓'),
         isError: false,
         details: isKeyPlugged && isBatteryOn 
-          ? 'પરિપથ ચાલુ છે. રીડિંગ જોઈ શકાય છે.' 
-          : 'કી નો પ્લગ દાખલ કરો અને બેટરી ચાલુ કરો.'
+          ? tr('પરિપથ ચાલુ છે. રીડિંગ જોઈ શકાય છે.', 'Circuit is active. Live meter readings are available.', 'परिपथ सक्रिय है। रीडिंग देखे जा सकते हैं।')
+          : tr('કી નો પ્લગ દાખલ કરો અને બેટરી ચાલુ કરો.', 'Insert the plug key and turn ON the battery.', 'कुंजी लगाएं और बैटरी चालू करें।')
       };
     }
 
     return {
       isValid: false,
-      message: 'જોડાણ ચાલુ છે... બાકીના વાયર જોડો.',
+      message: tr('જોડાણ ચાલુ છે... બાકીના વાયર જોડો.', 'Wiring in progress... connect remaining terminals.', 'संयोजन जारी है... शेष तार जोड़ें।'),
       isError: false,
-      details: `${wires.length}/6 વાયર જોડાયા છે.`
+      details: tr(`${wires.length}/7 વાયર જોડાયા છે.`, `${wires.length}/7 wires connected.`, `${wires.length}/7 तार जुड़े हैं।`)
     };
-  }, [wires, isKeyPlugged, isBatteryOn]);
+  }, [wires, isKeyPlugged, isBatteryOn, language]);
 
   // Electrical Physics Calculations
   const { currentI, voltageV, effectiveRheoR } = useMemo(() => {
@@ -287,38 +293,43 @@ export const OhmsLawLab: React.FC = () => {
   // Record Reading to Observation Table
   const handleAddObservation = () => {
     if (!circuitStatus.isValid) {
-      setToastMsg('કૃપા કરીને પહેલા સાચો પરિપથ જોડો!');
+      setToastMsg(tr('કૃપા કરીને પહેલા સાચો પરિપથ જોડો!', 'Please complete the valid circuit first!', 'कृपया पहले सही परिपथ जोड़ें!'));
       setTimeout(() => setToastMsg(null), 3000);
       return;
     }
     if (!isKeyPlugged || !isBatteryOn) {
-      setToastMsg('પ્લગ કી દાખલ કરો અને બેટરી ચાલુ કરો!');
+      setToastMsg(tr('પ્લગ કી દાખલ કરો અને બેટરી ચાલુ કરો!', 'Insert plug key and switch battery ON!', 'प्लग कुंजी लगाएं और बैटरी चालू करें!'));
       setTimeout(() => setToastMsg(null), 3000);
       return;
     }
     if (currentI <= 0) return;
 
     const calcR = Number((voltageV / currentI).toFixed(2));
+    const locale = language === 'en' ? 'en-US' : language === 'hi' ? 'hi-IN' : 'gu-IN';
     const newObs: OhmObservation = {
       id: `obs_${Date.now()}`,
       srNo: observations.length + 1,
       voltage: voltageV,
       current: currentI,
       resistance: calcR,
-      timestamp: new Date().toLocaleTimeString('gu-IN')
+      timestamp: new Date().toLocaleTimeString(locale)
     };
 
     setObservations(prev => [...prev, newObs]);
-    setToastMsg('અવલોકન સફળતાપૂર્વક કોઠામાં નોંધાઈ ગયું!');
+    setToastMsg(tr('અવલોકન સફળતાપૂર્વક કોઠામાં નોંધાઈ ગયું!', 'Observation recorded to table!', 'अवलोकन सफलतापूर्वक तालिका में दर्ज हुआ!'));
     setTimeout(() => setToastMsg(null), 2500);
     confetti({ particleCount: 25, spread: 45, origin: { y: 0.8 } });
   };
 
-  // Clear observations
+  // Clear observations with inline confirm
   const handleClearObservations = () => {
-    if (confirm('શું તમે અવલોકન કોઠો સાફ કરવા માંગો છો?')) {
-      setObservations([]);
+    if (!confirmClearObs) {
+      setConfirmClearObs(true);
+      setTimeout(() => setConfirmClearObs(false), 3500);
+      return;
     }
+    setObservations([]);
+    setConfirmClearObs(false);
   };
 
   // Mean Resistance Calculation
@@ -359,13 +370,17 @@ export const OhmsLawLab: React.FC = () => {
           </div>
           <div>
             <h4 className="font-bold text-sm text-slate-100 flex items-center gap-2">
-              ફિઝિક્સ માસ્ટર લેબ (Advanced Physics Lab - Class 12)
+              {tr('ફિઝિક્સ માસ્ટર લેબ (Advanced Physics Lab - Class 12)', 'Physics Master Lab (Advanced Class 12)', 'फिजिक्स मास्टर लैब (कक्षा 12 उन्नत)')}
               <span className="text-[10px] bg-purple-950 text-purple-300 border border-purple-700 px-2 py-0.5 rounded-full font-bold">
-                સંપૂર્ણ સિલેબસ
+                {tr('સંપૂર્ણ સિલેબસ', 'Full Syllabus', 'संपूर्ण पाठ्यक्रम')}
               </span>
             </h4>
             <p className="text-xs text-slate-300 mt-0.5">
-              વિકિરણની દ્વૈત પ્રકૃતિ (ફોટોઇલેક્ટ્રિક અસર), પરમાણુઓ (રૂધરફર્ડ અને બોહર), ન્યુક્લિયસ (ક્ષય & B/A વક્ર), સેમિકન્ડક્ટર (ડાયોડ, ઝેનર, લોજિક ગેટ્સ)
+              {tr(
+                'વિકિરણની દ્વૈત પ્રકૃતિ (ફોટોઇલેક્ટ્રિક અસર), પરમાણુઓ (રૂધરફર્ડ અને બોહર), ન્યુક્લિયસ (ક્ષય & B/A વક્ર), સેમિકન્ડક્ટર (ડાયોડ, ઝેનર, લોજિક ગેટ્સ)',
+                'Dual Nature (Photoelectric Effect), Atoms (Bohr Spectrum), Nuclei (Decay & Binding Energy), Semiconductors (Diode, Zener, Logic Gates)',
+                'द्वैत प्रकृति (प्रकाश विद्युत प्रभाव), परमाणु (बोहर मॉडल), नाभिक (क्षय व बंधन ऊर्जा), अर्धचालक (डायोड, ज़ेनर, लॉजिक गेट्स)'
+              )}
             </p>
           </div>
         </div>
@@ -375,7 +390,7 @@ export const OhmsLawLab: React.FC = () => {
           rel="noopener noreferrer"
           className="whitespace-nowrap text-xs bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold px-4 py-2 rounded-xl transition shadow-md flex items-center gap-1.5 shrink-0"
         >
-          <span>માસ્ટર લેબ ખોલો ↗</span>
+          <span>{tr('માસ્ટર લેબ ખોલો ↗', 'Open Master Lab ↗', 'मास्टर लैब खोलें ↗')}</span>
         </a>
       </div>
 
@@ -413,7 +428,7 @@ export const OhmsLawLab: React.FC = () => {
             className="flex-1 sm:flex-initial text-xs bg-sky-600 hover:bg-sky-500 text-white font-semibold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            ઓટો જોડાણ (ગાઈડ)
+            {tr('ઓટો જોડાણ (ગાઈડ)', 'Auto Wire (Guide)', 'ऑटो कनेक्शन (गाइड)')}
           </button>
           <button
             id="clear-wire-btn"
@@ -421,14 +436,14 @@ export const OhmsLawLab: React.FC = () => {
             className="flex-1 sm:flex-initial text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            વાયર સાફ કરો
+            {tr('વાયર સાફ કરો', 'Clear Wires', 'तार हटाएं')}
           </button>
           <button
             onClick={() => setShowTheoryModal(true)}
             className="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold px-3 py-2 rounded-xl border border-amber-500/30 flex items-center justify-center gap-1.5"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            સિદ્ધાંત
+            {tr('સિદ્ધાંત', 'Theory', 'सिद्धांत')}
           </button>
         </div>
       </div>
@@ -443,19 +458,19 @@ export const OhmsLawLab: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
             <span className="font-bold text-sm text-slate-200 tracking-wide">
-              પ્રયોગ પરિપથ બોર્ડ (Interactive Circuit Board)
+              {tr('પ્રયોગ પરિપથ બોર્ડ (Interactive Circuit Board)', 'Interactive Circuit Board', 'प्रयोग परिपथ बोर्ड (Interactive Circuit Board)')}
             </span>
           </div>
 
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> ધન (+)
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> {tr('ધન (+)', 'Positive (+)', 'धन (+)')}
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-600 inline-block" /> ઋણ (-)
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-600 inline-block" /> {tr('ઋણ (-)', 'Negative (-)', 'ऋण (-)')}
             </span>
             <span className="text-slate-500">|</span>
-            <span className="text-sky-400 font-medium">ટર્મિનલ પર ક્લિક કરી વાયર જોડો</span>
+            <span className="text-sky-400 font-medium">{tr('ટર્મિનલ પર ક્લિક કરી વાયર જોડો', 'Click terminals to connect wires', 'तार जोड़ने के लिए टर्मिनल पर क्लिक करें')}</span>
           </div>
         </div>
 
@@ -518,8 +533,8 @@ export const OhmsLawLab: React.FC = () => {
           <div className="bg-slate-900/90 rounded-2xl border border-slate-700/80 p-4 shadow-xl flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
               <div>
-                <h5 className="font-bold text-sm text-slate-200">બેટરી એલિમિનેટર</h5>
-                <span className="text-[11px] text-slate-400">DC પાવર સપ્લાય</span>
+                <h5 className="font-bold text-sm text-slate-200">{tr('બેટરી એલિમિનેટર', 'Battery Eliminator', 'बैटरी एलिमिनेटर')}</h5>
+                <span className="text-[11px] text-slate-400">{tr('DC પાવર સપ્લાય', 'DC Power Supply', 'DC पावर सप्लाई')}</span>
               </div>
               <button
                 id="battery-power-btn"
@@ -531,14 +546,14 @@ export const OhmsLawLab: React.FC = () => {
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
-                {isBatteryOn ? 'પાવર: ON' : 'પાવર: OFF'}
+                {isBatteryOn ? tr('પાવર: ON', 'Power: ON', 'पावर: ON') : tr('પાવર: OFF', 'Power: OFF', 'पावर: OFF')}
               </button>
             </div>
 
             {/* Voltage knob selector */}
             <div className="mb-4">
               <div className="flex justify-between items-center text-xs text-slate-300 mb-1.5">
-                <span>વોલ્ટેજ સેટિંગ:</span>
+                <span>{tr('વોલ્ટેજ સેટિંગ:', 'Voltage Setting:', 'वोल्टेज सेटिंग:')}</span>
                 <span className="font-mono font-bold text-amber-400 bg-slate-950 px-2 py-0.5 rounded">
                   {batteryVoltage.toFixed(1)} V
                 </span>
@@ -573,7 +588,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-red-600 border-2 border-red-300 flex items-center justify-center text-white font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   +
                 </div>
-                <span className="text-[10px] text-red-400 font-bold">ધન (+)</span>
+                <span className="text-[10px] text-red-400 font-bold">{tr('ધન (+)', 'Pos (+)', 'धन (+)')}</span>
               </button>
 
               {/* Negative (-) */}
@@ -587,22 +602,22 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-slate-900 border-2 border-slate-400 flex items-center justify-center text-slate-200 font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   -
                 </div>
-                <span className="text-[10px] text-slate-400 font-bold">ઋણ (-)</span>
+                <span className="text-[10px] text-slate-400 font-bold">{tr('ઋણ (-)', 'Neg (-)', 'ऋण (-)')}</span>
               </button>
             </div>
           </div>
 
-          {/* 2. PLUG KEY (પ્લગ કી) */}
+          {/* 2. PLUG KEY */}
           <div className="bg-slate-900/90 rounded-2xl border border-slate-700/80 p-4 shadow-xl flex flex-col justify-between">
             <div className="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
               <div>
-                <h5 className="font-bold text-sm text-slate-200">પ્લગ કી (Plug Key)</h5>
-                <span className="text-[11px] text-slate-400">એક-માર્ગી કી</span>
+                <h5 className="font-bold text-sm text-slate-200">{tr('પ્લગ કી (Plug Key)', 'Plug Key', 'प्लग कुंजी (Plug Key)')}</h5>
+                <span className="text-[11px] text-slate-400">{tr('એક-માર્ગી કી', 'One-Way Key', 'एक-मार्गी कुंजी')}</span>
               </div>
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                 isKeyPlugged ? 'bg-emerald-950 text-emerald-300 border border-emerald-600' : 'bg-rose-950 text-rose-300 border border-rose-600'
               }`}>
-                {isKeyPlugged ? 'દાખલ કરેલ (Closed)' : 'કાઢેલ (Open)'}
+                {isKeyPlugged ? tr('દાખલ કરેલ (Closed)', 'Inserted (Closed)', 'लगी हुई (Closed)') : tr('કાઢેલ (Open)', 'Removed (Open)', 'निकाली गई (Open)')}
               </span>
             </div>
 
@@ -612,12 +627,9 @@ export const OhmsLawLab: React.FC = () => {
                 id="plug-key-interactive"
                 onClick={() => setIsKeyPlugged(!isKeyPlugged)}
                 className="cursor-pointer group flex items-center justify-center bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 p-3.5 rounded-2xl border-2 border-amber-400/80 shadow-lg relative w-44 hover:brightness-110 transition active:scale-95"
-                title="પ્લગ દાખલ કરવા અથવા કાઢવા ટેપ કરો"
+                title={tr('પ્લગ દાખલ કરવા અથવા કાઢવા ટેપ કરો', 'Tap to insert or remove plug key', 'प्लग लगाने या निकालने के लिए टैप करें')}
               >
-                {/* Brass Left Block */}
                 <div className="w-12 h-10 bg-amber-500 rounded-l-md border border-amber-300 shadow-inner" />
-                
-                {/* Plug Gap & Brass Pin */}
                 <div className="w-10 h-10 bg-amber-900 border-x-2 border-amber-950 flex items-center justify-center relative">
                   {isKeyPlugged ? (
                     <div className="w-7 h-11 bg-gradient-to-b from-amber-200 to-amber-500 rounded border border-amber-100 shadow-md flex items-center justify-center">
@@ -627,12 +639,10 @@ export const OhmsLawLab: React.FC = () => {
                     <div className="w-4 h-4 rounded-full bg-slate-950 border border-amber-800 animate-pulse" />
                   )}
                 </div>
-
-                {/* Brass Right Block */}
                 <div className="w-12 h-10 bg-amber-500 rounded-r-md border border-amber-300 shadow-inner" />
               </div>
               <span className="text-[10px] text-amber-300 mt-1">
-                (ટેપ કરી પ્લગ દાખલ / દૂર કરો)
+                {tr('(ટેપ કરી પ્લગ દાખલ / દૂર કરો)', '(Tap to insert / remove plug)', '(प्लग लगाने / निकालने के लिए टैप करें)')}
               </span>
             </div>
 
@@ -648,7 +658,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-amber-500 border-2 border-amber-200 flex items-center justify-center text-slate-950 font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   T1
                 </div>
-                <span className="text-[10px] text-amber-300 font-bold">ટર્મિનલ ૧</span>
+                <span className="text-[10px] text-amber-300 font-bold">{tr('ટર્મિનલ ૧', 'Terminal 1', 'टर्मिनल 1')}</span>
               </button>
 
               <button
@@ -661,17 +671,17 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-amber-500 border-2 border-amber-200 flex items-center justify-center text-slate-950 font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   T2
                 </div>
-                <span className="text-[10px] text-amber-300 font-bold">ટર્મિનલ ૨</span>
+                <span className="text-[10px] text-amber-300 font-bold">{tr('ટર્મિનલ ૨', 'Terminal 2', 'टर्मिनल 2')}</span>
               </button>
             </div>
           </div>
 
-          {/* 3. RHEOSTAT (રીઓસ્ટેટ - ચલ અવરોધ) */}
+          {/* 3. RHEOSTAT */}
           <div className="bg-slate-900/90 rounded-2xl border border-slate-700/80 p-4 shadow-xl flex flex-col justify-between">
             <div className="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
               <div>
-                <h5 className="font-bold text-sm text-slate-200">રીઓસ્ટેટ (Rheostat)</h5>
-                <span className="text-[11px] text-slate-400">ચલ અવરોધ કંટ્રોલ</span>
+                <h5 className="font-bold text-sm text-slate-200">{tr('રીઓસ્ટેટ (Rheostat)', 'Rheostat', 'रियोस्टेट (Rheostat)')}</h5>
+                <span className="text-[11px] text-slate-400">{tr('ચલ અવરોધ કંટ્રોલ', 'Variable Resistance Control', 'परिवर्ती प्रतिरोध नियंत्रक')}</span>
               </div>
               <span className="font-mono text-xs font-bold text-sky-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                 {effectiveRheoR} Ω ({rheostatPosition}%)
@@ -681,7 +691,7 @@ export const OhmsLawLab: React.FC = () => {
             {/* Visual Slider Wiper */}
             <div className="my-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
               <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                <span>સ્લાઈડર (વાઈપર):</span>
+                <span>{tr('સ્લાઈડર (વાઈપર):', 'Slider (Wiper):', 'स्लाइडर (वाइपर):')}</span>
                 <span>0 Ω → 25 Ω</span>
               </div>
               <input
@@ -694,7 +704,6 @@ export const OhmsLawLab: React.FC = () => {
                 className="w-full accent-sky-400 h-2 bg-slate-800 rounded-lg cursor-pointer"
               />
               <div className="w-full h-3 bg-gradient-to-r from-amber-900 via-amber-700 to-amber-900 rounded-full mt-1.5 border border-amber-600/40 relative">
-                {/* Wiper position indicator */}
                 <div 
                   className="absolute top-[-3px] w-3 h-5 bg-sky-400 rounded-sm shadow-md border border-white"
                   style={{ left: `calc(${rheostatPosition}% - 6px)` }}
@@ -714,7 +723,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-slate-700 border-2 border-slate-400 flex items-center justify-center text-slate-200 font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   L1
                 </div>
-                <span className="text-[10px] text-slate-400 font-bold">નીચે ટર્મિનલ</span>
+                <span className="text-[10px] text-slate-400 font-bold">{tr('નીચે ટર્મિનલ', 'Lower Terminal', 'निचला टर्मिनल')}</span>
               </button>
 
               <button
@@ -727,7 +736,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-7 h-7 rounded-full bg-sky-600 border-2 border-sky-300 flex items-center justify-center text-white font-bold text-xs shadow-lg group-hover:scale-110 transition">
                   W
                 </div>
-                <span className="text-[10px] text-sky-400 font-bold">ઉપર વાઈપર</span>
+                <span className="text-[10px] text-sky-400 font-bold">{tr('ઉપર વાઈપર', 'Upper Wiper', 'ऊपरी वाइपर')}</span>
               </button>
             </div>
           </div>
@@ -746,7 +755,7 @@ export const OhmsLawLab: React.FC = () => {
               minValue={0}
               unit="V"
               label="V"
-              gujaratiLabel="વોલ્ટમીટર (સમાંતર)"
+              gujaratiLabel={tr('વોલ્ટમીટર (સમાંતર)', 'Voltmeter (Parallel)', 'वोल्टमीटर (समानांतर)')}
               isCircuitClosed={circuitStatus.isValid && isBatteryOn && isKeyPlugged}
             />
 
@@ -780,12 +789,12 @@ export const OhmsLawLab: React.FC = () => {
             </div>
           </div>
 
-          {/* 5. UNKNOWN RESISTOR (અજ્ઞાત અવરોધ તાર) */}
+          {/* 5. UNKNOWN RESISTOR */}
           <div className="bg-slate-900/90 rounded-2xl border border-slate-700/80 p-4 shadow-xl flex flex-col justify-between h-full">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div>
-                <h5 className="font-bold text-sm text-slate-200">અજ્ઞાત અવરોધ તાર (R)</h5>
-                <span className="text-[11px] text-slate-400">નાઇક્રોમ કોઈલ બોબિન</span>
+                <h5 className="font-bold text-sm text-slate-200">{tr('અજ્ઞાત અવરોધ તાર (R)', 'Unknown Resistance Wire (R)', 'अज्ञात प्रतिरोध तार (R)')}</h5>
+                <span className="text-[11px] text-slate-400">{tr('નાઇક્રોમ કોઈલ બોબિન', 'Nichrome Wire Coil', 'नाइक्रोम तार कुंडली')}</span>
               </div>
               <span className="text-xs font-mono font-bold text-amber-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                 R = {resistorValue} Ω
@@ -795,7 +804,6 @@ export const OhmsLawLab: React.FC = () => {
             {/* Coil Visual */}
             <div className="my-3 flex flex-col items-center justify-center">
               <div className="w-36 h-16 bg-amber-950/70 rounded-xl border-2 border-amber-700/70 p-2 flex items-center justify-center relative overflow-hidden shadow-inner">
-                {/* Winding wire lines */}
                 <div className="flex gap-1.5 items-center">
                   {Array.from({ length: 9 }).map((_, i) => (
                     <div key={i} className="w-1.5 h-12 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-600 rounded-full shadow-sm" />
@@ -831,7 +839,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-6 h-6 rounded-full bg-amber-500 border-2 border-amber-200 flex items-center justify-center text-slate-950 font-bold text-[10px] shadow-lg group-hover:scale-110 transition">
                   A
                 </div>
-                <span className="text-[9px] text-amber-300 font-bold">ટર્મિનલ A</span>
+                <span className="text-[9px] text-amber-300 font-bold">{tr('ટર્મિનલ A', 'Terminal A', 'टर्मिनल A')}</span>
               </button>
 
               <button
@@ -844,7 +852,7 @@ export const OhmsLawLab: React.FC = () => {
                 <div className="w-6 h-6 rounded-full bg-amber-500 border-2 border-amber-200 flex items-center justify-center text-slate-950 font-bold text-[10px] shadow-lg group-hover:scale-110 transition">
                   B
                 </div>
-                <span className="text-[9px] text-amber-300 font-bold">ટર્મિનલ B</span>
+                <span className="text-[9px] text-amber-300 font-bold">{tr('ટર્મિનલ B', 'Terminal B', 'टर्मिनल B')}</span>
               </button>
             </div>
           </div>
@@ -858,7 +866,7 @@ export const OhmsLawLab: React.FC = () => {
               minValue={0}
               unit="A"
               label="A"
-              gujaratiLabel="એમીટર (શ્રેણી)"
+              gujaratiLabel={tr('એમીટર (શ્રેણી)', 'Ammeter (Series)', 'अमीटर (श्रेणी)')}
               isCircuitClosed={circuitStatus.isValid && isBatteryOn && isKeyPlugged}
             />
 
@@ -919,7 +927,7 @@ export const OhmsLawLab: React.FC = () => {
             }`}
           >
             <Plus className="w-4 h-4" />
-            + અવલોકન કોઠામાં રીડિંગ નોંધો
+            {tr('+ અવલોકન કોઠામાં રીડિંગ નોંધો', '+ Record Reading to Table', '+ तालिका में रीडिंग दर्ज करें')}
           </button>
         </div>
       </div>
@@ -927,7 +935,7 @@ export const OhmsLawLab: React.FC = () => {
       {/* Observation Table and Graph Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
-        {/* Observation Table (અવલોકન કોઠો) */}
+        {/* Observation Table */}
         <div className="bg-slate-900 rounded-3xl border border-slate-800 p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
@@ -936,18 +944,22 @@ export const OhmsLawLab: React.FC = () => {
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-200 text-base">અવલોકન કોઠો (Observation Table)</h4>
-                  <span className="text-xs text-slate-400">વોલ્ટેજ અને પ્રવાહના મૂલ્યો</span>
+                  <h4 className="font-bold text-slate-200 text-base">{tr('અવલોકન કોઠો (Observation Table)', 'Observation Table', 'प्रेक्षण तालिका (Observation Table)')}</h4>
+                  <span className="text-xs text-slate-400">{tr('વોલ્ટેજ અને પ્રવાહના મૂલ્યો', 'Voltage and Current Readings', 'वोल्टेज और धारा के मान')}</span>
                 </div>
               </div>
 
               {observations.length > 0 && (
                 <button
                   onClick={handleClearObservations}
-                  className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-950/40 border border-rose-900"
+                  className={`text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border transition ${
+                    confirmClearObs
+                      ? 'bg-rose-600 text-white border-rose-400 font-bold'
+                      : 'text-rose-400 hover:text-rose-300 bg-rose-950/40 border-rose-900'
+                  }`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  સાફ કરો
+                  {confirmClearObs ? tr('ચોક્કસ સાફ કરો?', 'Confirm Clear?', 'पक्का साफ़ करें?') : tr('સાફ કરો', 'Clear', 'साफ़ करें')}
                 </button>
               )}
             </div>
@@ -957,18 +969,22 @@ export const OhmsLawLab: React.FC = () => {
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-950 text-slate-300 border-b border-slate-800">
-                    <th className="p-2.5 text-center">ક્રમ</th>
-                    <th className="p-2.5 text-center">વોલ્ટમીટર (V)</th>
-                    <th className="p-2.5 text-center">એમીટર (I)</th>
+                    <th className="p-2.5 text-center">{tr('ક્રમ', 'Sr.', 'क्र.')}</th>
+                    <th className="p-2.5 text-center">{tr('વોલ્ટમીટર (V)', 'Voltmeter (V)', 'वोल्टमीटर (V)')}</th>
+                    <th className="p-2.5 text-center">{tr('એમીટર (I)', 'Ammeter (I)', 'अमीटर (I)')}</th>
                     <th className="p-2.5 text-center font-bold text-emerald-400">R = V/I (Ω)</th>
-                    <th className="p-2.5 text-center">સમય</th>
+                    <th className="p-2.5 text-center">{tr('સમય', 'Time', 'समय')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {observations.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-8 text-center text-slate-500">
-                        હજુ સુધી કોઈ રીડિંગ નોંધાયેલ નથી. રીઓસ્ટેટ બદલીને "રીડિંગ નોંધો" પર ક્લિક કરો.
+                        {tr(
+                          'હજુ સુધી કોઈ રીડિંગ નોંધાયેલ નથી. રીઓસ્ટેટ બદલીને "રીડિંગ નોંધો" પર ક્લિક કરો.',
+                          'No readings recorded yet. Adjust the rheostat slider and click "Record Reading".',
+                          'अभी तक कोई रीडिंग दर्ज नहीं हुई है। रियोस्टेट बदलकर "रीडिंग दर्ज करें" पर क्लिक करें।'
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -990,15 +1006,15 @@ export const OhmsLawLab: React.FC = () => {
           {/* Results Summary Box */}
           <div className="mt-4 p-3.5 bg-slate-950 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-slate-300">
-              <span className="text-slate-400">કુલ અવલોકનો:</span> <strong className="text-white">{observations.length}</strong>
+              <span className="text-slate-400">{tr('કુલ અવલોકનો:', 'Total Readings:', 'कुल प्रेक्षण:')}</span> <strong className="text-white">{observations.length}</strong>
             </div>
             <div className="text-sm font-bold text-emerald-400">
-              સરેરાશ અવરોધ <span className="font-mono">(R̄) = {meanResistance > 0 ? `${meanResistance} Ω` : '--'}</span>
+              {tr('સરેરાશ અવરોધ', 'Mean Resistance', 'औसत प्रतिरोध')} <span className="font-mono">(R̄) = {meanResistance > 0 ? `${meanResistance} Ω` : '--'}</span>
             </div>
           </div>
         </div>
 
-        {/* Live V vs I Graph (આલેખ) */}
+        {/* Live V vs I Graph */}
         <div className="bg-slate-900 rounded-3xl border border-slate-800 p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
@@ -1007,14 +1023,14 @@ export const OhmsLawLab: React.FC = () => {
                   <ChartIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-200 text-base">V vs I આલેખ (Graph)</h4>
-                  <span className="text-xs text-slate-400">ઢાળ (Slope) = અજ્ઞાત તારનો અવરોધ</span>
+                  <h4 className="font-bold text-slate-200 text-base">{tr('V vs I આલેખ (Graph)', 'V vs I Graph', 'V बनाम I ग्राफ')}</h4>
+                  <span className="text-xs text-slate-400">{tr('ઢાળ (Slope) = અજ્ઞાત તારનો અવરોધ', 'Slope = Unknown Wire Resistance', 'ढाल (Slope) = अज्ञात तार का प्रतिरोध')}</span>
                 </div>
               </div>
 
               {graphSlope !== null && (
                 <span className="text-xs font-mono font-bold text-sky-400 bg-sky-950/60 px-2.5 py-1 rounded-lg border border-sky-800">
-                  ઢાળ R = {graphSlope} Ω
+                  {tr('ઢાળ', 'Slope', 'ढाल')} R = {graphSlope} Ω
                 </span>
               )}
             </div>
@@ -1022,7 +1038,6 @@ export const OhmsLawLab: React.FC = () => {
             {/* SVG Graph View */}
             <div className="w-full aspect-[16/10] bg-slate-950 rounded-2xl border border-slate-800 relative p-3 flex items-center justify-center">
               <svg viewBox="0 0 320 200" className="w-full h-full">
-                {/* Grid lines */}
                 {Array.from({ length: 7 }).map((_, i) => (
                   <line
                     key={`gx-${i}`}
@@ -1054,10 +1069,10 @@ export const OhmsLawLab: React.FC = () => {
 
                 {/* Axis Labels */}
                 <text x="290" y="175" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="end">
-                  I (એમ્પીયર) →
+                  {tr('I (એમ્પીયર) →', 'I (Ampere) →', 'I (एम्पीयर) →')}
                 </text>
                 <text x="15" y="25" fill="#f59e0b" fontSize="10" fontWeight="bold" transform="rotate(-90 20 25)" textAnchor="end">
-                  V (વોલ્ટ) →
+                  {tr('V (વોલ્ટ) →', 'V (Volt) →', 'V (वोल्ट) →')}
                 </text>
                 <text x="32" y="172" fill="#94a3b8" fontSize="9" textAnchor="middle">0</text>
 
@@ -1069,7 +1084,6 @@ export const OhmsLawLab: React.FC = () => {
                 <text x="32" y="104" fill="#64748b" fontSize="8" textAnchor="end">5 V</text>
                 <text x="32" y="48" fill="#64748b" fontSize="8" textAnchor="end">10 V</text>
 
-                {/* Best Fit Line if slope exists */}
                 {graphSlope !== null && (
                   <line
                     x1="40"
@@ -1082,11 +1096,8 @@ export const OhmsLawLab: React.FC = () => {
                   />
                 )}
 
-                {/* Plotted Points */}
                 {observations.map((obs, idx) => {
-                  // Map I (0 to 3 A) -> x (40 to 280)
                   const cx = 40 + (obs.current / 3.0) * 240;
-                  // Map V (0 to 10 V) -> y (160 to 20)
                   const cy = 160 - (obs.voltage / 10.0) * 140;
 
                   return (
@@ -1104,8 +1115,8 @@ export const OhmsLawLab: React.FC = () => {
 
           {/* Graph Explanation */}
           <div className="mt-4 p-3 bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
-            <span>સૂત્ર: <strong className="text-amber-300">R = ΔV / ΔI</strong> (સુરેખાનો ઢાળ)</span>
-            <span className="text-emerald-400 font-semibold">ઓહ્મના નિયમની ચકાસણી થાય છે.</span>
+            <span>{tr('સૂત્ર:', 'Formula:', 'सूत्र:')} <strong className="text-amber-300">R = ΔV / ΔI</strong> {tr('(સુરેખાનો ઢાળ)', '(Slope of Line)', '(रेखा की ढाल)')}</span>
+            <span className="text-emerald-400 font-semibold">{tr('ઓહ્મના નિયમની ચકાસણી થાય છે.', 'Verifies Ohm’s Law.', 'ओम के नियम का सत्यापन होता है।')}</span>
           </div>
         </div>
 
@@ -1118,7 +1129,7 @@ export const OhmsLawLab: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
               <h3 className="font-bold text-lg text-amber-400 flex items-center gap-2">
                 <BookOpen className="w-5 h-5" />
-                પ્રયોગ: ઓહ્મનો નિયમ અને અજ્ઞાત અવરોધ શોધવો
+                {tr('પ્રયોગ: ઓહ્મનો નિયમ અને અજ્ઞાત અવરોધ શોધવો', 'Experiment: Ohm’s Law & Unknown Resistance', 'प्रयोग: ओम का नियम व अज्ञात प्रतिरोध')}
               </h3>
               <button
                 onClick={() => setShowTheoryModal(false)}
@@ -1130,36 +1141,44 @@ export const OhmsLawLab: React.FC = () => {
 
             <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
               <div>
-                <h5 className="font-bold text-sky-400 mb-1">૧. હેતુ (Aim):</h5>
-                <p>આપેલા અજ્ઞાત અવરોધ તારમાંથી વહેતા પ્રવાહ (I) અને તેના બે છેડા વચ્ચેના વિદ્યુતસ્થિતિમાનના તફાવત (V) નો સંબંધ મેળવી ઓહ્મના નિયમની ચકાસણી કરવી અને તારનો અવરોધ (R) શોધવો.</p>
+                <h5 className="font-bold text-sky-400 mb-1">{tr('૧. હેતુ (Aim):', '1. Aim:', '1. उद्देश्य:')}</h5>
+                <p>{tr(
+                  'આપેલા અજ્ઞાત અવરોધ તારમાંથી વહેતા પ્રવાહ (I) અને તેના બે છેડા વચ્ચેના વિદ્યુતસ્થિતિમાનના તફાવત (V) નો સંબંધ મેળવી ઓહ્મના નિયમની ચકાસણી કરવી અને તારનો અવરોધ (R) શોધવો.',
+                  'To determine the resistance of a given wire by plotting a graph of potential difference (V) versus current (I), thereby verifying Ohm’s Law.',
+                  'दिए गए अज्ञात प्रतिरोध तार के लिए विभवांतर (V) और विद्युत धारा (I) के बीच ग्राफ खींचकर ओम के नियम का सत्यापन करना तथा तार का प्रतिरोध ज्ञात करना।'
+                )}</p>
               </div>
 
               <div>
-                <h5 className="font-bold text-sky-400 mb-1">૨. સિદ્ધાંત (Principle & Formula):</h5>
-                <p>નિશ્ચિત ભૌતિક પરિસ્થિતિમાં વાહક તારમાંથી વહેતો પ્રવાહ (I) તેના બે છેડા વચ્ચેના વિદ્યુતસ્થિતિમાનના તફાવત (V) ના સમપ્રમાણમાં હોય છે:</p>
+                <h5 className="font-bold text-sky-400 mb-1">{tr('૨. સિદ્ધાંત (Principle & Formula):', '2. Principle & Formula:', '2. सिद्धांत एवं सूत्र:')}</h5>
+                <p>{tr(
+                  'નિશ્ચિત ભૌતિક પરિસ્થિતિમાં વાહક તારમાંથી વહેતો પ્રવાહ (I) તેના બે છેડા વચ્ચેના વિદ્યુતસ્થિતિમાનના તફાવત (V) ના સમપ્રમાણમાં હોય છે:',
+                  'At constant temperature and physical conditions, the current (I) flowing through a conductor is directly proportional to the potential difference (V) across its ends:',
+                  'नियत ताप व भौतिक अवस्था में किसी चालक से प्रवाहित धारा (I) उसके सिरों के बीच के विभवांतर (V) के समानुपाती होती है:'
+                )}</p>
                 <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 my-2 font-mono text-center text-amber-300 font-bold">
                   V ∝ I &nbsp; ⇒ &nbsp; V = I · R &nbsp; ⇒ &nbsp; R = V / I
                 </div>
               </div>
 
               <div>
-                <h5 className="font-bold text-sky-400 mb-1">૩. સાધનો જોડાણ પદ્ધતિ (Wiring Procedure):</h5>
+                <h5 className="font-bold text-sky-400 mb-1">{tr('૩. સાધનો જોડાણ પદ્ધતિ (Wiring Procedure):', '3. Wiring Procedure:', '3. परिपथ संयोजन विधि:')}</h5>
                 <ul className="list-disc list-inside space-y-1 text-slate-400 text-xs">
-                  <li>બેટરીના ધન (+) છેડાને પ્લગ કી સાથે જોડો.</li>
-                  <li>કીના બીજા છેડાને રીઓસ્ટેટના નીચેના ટર્મિનલ સાથે જોડો.</li>
-                  <li>રીઓસ્ટેટના ઉપરના સ્લાઈડર વાઈપરને એમીટરના ધન (+) ટર્મિનલ સાથે જોડો.</li>
-                  <li>એમીટરના ઋણ (-) ટર્મિનલને અજ્ઞાત અવરોધ તારના એક છેડે જોડો.</li>
-                  <li>અવરોધ તારના બીજા છેડાને બેટરીના ઋણ (-) છેડે જોડો (શ્રેણી જોડાણ પૂર્ણ).</li>
-                  <li>વોલ્ટમીટરને અજ્ઞાત અવરોધ તારના બે છેડા સાથે સમાંતર (Parallel) માં જોડો.</li>
+                  <li>{tr('બેટરીના ધન (+) છેડાને પ્લગ કી સાથે જોડો.', 'Connect Battery (+) to Plug Key (T1).', 'बैटरी के धन (+) टर्मिनल को प्लग कुंजी (T1) से जोड़ें।')}</li>
+                  <li>{tr('કીના બીજા છેડાને રીઓસ્ટેટના નીચેના ટર્મિનલ સાથે જોડો.', 'Connect Key (T2) to Rheostat lower terminal (L1).', 'कुंजी (T2) को रियोस्टेट के निचले टर्मिनल (L1) से जोड़ें।')}</li>
+                  <li>{tr('રીઓસ્ટેટના ઉપરના સ્લાઈડર વાઈપરને એમીટરના ધન (+) ટર્મિનલ સાથે જોડો.', 'Connect Rheostat wiper (W) to Ammeter (+).', 'रियोस्टेट वाइपर (W) को अमीटर (+) से जोड़ें।')}</li>
+                  <li>{tr('એમીટરના ઋણ (-) ટર્મિનલને અજ્ઞાત અવરોધ તારના એક છેડે જોડો.', 'Connect Ammeter (-) to Resistor terminal A.', 'अमीटर (-) को प्रतिरोध तार के टर्मिनल A से जोड़ें।')}</li>
+                  <li>{tr('અવરોધ તારના બીજા છેડાને બેટરીના ઋણ (-) છેડે જોડો (શ્રેણી જોડાણ પૂર્ણ).', 'Connect Resistor terminal B to Battery (-) to complete the series loop.', 'तार के दूसरे सिरे B को बैटरी (-) से जोड़ें।')}</li>
+                  <li>{tr('વોલ્ટમીટરને અજ્ઞાત અવરોધ તારના બે છેડા સાથે સમાંતર (Parallel) માં જોડો.', 'Connect Voltmeter in parallel across Resistor terminals A and B.', 'वोल्टमीटर को प्रतिरोध तार A और B के समानांतर जोड़ें।')}</li>
                 </ul>
               </div>
 
               <div>
-                <h5 className="font-bold text-sky-400 mb-1">૪. સાવચેતીઓ (Precautions):</h5>
+                <h5 className="font-bold text-sky-400 mb-1">{tr('૪. સાવચેતીઓ (Precautions):', '4. Precautions:', '4. सावधानियाँ:')}</h5>
                 <p className="text-xs text-slate-400">
-                  - બધા જોડાણો ચુસ્ત હોવા જોઈએ.<br />
-                  - એમીટર હંમેશા શ્રેણીમાં અને વોલ્ટમીટર હંમેશા સમાંતરમાં જોડવું.<br />
-                  - રીડિંગ લેતી વખતે જ કી દાખલ કરવી જેથી તાર ગરમ થઈ અવરોધ બદલાય નહીં.
+                  • {tr('બધા જોડાણો ચુસ્ત હોવા જોઈએ.', 'All electrical connections must be clean and tight.', 'सभी संयोजन कसे हुए होने चाहिए।')}<br />
+                  • {tr('એમીટર હંમેશા શ્રેણીમાં અને વોલ્ટમીટર હંમેશા સમાંતરમાં જોડવું.', 'Ammeter must always be in series and Voltmeter in parallel.', 'अमीटर हमेशा श्रेणी में और वोल्टमीटर समानांतर में जोड़ें।')}<br />
+                  • {tr('રીડિંગ લેતી વખતે જ કી દાખલ કરવી જેથી તાર ગરમ થઈ અવરોધ બદલાય નહીં.', 'Insert plug key only while taking readings to avoid heating of the resistance wire.', 'केवल रीडिंग लेते समय कुंजी लगाएं ताकि तार गर्म न हो।')}
                 </p>
               </div>
             </div>
@@ -1169,7 +1188,7 @@ export const OhmsLawLab: React.FC = () => {
                 onClick={() => setShowTheoryModal(false)}
                 className="bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-xl text-xs"
               >
-                સમજાયું, પ્રયોગ શરૂ કરો
+                {tr('સમજાયું, પ્રયોગ શરૂ કરો', 'Got it, Start Experiment', 'समझ गया, प्रयोग शुरू करें')}
               </button>
             </div>
           </div>

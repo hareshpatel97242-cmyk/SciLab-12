@@ -22,9 +22,9 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'SciLab 12 – GSEB Virtual Science Lab',
+          name: 'SciLab 12 – Class 12 Virtual Science Lab',
           short_name: 'SciLab 12',
-          description: 'ધોરણ-12 સાયન્સ (GSEB) ભૌતિકવિજ્ઞાન અને રસાયણવિજ્ઞાન ઇન્ટરેક્ટિવ પ્રેક્ટિકલ સિમ્યુલેટર, જર્નલ અને લાઇવ AI ગુરુ.',
+          description: 'Interactive Class 12 Physics & Chemistry Practical Simulator, Lab Journal & Live AI Tutor in English, Hindi, and Gujarati.',
           theme_color: '#0f172a',
           background_color: '#020617',
           display: 'standalone',
@@ -55,9 +55,21 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//, /^\/privacy-policy/, /^\/robots\.txt/, /^\/sitemap\.xml/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/privacy-policy/,
+            /^\/robots\.txt/,
+            /^\/sitemap\.xml/,
+            /^\/llms\.txt/,
+            /^\/agent-manifest\.json/,
+            /^\/agents\//,
+            /^\/\.well-known\//,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -99,6 +111,9 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    build: {
+      target: ['es2019', 'chrome75', 'safari13'],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

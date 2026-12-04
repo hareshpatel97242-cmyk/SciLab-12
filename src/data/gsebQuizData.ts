@@ -428,7 +428,7 @@ export const getQuizQuestionsForPractical = (practicalId: string): QuizQuestion[
         'રીડિંગ્સ વગર અંદાજ લગાવવો'
       ],
       correctAnswerIndex: 0,
-      explanation: 'GSEB સિલેબસ મુજબ પ્રયોગનો મુખ્ય હેતુ સૈદ્ધાંતિક નિયમની ચોક્કસ રીડિંગ્સ અને ગણતરી દ્વારા ચકાસણી કરવાનો છે.',
+      explanation: 'અભ્યાસક્રમ મુજબ પ્રયોગનો મુખ્ય હેતુ સૈદ્ધાંતિક નિયમની ચોક્કસ રીડિંગ્સ અને ગણતરી દ્વારા ચકાસણી કરવાનો છે.',
       conceptKey: 'સિદ્ધાંત અને નિયમ'
     },
     {

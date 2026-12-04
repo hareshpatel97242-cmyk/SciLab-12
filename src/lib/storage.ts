@@ -48,13 +48,52 @@ const STORAGE_KEYS = {
   SYNC_TIMESTAMP: 'scilab12_last_synced_at',
 };
 
-const DEFAULT_PROFILE: StudentProfile = {
-  name: 'વિદ્યાર્થી',
-  rollNo: '12-A-01',
-  school: 'GSEB હાયર સેકન્ડરી સ્કૂલ',
-  division: 'A',
-  medium: 'ગુજરાતી',
+type SupportedLang = 'gu' | 'en' | 'hi';
+
+const DEFAULT_PROFILES: Record<SupportedLang, StudentProfile> = {
+  gu: {
+    name: 'વિદ્યાર્થી',
+    rollNo: '12-A-01',
+    school: 'સાયન્સ હાયર સેકન્ડરી સ્કૂલ',
+    division: 'A',
+    medium: 'ગુજરાતી',
+  },
+  en: {
+    name: 'Student',
+    rollNo: '12-A-01',
+    school: 'Class 12 Science High School',
+    division: 'A',
+    medium: 'English',
+  },
+  hi: {
+    name: 'विद्यार्थी',
+    rollNo: '12-A-01',
+    school: 'कक्षा 12 विज्ञान उच्चतर माध्यमिक विद्यालय',
+    division: 'A',
+    medium: 'हिन्दी',
+  },
 };
+
+const DEFAULT_PROFILE: StudentProfile = DEFAULT_PROFILES.gu;
+
+function getSavedLangSafe(): SupportedLang {
+  try {
+    const l = localStorage.getItem('scilab12_app_language');
+    if (l === 'en' || l === 'hi' || l === 'gu') return l;
+  } catch {
+    // ignore
+  }
+  return 'gu';
+}
+
+const KNOWN_DEFAULT_NAMES = new Set(['વિદ્યાર્થી', 'Student', 'विद्यार्थी']);
+const KNOWN_DEFAULT_SCHOOLS = new Set([
+  'GSEB હાયર સેકન્ડરી સ્કૂલ',
+  'સાયન્સ હાયર સેકન્ડરી સ્કૂલ',
+  'Class 12 Science High School',
+  'कक्षा 12 विज्ञान उच्चतर माध्यमिक विद्यालय',
+]);
+const KNOWN_DEFAULT_MEDIA = new Set(['ગુજરાતી', 'English', 'हिन्दी']);
 
 const DEFAULT_STATS: UserStats = {
   practicalsViewed: ['ohms_law'],
@@ -112,10 +151,20 @@ class StorageService {
   }
 
   // Profile Methods
-  public getProfile(): StudentProfile {
+  public getProfile(lang?: SupportedLang): StudentProfile {
+    const activeLang = lang || getSavedLangSafe();
+    const langDefault = DEFAULT_PROFILES[activeLang] || DEFAULT_PROFILE;
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed: StudentProfile = JSON.parse(raw);
+        return {
+          ...parsed,
+          name: KNOWN_DEFAULT_NAMES.has(parsed.name) ? langDefault.name : parsed.name,
+          school: KNOWN_DEFAULT_SCHOOLS.has(parsed.school) ? langDefault.school : parsed.school,
+          medium: KNOWN_DEFAULT_MEDIA.has(parsed.medium) ? langDefault.medium : parsed.medium,
+        };
+      }
 
       // Fallback to legacy keys
       const legacyName = localStorage.getItem(STORAGE_KEYS.LEGACY_NAME);
@@ -124,17 +173,17 @@ class StorageService {
 
       if (legacyName || legacyRoll || legacySchool) {
         return {
-          name: legacyName || DEFAULT_PROFILE.name,
-          rollNo: legacyRoll || DEFAULT_PROFILE.rollNo,
-          school: legacySchool || DEFAULT_PROFILE.school,
+          name: legacyName && !KNOWN_DEFAULT_NAMES.has(legacyName) ? legacyName : langDefault.name,
+          rollNo: legacyRoll || langDefault.rollNo,
+          school: legacySchool && !KNOWN_DEFAULT_SCHOOLS.has(legacySchool) ? legacySchool : langDefault.school,
           division: 'A',
-          medium: 'ગુજરાતી',
+          medium: langDefault.medium,
         };
       }
     } catch {
       // ignore
     }
-    return DEFAULT_PROFILE;
+    return langDefault;
   }
 
   public saveProfile(profile: Partial<StudentProfile>): StudentProfile {
@@ -348,17 +397,25 @@ class StorageService {
   }
 
   public clearAllData(): void {
-    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    try {
+      Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    } catch {}
     this.notify();
   }
 
   private updateSyncTimestamp() {
-    const now = new Date().toISOString();
-    localStorage.setItem(STORAGE_KEYS.SYNC_TIMESTAMP, now);
+    try {
+      const now = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.SYNC_TIMESTAMP, now);
+    } catch {}
   }
 
   public getLastSyncedAt(): string | null {
-    return localStorage.getItem(STORAGE_KEYS.SYNC_TIMESTAMP);
+    try {
+      return localStorage.getItem(STORAGE_KEYS.SYNC_TIMESTAMP);
+    } catch {
+      return null;
+    }
   }
 
   public isCloudReady(): boolean {

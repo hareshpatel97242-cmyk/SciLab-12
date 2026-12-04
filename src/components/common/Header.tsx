@@ -24,13 +24,15 @@ import {
   ExternalLink,
   Layers,
   Trophy,
-  ShieldCheck
+  ShieldCheck,
+  Globe
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LabSubject, ExperimentId, MainTab } from '../../types';
 import { appStorage } from '../../lib/storage';
 import { GSEB_PRACTICALS } from '../../data/gsebPracticals';
 import { PWAInstallButton } from './PWAComponents';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface HeaderProps {
   activeTab: MainTab;
@@ -59,6 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenHackathonModal,
   onOpenPrivacy
 }) => {
+  const { language, t, openLanguageModal, getTitle } = useLanguage();
   const [streak, setStreak] = useState<number>(1);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
@@ -78,37 +81,37 @@ export const Header: React.FC<HeaderProps> = ({
   const navItems: { id: MainTab; label: string; icon: React.ReactNode; color: string }[] = [
     {
       id: 'ai_mode',
-      label: '✨ AI મોડ (Voice)',
+      label: t.navAiMode,
       icon: <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />,
       color: 'from-amber-500 via-orange-500 to-rose-600',
     },
     {
       id: 'assistant',
-      label: 'લેબ આસિસ્ટન્ટ (AI)',
+      label: t.navAssistant,
       icon: <Bot className="w-4 h-4" />,
       color: 'from-teal-500 to-emerald-500',
     },
     {
       id: 'extra_practicals',
-      label: '⭐ એક્સ્ટ્રા પ્રયોગો (Extra Lab)',
+      label: t.navExtraLab,
       icon: <Layers className="w-4 h-4 text-emerald-300" />,
       color: 'from-emerald-500 via-teal-500 to-cyan-600',
     },
     {
       id: 'physics',
-      label: 'ભૌતિકવિજ્ઞાન (Physics)',
+      label: t.navPhysics,
       icon: <Atom className="w-4 h-4" />,
       color: 'from-sky-500 to-blue-600',
     },
     {
       id: 'chemistry',
-      label: 'રસાયણવિજ્ઞાન (Chemistry)',
+      label: t.navChemistry,
       icon: <FlaskConical className="w-4 h-4" />,
       color: 'from-pink-500 to-rose-600',
     },
     {
       id: 'journal',
-      label: 'નોંધપોથી (Journal)',
+      label: t.navJournal,
       icon: <BookMarked className="w-4 h-4" />,
       color: 'from-indigo-500 to-purple-600',
     },
@@ -119,14 +122,14 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
         
         {/* Brand & Title */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
           <motion.div 
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setActiveTab('assistant')}
             className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group"
           >
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-sky-950/60 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-200">
+            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-sky-950/60 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-200">
               <img
                 src="/logo.png"
                 alt="SciLab 12 Logo"
@@ -134,20 +137,20 @@ export const Header: React.FC<HeaderProps> = ({
                 referrerPolicy="no-referrer"
               />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
                 <h1 className="font-black text-base sm:text-lg text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-pink-400 tracking-tight">
                   SciLab 12
                 </h1>
-                <span className="text-[9px] sm:text-[10px] font-extrabold bg-sky-950/90 text-sky-300 border border-sky-800/80 px-1.5 sm:px-2 py-0.5 rounded-full shadow-inner">
-                  GSEB ધોરણ-૧૨
+                <span className="text-[9px] sm:text-[10px] font-extrabold bg-sky-950/90 text-sky-300 border border-sky-800/80 px-1.5 sm:px-2 py-0.5 rounded-full shadow-inner whitespace-nowrap">
+                  {t.boardClassBadge}
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/70 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                  ✨ નિર્માતા: પટેલ જીગર (Patel Jigar)
+                <span className="hidden 2xl:inline-flex text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/70 px-2 py-0.5 rounded-full items-center gap-1 whitespace-nowrap">
+                  {t.creatorPrefix}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block">
-                આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (ગુજરાતી માધ્યમ)
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-[200px] md:max-w-[240px]">
+                {t.appSubtitle}
               </p>
             </div>
           </motion.div>
@@ -182,14 +185,39 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Language Switcher Button */}
+          <button
+            type="button"
+            onClick={openLanguageModal}
+            className="flex items-center gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
+            title={t.languageSwitchBtn}
+          >
+            <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>{t.langNative}</span>
+          </button>
+
+          {/* Hackathon Pitch Kit & Agentic Web Button — Always Visible */}
+          {onOpenHackathonModal && (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={onOpenHackathonModal}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
+              title={t.hackathonKitMobile}
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce shrink-0" />
+              <span>{t.hackathonKitBtn}</span>
+            </motion.button>
+          )}
+
           {/* Study Streak Badge */}
           <div 
-            title={`તમારી સતત અભ્યાસ સ્ટ્રીક: ${streak} દિવસ`}
-            className="flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2.5 py-1 rounded-xl text-[11px] font-extrabold shadow-sm"
+            title={`${streak} ${t.streakUnit}`}
+            className="hidden sm:flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2 py-1 rounded-xl text-[11px] font-extrabold shadow-sm whitespace-nowrap"
           >
-            <Flame className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
-            <span>{streak} દિવસ</span>
+            <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>{streak} {t.streakUnit}</span>
           </div>
 
           {/* Search Trigger Button */}
@@ -198,146 +226,140 @@ export const Header: React.FC<HeaderProps> = ({
             whileTap={{ scale: 0.97 }}
             id="global-search-btn"
             onClick={onOpenSearch}
-            className="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group"
-            title="પ્રયોગ શોધો (Ctrl+K અથવા /)"
+            className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group whitespace-nowrap"
+            title={`${t.searchBtn} (Ctrl+K)`}
           >
-            <Search className="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform" />
-            <span className="text-sky-300 hidden sm:inline">પ્રયોગ શોધો</span>
-            <kbd className="hidden md:inline bg-slate-950 text-[9px] text-slate-400 px-1.5 py-0.5 rounded border border-slate-800 font-mono">
-              ⌘K
-            </kbd>
+            <Search className="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform shrink-0" />
+            <span className="text-sky-300 hidden xl:inline">{t.searchBtn}</span>
           </motion.button>
 
-          {/* Advanced Physics Master Lab Standalone Direct Link */}
-          <a
-            href="/physics_master_lab.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden md:flex text-xs bg-gradient-to-r from-sky-950 via-indigo-950 to-purple-950 hover:from-sky-900 hover:to-indigo-900 text-sky-200 border border-sky-500/60 font-bold px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow-lg shadow-sky-950/50"
-            title="ફિઝિક્સ માસ્ટર લેબ (વિકિરણ, પરમાણુ, ન્યુક્લિયસ, સેમિકન્ડક્ટર) નવી વિંડોમાં ખોલો"
-          >
-            <span className="text-amber-400">⚡</span>
-            <span>માસ્ટર લેબ (Adv. Physics)</span>
-          </a>
-
-          {/* PWA App Install Button (shows when installable or on iOS Safari) */}
-          <PWAInstallButton compact />
-
-          {/* HTML Exporter Modal Button */}
-          <button
-            onClick={onOpenExporter}
-            className="hidden sm:flex text-xs bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow"
-            title="ઓફલાઇન વર્કિંગ HTML ફાઇલ ડાઉનલોડ કરો"
-          >
-            <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden md:inline">ઓફલાઇન</span> HTML
-          </button>
-
-          {/* Connected Partner App Link */}
-          <a
-            href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:flex text-xs bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl items-center gap-1.5 transition shadow"
-            title="કનેક્ટ કરેલ પાર્ટનર સ્ટડી AI એપ ખોલો"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden md:inline">પાર્ટનર</span> એપ
-          </a>
-
-          {/* Hackathon Pitch Kit & Video Demo Button */}
-          {onOpenHackathonModal && (
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={onOpenHackathonModal}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-amber-950/50 cursor-pointer"
-              title="હેકાથોન (Smart Gujarat / SIH) પ્રેઝન્ટેશન PPT, વિડીયો સ્ક્રિપ્ટ અને સોલો ગાઇડ જુઓ"
+          {/* Secondary Utility Links (shown inline only on ultra-wide 2xl screens, always available inside menu drawer below 2xl) */}
+          <div className="hidden 2xl:flex items-center gap-1.5">
+            <a
+              href="/physics_master_lab.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex text-xs bg-gradient-to-r from-sky-950 via-indigo-950 to-purple-950 hover:from-sky-900 hover:to-indigo-900 text-sky-200 border border-sky-500/60 font-bold px-2.5 py-1.5 rounded-xl items-center gap-1.5 transition shadow-lg shadow-sky-950/50 whitespace-nowrap"
+              title={t.masterLabMobile}
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
-              <span>🏆 હેકાથોન કિટ</span>
-              <span className="hidden sm:inline bg-amber-500/20 text-amber-200 text-[10px] px-1.5 py-0.5 rounded font-black border border-amber-500/30">PPT & Video</span>
-            </motion.button>
-          )}
+              <span className="text-amber-400">⚡</span>
+              <span>{t.masterLabBtn}</span>
+            </a>
 
-          {/* AI Code & Full API Documentation PDF Button */}
-          {onOpenAiCodeModal && (
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={onOpenAiCodeModal}
-              className="hidden md:flex items-center gap-1.5 bg-gradient-to-r from-cyan-950 to-sky-950 hover:from-cyan-900 hover:to-sky-900 text-cyan-300 border border-cyan-500/50 hover:border-cyan-400 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-cyan-950/40 cursor-pointer"
-              title="AI ના બેકએન્ડ API નો તમામ કોડ અને PDF ડાઉનલોડ કરો"
-            >
-              <Code2 className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden lg:inline">AI API કોડ</span> <span className="bg-cyan-500/20 text-cyan-200 text-[10px] px-1.5 py-0.5 rounded font-extrabold border border-cyan-500/30">PDF</span>
-            </motion.button>
-          )}
+            <PWAInstallButton compact />
 
-          {/* Privacy Policy Quick Button */}
-          {onOpenPrivacy && (
             <button
-              onClick={onOpenPrivacy}
-              className="hidden sm:flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-700/50 font-bold px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer"
-              title="ગોપનીયતા નીતિ (Privacy Policy) જુઓ"
+              onClick={onOpenExporter}
+              className="flex text-xs bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 font-bold px-2.5 py-1.5 rounded-xl items-center gap-1.5 transition shadow whitespace-nowrap"
+              title={`${t.offlineHtmlBtn} HTML`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden lg:inline">Privacy</span>
+              <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{t.offlineHtmlBtn}</span>
             </button>
-          )}
 
-          {/* Mobile Menu Toggle */}
+            <a
+              href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex text-xs bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 font-bold px-2.5 py-1.5 rounded-xl items-center gap-1.5 transition shadow whitespace-nowrap"
+              title={t.partnerAppMobile}
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+              <span>{t.partnerAppBtn}</span>
+            </a>
+
+            {onOpenAiCodeModal && (
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={onOpenAiCodeModal}
+                className="flex items-center gap-1.5 bg-gradient-to-r from-cyan-950 to-sky-950 hover:from-cyan-900 hover:to-sky-900 text-cyan-300 border border-cyan-500/50 hover:border-cyan-400 font-bold px-2.5 py-1.5 rounded-xl text-xs transition shadow-md shadow-cyan-950/40 cursor-pointer whitespace-nowrap"
+                title={t.aiCodeMobile}
+              >
+                <Code2 className="w-3.5 h-3.5 text-cyan-400" />
+                <span>PDF</span>
+              </motion.button>
+            )}
+
+            {onOpenPrivacy && (
+              <button
+                onClick={onOpenPrivacy}
+                className="flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-700/50 font-bold px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer whitespace-nowrap"
+                title="Privacy Policy"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Privacy</span>
+              </button>
+            )}
+          </div>
+
+          {/* Menu Drawer Toggle (for Mobile + Tablet + Standard Desktop < 2xl) */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-1.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 hover:text-white"
+            aria-label="Toggle Menu"
+            className="2xl:hidden p-1.5 bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl text-slate-200 hover:text-white transition"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Navigation */}
+      {/* Responsive Tools & Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
         <motion.div 
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="lg:hidden mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2"
+          className="2xl:hidden max-w-7xl mx-auto mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2"
         >
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  if (item.id === 'physics') setActiveSubject('physics');
-                  if (item.id === 'chemistry') setActiveSubject('chemistry');
-                  setActiveTab(item.id);
-                  setIsMobileMenuOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${
-                  isActive 
-                    ? 'bg-slate-800 border-sky-500/60 text-white shadow-md' 
-                    : 'bg-slate-900/60 border-slate-800/80 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <div className={`p-1 rounded-lg ${isActive ? 'bg-sky-500/20 text-sky-400' : 'text-slate-500'}`}>
-                  {item.icon}
-                </div>
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
+          <div className="lg:hidden col-span-2 grid grid-cols-2 gap-2">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    if (item.id === 'physics') setActiveSubject('physics');
+                    if (item.id === 'chemistry') setActiveSubject('chemistry');
+                    setActiveTab(item.id);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${
+                    isActive 
+                      ? 'bg-slate-800 border-sky-500/60 text-white shadow-md' 
+                      : 'bg-slate-900/60 border-slate-800/80 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <div className={`p-1 rounded-lg ${isActive ? 'bg-sky-500/20 text-sky-400' : 'text-slate-500'}`}>
+                    {item.icon}
+                  </div>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              openLanguageModal();
+              setIsMobileMenuOpen(false);
+            }}
+            className="col-span-2 p-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 border bg-sky-950/70 border-sky-500/60 text-sky-200 transition cursor-pointer"
+          >
+            <Globe className="w-4 h-4 text-sky-400" />
+            <span>{t.languageSwitchBtn}: {t.langNative}</span>
+          </button>
 
           <a
             href="/physics_master_lab.html"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-gradient-to-r from-sky-950/80 to-purple-950/80 border-sky-600/60 text-sky-200 transition shadow"
+            className="col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-gradient-to-r from-sky-950/80 to-purple-950/80 border-sky-600/60 text-sky-200 transition shadow"
           >
             <span className="text-amber-400">⚡</span>
-            <span>ફિઝિક્સ માસ્ટર લેબ ખોલો (Class 12 Advanced Lab)</span>
+            <span>{t.masterLabMobile}</span>
           </a>
 
           <a
@@ -345,10 +367,10 @@ export const Header: React.FC<HeaderProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-indigo-950/60 border-indigo-700/60 text-indigo-300 transition"
+            className="col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-indigo-950/60 border-indigo-700/60 text-indigo-300 transition"
           >
             <ExternalLink className="w-4 h-4 text-indigo-400" />
-            <span>🔗 પાર્ટનર સ્ટડી AI એપ ખોલો (Connected App)</span>
+            <span>{t.partnerAppMobile}</span>
           </a>
 
           {onOpenHackathonModal && (
@@ -360,7 +382,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-gradient-to-r from-amber-950/90 to-yellow-950/90 border-amber-500/70 text-amber-200 transition shadow"
             >
               <Trophy className="w-4 h-4 text-amber-400" />
-              <span>🏆 હેકાથોન કિટ (PPT, વિડીયો ડેમો & સોલો ગાઇડ)</span>
+              <span>{t.hackathonKitMobile}</span>
             </button>
           )}
 
@@ -370,12 +392,23 @@ export const Header: React.FC<HeaderProps> = ({
                 onOpenAiCodeModal();
                 setIsMobileMenuOpen(false);
               }}
-              className="col-span-2 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-cyan-950/60 border-cyan-700/60 text-cyan-300 transition"
+              className="col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-cyan-950/60 border-cyan-700/60 text-cyan-300 transition"
             >
               <Code2 className="w-4 h-4 text-cyan-400" />
-              <span>AI API નો તમામ કોડ & PDF ડાઉનલોડ</span>
+              <span>{t.aiCodeMobile}</span>
             </button>
           )}
+
+          <button
+            onClick={() => {
+              onOpenExporter();
+              setIsMobileMenuOpen(false);
+            }}
+            className="col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-emerald-950/60 border-emerald-700/60 text-emerald-300 transition"
+          >
+            <FileCode2 className="w-4 h-4 text-emerald-400" />
+            <span>{t.offlineHtmlBtn} HTML</span>
+          </button>
 
           <div className="col-span-2 grid grid-cols-2 gap-2">
             <PWAInstallButton fullWidth />
@@ -396,7 +429,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="col-span-2 text-center pt-2.5 pb-1 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
             <span>SciLab 12 •</span>
             <span className="text-amber-300 font-bold bg-amber-950/70 border border-amber-800/60 px-2 py-0.5 rounded-md text-[10px]">
-              ✨ નિર્માતા: પટેલ જીગર (Patel Jigar)
+              {t.creatorPrefix}
             </span>
           </div>
         </motion.div>
@@ -407,7 +440,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-start gap-2 overflow-x-auto text-xs pb-0.5 scrollbar-none">
           <span className="text-[11px] text-slate-400 font-semibold shrink-0 flex items-center gap-1">
             <Zap className="w-3.5 h-3.5 text-amber-400" />
-            લાઈવ લેબ પસંદ કરો:
+            {t.liveLabSelect}
           </span>
 
           {/* Quick Select Dropdown for all practicals in this subject */}
@@ -418,7 +451,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {GSEB_PRACTICALS.filter(p => p.subject === activeSubject).map(p => (
               <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
-                {p.gujaratiTitle}
+                {getTitle(p)}
               </option>
             ))}
           </select>
@@ -434,7 +467,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                ઓહ્મનો નિયમ
+                {language === 'en' ? "Ohm's Law" : language === 'hi' ? 'ओम का नियम' : 'ઓહ્મનો નિયમ'}
               </button>
               <button
                 onClick={() => setActiveExperiment('meter_bridge')}
@@ -444,7 +477,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                મીટર બ્રિજ
+                {language === 'en' ? 'Meter Bridge' : language === 'hi' ? 'मीटर ब्रिज' : 'મીટર બ્રિજ'}
               </button>
               <button
                 onClick={() => setActiveExperiment('potentiometer_emf')}
@@ -454,7 +487,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                પોટેન્શિયોમીટર
+                {language === 'en' ? 'Potentiometer' : language === 'hi' ? 'विभवमापी' : 'પોટેન્શિયોમીટર'}
               </button>
               <button
                 onClick={() => setActiveExperiment('prism_deviation')}
@@ -464,7 +497,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                પ્રિઝમ વિચલન
+                {language === 'en' ? 'Prism Deviation' : language === 'hi' ? 'प्रिज्म विचलन' : 'પ્રિઝમ વિચલન'}
               </button>
               <button
                 onClick={() => setActiveExperiment('pn_junction_diode')}
@@ -474,7 +507,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                p-n ડાયોડ
+                {language === 'en' ? 'p-n Diode' : language === 'hi' ? 'p-n डायोड' : 'p-n ડાયોડ'}
               </button>
             </>
           ) : (
@@ -487,7 +520,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                એસિડ-બેઇઝ ટાઇટ્રેશન
+                {language === 'en' ? 'Acid-Base Titration' : language === 'hi' ? 'अम्ल-क्षार अनुमापन' : 'એસિડ-બેઇઝ ટાઇટ્રેશન'}
               </button>
               <button
                 onClick={() => setActiveExperiment('salt_analysis')}
@@ -497,7 +530,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                ક્ષાર વિશ્લેષણ (Salt)
+                {language === 'en' ? 'Salt Analysis' : language === 'hi' ? 'लवण विश्लेषण' : 'ક્ષાર વિશ્લેષણ (Salt)'}
               </button>
               <button
                 onClick={() => setActiveExperiment('chemical_kinetics')}
@@ -507,7 +540,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
                 }`}
               >
-                રાસાયણિક ગતિકી
+                {language === 'en' ? 'Chemical Kinetics' : language === 'hi' ? 'रासायनिक बलगतिकी' : 'રાસાયણિક ગતિકી'}
               </button>
             </>
           )}

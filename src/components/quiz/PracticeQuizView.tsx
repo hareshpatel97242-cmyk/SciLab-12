@@ -30,10 +30,12 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { PracticalInfo, QuizQuestion, QuizResult } from '../../types';
-import { getQuizQuestionsForPractical } from '../../data/gsebQuizData';
+import { getLocalizedQuizQuestions } from '../../data/quizTranslations';
 import { GeminiApiClient } from '../../lib/geminiApi';
 import { appStorage } from '../../lib/storage';
 import { SkeletonLoader } from '../common/SkeletonLoader';
+import { useLanguage } from '../../context/LanguageContext';
+import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 
 interface PracticeQuizViewProps {
   practical: PracticalInfo;
@@ -46,9 +48,13 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
   onAskInAssistant,
   onSaveToJournal
 }) => {
+  const { language, t, getTitle, getSection } = useLanguage();
+  const tr = (gu: string, en: string, hi: string) =>
+    language === 'en' ? en : language === 'hi' ? hi : gu;
+
   // Questions State
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => {
-    return getQuizQuestionsForPractical(practical.id);
+    return getLocalizedQuizQuestions(practical.id, language);
   });
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
@@ -67,9 +73,9 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
 
-  // Reload questions when practical changes
+  // Reload questions when practical or language changes
   useEffect(() => {
-    setQuestions(getQuizQuestionsForPractical(practical.id));
+    setQuestions(getLocalizedQuizQuestions(practical.id, language));
     setCurrentIndex(0);
     setSelectedAnswers({});
     setIsSubmitted(false);
@@ -77,7 +83,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
     setTimerActive(true);
     setAiError(null);
     setSavedSuccess(false);
-  }, [practical.id]);
+  }, [practical.id, language]);
 
   // Timer Effect
   useEffect(() => {
@@ -159,7 +165,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
       setIsGeneratingAI(true);
       setAiError(null);
 
-      const data = await GeminiApiClient.generateQuiz(practical, aiQuestionCount, aiDifficulty);
+      const data = await GeminiApiClient.generateQuiz(practical, aiQuestionCount, aiDifficulty, language);
       if (data.questions && Array.isArray(data.questions) && data.questions.length > 0) {
         setQuestions(data.questions);
         setSelectedAnswers({});
@@ -169,37 +175,48 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
         setTimerActive(true);
         setSavedSuccess(false);
         if (data.isOfflineFallback) {
-          setAiError('સર્વર પર ઉચ્ચ ટ્રાફિકને કારણે GSEB બોર્ડ આધારિત તૈયાર પ્રમાણભૂત પ્રશ્નો લોડ કરવામાં આવ્યા છે.');
+          setAiError(
+            language === 'en'
+              ? 'Loaded standard curriculum questions due to high server traffic.'
+              : language === 'hi'
+              ? 'अधिक ट्रैफिक के कारण मानक पाठ्यक्रम प्रश्न लोड किए गए हैं।'
+              : 'સર્વર પર ઉચ્ચ ટ્રાફિકને કારણે અભ્યાસક્રમ આધારિત તૈયાર પ્રમાણભૂત પ્રશ્નો લોડ કરવામાં આવ્યા છે.'
+          );
         }
         confetti({ particleCount: 35, spread: 50, origin: { y: 0.7 } });
       } else {
-        throw new Error('માન્ય પ્રશ્નો મળ્યા નથી.');
+        throw new Error('Valid questions not received.');
       }
     } catch (err: any) {
       console.error(err);
-      setAiError(err.message || 'AI પ્રશ્નો જનરેટ કરવામાં તકલીફ થઈ. અભ્યાસક્રમના મૂળભૂત પ્રશ્નો ઉપલબ્ધ છે.');
+      setAiError(
+        err.message ||
+          (language === 'en'
+            ? 'Could not generate AI questions right now. Standard curriculum questions are loaded.'
+            : language === 'hi'
+            ? 'AI प्रश्न बनाने में कठिनाई हुई। मानक पाठ्यक्रम प्रश्न उपलब्ध हैं।'
+            : 'AI પ્રશ્નો જનરેટ કરવામાં તકલીફ થઈ. અભ્યાસક્રમના મૂળભૂત પ્રશ્નો ઉપલબ્ધ છે.')
+      );
     } finally {
       setIsGeneratingAI(false);
     }
   };
 
-  // Gujarati TTS
+  // Multi-language TTS
   const handleSpeakText = (text: string) => {
-    if ('speechSynthesis' in window) {
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-        return;
-      }
-      const cleanText = text.replace(/[*_`#]/g, '');
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.lang = 'gu-IN';
-      utterance.rate = 0.95;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
+    if (isSpeaking) {
+      stopSpeech();
+      setIsSpeaking(false);
+      return;
     }
+    setIsSpeaking(true);
+    speakTextAloud(text, {
+      language,
+      rate: 0.94,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
   };
 
   const handleSaveResult = () => {
@@ -207,12 +224,12 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
     const resultObj: QuizResult = {
       id: `quiz_${Date.now()}`,
       practicalId: practical.id,
-      practicalTitle: practical.gujaratiTitle,
+      practicalTitle: getTitle(practical),
       subject: practical.subject,
       totalQuestions: total,
       score,
       percentage,
-      date: new Date().toLocaleDateString('gu-IN'),
+      date: new Date().toLocaleDateString(t.speechLocale),
       answers: selectedAnswers
     };
 
@@ -239,23 +256,23 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
           <div className="flex items-center gap-2">
             <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
               practical.subject === 'physics'
-                ? practical.section === 'Section-B (વિભાગ-બ)'
+                ? practical.section.includes('Section-B') || practical.section.includes('B') || practical.section.includes('બ') || practical.section.includes('ब')
                   ? 'bg-indigo-950 text-indigo-300 border border-indigo-700'
                   : 'bg-sky-950 text-sky-300 border border-sky-700'
                 : 'bg-pink-950 text-pink-300 border border-pink-700'
             }`}>
               {practical.subject === 'physics' ? <Atom className="w-3 h-3 inline mr-1" /> : <FlaskConical className="w-3 h-3 inline mr-1" />}
-              {practical.section || (practical.subject === 'physics' ? 'ભૌતિકવિજ્ઞાન' : 'રસાયણવિજ્ઞાન')}
+              {getSection(practical)}
             </span>
             <span className="text-xs text-amber-400 font-mono flex items-center gap-1 font-bold">
-              <Sparkles className="w-3 h-3" /> GSEB પ્રેક્ટિસ ક્વિઝ
+              <Sparkles className="w-3 h-3" /> {t.quizBadge}
             </span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold text-slate-100 mt-1">
-            {practical.gujaratiTitle}
+            {getTitle(practical)}
           </h3>
           <p className="text-xs text-slate-400">
-            પ્રયોગના સિદ્ધાંત, સાધનો, સૂત્રો, આલેખ અને સાવચેતીઓ આધારિત વૈચારિક MCQs
+            {t.quizSub}
           </p>
         </div>
 
@@ -272,7 +289,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
               }`}
             >
               <Lightbulb className="w-3.5 h-3.5" />
-              <span>અભ્યાસ મોડ</span>
+              <span>{t.quizStudyMode}</span>
             </button>
             <button
               onClick={() => { setMode('exam'); }}
@@ -283,7 +300,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
               }`}
             >
               <BrainCircuit className="w-3.5 h-3.5" />
-              <span>પરીક્ષા મોડ</span>
+              <span>{t.quizExamMode}</span>
             </button>
           </div>
 
@@ -293,11 +310,11 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
             whileTap={{ scale: 0.98 }}
             onClick={handleGenerateAIQuiz}
             disabled={isGeneratingAI}
-            className="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 disabled:opacity-50 text-white font-bold text-xs rounded-2xl shadow-lg shadow-amber-950/40 transition flex items-center gap-1.5"
-            title="Gemini AI દ્વારા આ પ્રયોગ માટે નવા અને અનોખા MCQs બનાવો"
+            className="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 disabled:opacity-50 text-white font-bold text-xs rounded-2xl shadow-lg shadow-amber-950/40 transition flex items-center gap-1.5 cursor-pointer"
+            title={t.quizNewAi}
           >
             <Sparkles className={`w-3.5 h-3.5 ${isGeneratingAI ? 'animate-spin' : ''}`} />
-            <span>{isGeneratingAI ? 'AI પ્રશ્નો બની રહ્યા છે...' : '✨ નવા AI પ્રશ્નો'}</span>
+            <span>{isGeneratingAI ? t.quizGenerating : t.quizNewAi}</span>
           </motion.button>
 
           {/* Timer Badge */}
@@ -316,7 +333,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
             <span>{aiError}</span>
           </div>
           <button onClick={() => setAiError(null)} className="text-amber-400 font-bold hover:underline">
-            ઠીક છે
+            {tr('ઠીક છે', 'OK', 'ठीक है')}
           </button>
         </div>
       )}
@@ -336,7 +353,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                 {currentIndex + 1}
               </span>
               <span className="text-xs font-bold text-slate-300">
-                પ્રશ્ન {currentIndex + 1} / {questions.length}
+                {t.quizQuestionLabel} {currentIndex + 1} / {questions.length}
               </span>
               {currentQ.conceptKey && (
                 <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-bold text-amber-300">
@@ -348,16 +365,16 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
             {/* Read Question Button */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => handleSpeakText(`${currentQ.question}. વિકલ્પ ૧: ${currentQ.options[0]}. વિકલ્પ ૨: ${currentQ.options[1]}. વિકલ્પ ૩: ${currentQ.options[2]}. વિકલ્પ ૪: ${currentQ.options[3]}`)}
+                onClick={() => handleSpeakText(`${currentQ.question}. (A) ${currentQ.options[0]}. (B) ${currentQ.options[1]}. (C) ${currentQ.options[2]}. (D) ${currentQ.options[3]}`)}
                 className={`p-2 rounded-xl border text-xs font-bold transition flex items-center gap-1 ${
                   isSpeaking
                     ? 'bg-rose-950 text-rose-300 border-rose-800 animate-pulse'
                     : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
                 }`}
-                title="ગુજરાતીમાં પ્રશ્ન સાંભળો"
+                title={t.quizReadBtn}
               >
                 {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{isSpeaking ? 'રોકો' : 'વાંચો'}</span>
+                <span className="hidden sm:inline">{isSpeaking ? t.quizStopReadBtn : t.quizReadBtn}</span>
               </button>
             </div>
           </div>
@@ -387,7 +404,11 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                     {currentQ.question}
                   </h4>
                   <p className="text-[11px] text-slate-500">
-                    કીબોર્ડથી ૧, ૨, ૩, ૪ દબાવીને પણ વિકલ્પ પસંદ કરી શકાય છે.
+                    {tr(
+                      'કીબોર્ડથી ૧, ૨, ૩, ૪ દબાવીને પણ વિકલ્પ પસંદ કરી શકાય છે.',
+                      'Tip: Press keys 1, 2, 3, or 4 on your keyboard to select an option.',
+                      'सुझाव: आप कीबोर्ड से 1, 2, 3, 4 दबाकर भी विकल्प चुन सकते हैं।'
+                    )}
                   </p>
                 </div>
               </div>
@@ -415,7 +436,10 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                     badgeStyles = 'bg-sky-600 text-white border-sky-400';
                   }
 
-                  const optionLetters = ['(A) ૧.', '(B) ૨.', '(C) ૩.', '(D) ૪.'];
+                  const optionLetters =
+                    language === 'gu'
+                      ? ['(A) ૧.', '(B) ૨.', '(C) ૩.', '(D) ૪.']
+                      : ['A.', 'B.', 'C.', 'D.'];
 
                   return (
                     <motion.button
@@ -450,23 +474,31 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 font-bold text-xs">
                       <Lightbulb className="w-4 h-4 text-amber-400" />
-                      <span>વૈચારિક અને પ્રાયોગિક સમજૂતી (Scientific Explanation):</span>
+                      <span>{t.quizExplanationHeading}</span>
                     </div>
                     <button
                       onClick={() => handleSpeakText(currentQ.explanation)}
                       className="text-[11px] underline opacity-80 hover:opacity-100 flex items-center gap-1"
                     >
-                      <Volume2 className="w-3 h-3" /> સમજૂતી સાંભળો
+                      <Volume2 className="w-3 h-3" /> {t.quizReadBtn}
                     </button>
                   </div>
                   <p className="text-slate-200">{currentQ.explanation}</p>
                   {onAskInAssistant && (
                     <div className="pt-2 border-t border-slate-800/60 flex items-center justify-end">
                       <button
-                        onClick={() => onAskInAssistant(`મને આ પ્રશ્ન અને સમજૂતી વધુ વિગતવાર સમજાવો: "${currentQ.question}"`)}
+                        onClick={() =>
+                          onAskInAssistant(
+                            language === 'en'
+                              ? `Explain this MCQ and scientific concept in detail in English: "${currentQ.question}"`
+                              : language === 'hi'
+                              ? `कृपया इस प्रश्न और इसकी वैज्ञानिक व्याख्या को हिन्दी में विस्तार से समझाइए: "${currentQ.question}"`
+                              : `મને આ પ્રશ્ન અને સમજૂતી વધુ વિગતવાર સમજાવો: "${currentQ.question}"`
+                          )
+                        }
                         className="text-sky-400 hover:text-sky-300 text-[11px] font-bold flex items-center gap-1"
                       >
-                        <MessageSquareQuote className="w-3.5 h-3.5" /> AI આસિસ્ટન્ટને પૂછો
+                        <MessageSquareQuote className="w-3.5 h-3.5" /> {t.quizAskAiBtn}
                       </button>
                     </div>
                   )}
@@ -516,7 +548,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                 className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 disabled:opacity-30 border border-slate-800 text-slate-300 font-bold text-xs rounded-2xl transition flex items-center gap-1"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>પાછળ</span>
+                <span>{t.quizPrevBtn}</span>
               </button>
 
               {currentIndex < questions.length - 1 ? (
@@ -524,7 +556,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                   onClick={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
                   className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-sky-950/40 transition flex items-center gap-1"
                 >
-                  <span>આગળ</span>
+                  <span>{t.quizNextBtn}</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -533,7 +565,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-950/40 transition flex items-center gap-1.5"
                 >
                   <Award className="w-4 h-4" />
-                  <span>{mode === 'exam' ? 'પરિણામ સબમિટ કરો' : 'પરિણામ જુઓ'}</span>
+                  <span>{mode === 'exam' ? t.quizSubmitBtn : t.quizViewResultBtn}</span>
                 </button>
               )}
             </div>
@@ -554,21 +586,39 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
             </div>
 
             <h4 className="text-xl sm:text-2xl font-extrabold text-slate-100">
-              {scoreData.percentage >= 80 ? '🌟 ઉત્કૃષ્ટ પરિણામ! બોર્ડ પ્રેક્ટિકલ રેડી!' :
-               scoreData.percentage >= 60 ? '👍 સરસ પ્રયાસ! થોડું વધુ પુનરાવર્તન કરો.' :
-               '📚 વૈચારિક પુનરાવર્તન જરૂરી છે.'}
+              {scoreData.percentage >= 80
+                ? language === 'en'
+                  ? '🌟 Excellent Score! Board Practical Ready!'
+                  : language === 'hi'
+                  ? '🌟 उत्कृष्ट परिणाम! बोर्ड प्रैक्टिकल तैयार!'
+                  : '🌟 ઉત્કૃષ્ટ પરિણામ! બોર્ડ પ્રેક્ટિકલ રેડી!'
+                : scoreData.percentage >= 60
+                ? language === 'en'
+                  ? '👍 Good Attempt! Review a bit more.'
+                  : language === 'hi'
+                  ? '👍 अच्छा प्रयास! थोड़ा और अभ्यास करें।'
+                  : '👍 સરસ પ્રયાસ! થોડું વધુ પુનરાવર્તન કરો.'
+                : language === 'en'
+                ? '📚 Conceptual revision needed.'
+                : language === 'hi'
+                ? '📚 वैचारिक पुनरावृत्ति आवश्यक है।'
+                : '📚 વૈચારિક પુનરાવર્તન જરૂરી છે.'}
             </h4>
 
             <div className="flex flex-wrap items-center justify-center gap-6 py-2">
               <div className="bg-slate-900 border border-slate-800 px-5 py-3 rounded-2xl">
-                <span className="text-xs text-slate-400 block font-medium">મેળવેલ ગુણ</span>
+                <span className="text-xs text-slate-400 block font-medium">
+                  {language === 'en' ? 'Score' : language === 'hi' ? 'प्राप्त अंक' : 'મેળવેલ ગુણ'}
+                </span>
                 <strong className="text-2xl font-black text-sky-400 font-mono">
                   {scoreData.score} / {scoreData.total}
                 </strong>
               </div>
 
               <div className="bg-slate-900 border border-slate-800 px-5 py-3 rounded-2xl">
-                <span className="text-xs text-slate-400 block font-medium">ટકાવારી (Percentage)</span>
+                <span className="text-xs text-slate-400 block font-medium">
+                  {tr('ટકાવારી', 'Percentage', 'प्रतिशत')}
+                </span>
                 <strong className={`text-2xl font-black font-mono ${
                   scoreData.percentage >= 80 ? 'text-emerald-400' :
                   scoreData.percentage >= 50 ? 'text-amber-400' : 'text-rose-400'
@@ -578,7 +628,9 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
               </div>
 
               <div className="bg-slate-900 border border-slate-800 px-5 py-3 rounded-2xl">
-                <span className="text-xs text-slate-400 block font-medium">સમય (Time Taken)</span>
+                <span className="text-xs text-slate-400 block font-medium">
+                  {tr('લાગેલ સમય', 'Time Taken', 'लगा समय')}
+                </span>
                 <strong className="text-2xl font-black text-indigo-400 font-mono">
                   {formatTime(timeElapsed)}
                 </strong>
@@ -592,7 +644,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                 className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold rounded-2xl transition flex items-center gap-1.5"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>ફરીથી ક્વિઝ આપો</span>
+                <span>{t.quizRetakeBtn}</span>
               </button>
 
               <button
@@ -601,7 +653,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                 className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-bold rounded-2xl shadow-lg shadow-amber-950/40 transition flex items-center gap-1.5"
               >
                 <Sparkles className={`w-4 h-4 ${isGeneratingAI ? 'animate-spin' : ''}`} />
-                <span>નવા AI પ્રશ્નો સાથે ક્વિઝ</span>
+                <span>{t.quizNewAi}</span>
               </button>
 
               <button
@@ -614,7 +666,7 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                 }`}
               >
                 {savedSuccess ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                <span>{savedSuccess ? 'જર્નલમાં સ્કોર સાચવાયો!' : 'જર્નલમાં સ્કોર નોંધો'}</span>
+                <span>{savedSuccess ? t.quizSavedScoreBtn : t.quizSaveScoreBtn}</span>
               </button>
             </div>
           </div>
@@ -623,7 +675,13 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
           <div className="space-y-4">
             <h5 className="font-bold text-sm text-slate-200 flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-sky-400" />
-              <span>પ્રશ્નવાર સંપૂર્ણ પૃથક્કરણ અને સમજૂતી (Question Review):</span>
+              <span>
+                {tr(
+                  'પ્રશ્નવાર સંપૂર્ણ પૃથક્કરણ અને સમજૂતી (Question Review):',
+                  'Detailed Question-by-Question Review:',
+                  'प्रश्नवार विस्तृत समीक्षा और व्याख्या:'
+                )}
+              </span>
             </h5>
 
             <div className="space-y-3">
@@ -658,7 +716,11 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
                           ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
                           : 'bg-rose-950 text-rose-300 border-rose-700'
                       }`}>
-                        {isCorrect ? 'સાચો જવાબ' : wasAnswered ? 'ખોટો જવાબ' : 'છોડેલ'}
+                        {isCorrect
+                          ? tr('સાચો જવાબ', 'Correct', 'सही उत्तर')
+                          : wasAnswered
+                          ? tr('ખોટો જવાબ', 'Incorrect', 'गलत उत्तर')
+                          : tr('છોડેલ', 'Skipped', 'छोड़ा गया')}
                       </span>
                     </div>
 
@@ -687,7 +749,9 @@ export const PracticeQuizView: React.FC<PracticeQuizViewProps> = ({
 
                     {/* Scientific Explanation */}
                     <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                      <strong className="text-amber-400 block font-semibold mb-1">💡 વૈચારિક સમજૂતી:</strong>
+                      <strong className="text-amber-400 block font-semibold mb-1">
+                        {tr('💡 વૈચારિક સમજૂતી:', '💡 Concept Explanation:', '💡 अवधारणा व्याख्या:')}
+                      </strong>
                       <p>{q.explanation}</p>
                     </div>
                   </div>

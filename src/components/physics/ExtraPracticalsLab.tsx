@@ -4,71 +4,163 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Atom, 
-  Zap, 
-  Sparkles, 
-  Sliders, 
-  Layers, 
-  Table, 
-  RotateCcw, 
-  Printer, 
-  Download, 
-  FileText,
-  CheckCircle2, 
-  ChevronRight, 
-  Activity, 
-  Play, 
-  Pause, 
-  ExternalLink,
-  BookOpen,
-  HelpCircle,
-  Volume2,
-  VolumeX,
-  Gauge
+import {
+  Atom,
+  Sparkles,
+  Sliders,
+  Table,
+  Download,
+  Activity,
+  ExternalLink
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { PhotoelectricJournalModal, PhotoelectricReading } from '../export/PhotoelectricJournalModal';
+import { useLanguage, AppLanguage as Language } from '../../context/LanguageContext';
 
 interface ExtraPracticalsLabProps {
   onNavigateToPractical?: (id: string) => void;
+  initialChapter?: ChapterId;
 }
 
 type ChapterId = 'dual_nature' | 'atoms' | 'nuclei' | 'semiconductors';
 
-// Chapter 11 Metals
-const PHOTO_METALS = [
-  { id: 'cs', name: 'સિઝિયમ (Cesium - Cs)', workFunction: 2.14, color: '#f59e0b' },
-  { id: 'k', name: 'પોટેશિયમ (Potassium - K)', workFunction: 2.30, color: '#a855f7' },
-  { id: 'na', name: 'સોડિયમ (Sodium - Na)', workFunction: 2.75, color: '#eab308' },
-  { id: 'ca', name: 'કેલ્શિયમ (Calcium - Ca)', workFunction: 2.87, color: '#06b6d4' },
-  { id: 'zn', name: 'ઝિંક (Zinc - Zn)', workFunction: 4.31, color: '#94a3b8' },
-  { id: 'pt', name: 'પ્લેટિનમ (Platinum - Pt)', workFunction: 5.65, color: '#cbd5e1' }
+interface PhotoMetal {
+  id: string;
+  names: Record<Language, string>;
+  short: Record<Language, string>;
+  workFunction: number;
+  color: string;
+}
+
+const PHOTO_METALS: PhotoMetal[] = [
+  {
+    id: 'cs',
+    names: { gu: 'સિઝિયમ (Cesium - Cs)', en: 'Cesium (Cs)', hi: 'सीज़ियम (Cesium - Cs)' },
+    short: { gu: 'સિઝિયમ', en: 'Cesium', hi: 'सीज़ियम' },
+    workFunction: 2.14,
+    color: '#f59e0b'
+  },
+  {
+    id: 'k',
+    names: { gu: 'પોટેશિયમ (Potassium - K)', en: 'Potassium (K)', hi: 'पोटैशियम (Potassium - K)' },
+    short: { gu: 'પોટેશિયમ', en: 'Potassium', hi: 'पोटैशियम' },
+    workFunction: 2.30,
+    color: '#a855f7'
+  },
+  {
+    id: 'na',
+    names: { gu: 'સોડિયમ (Sodium - Na)', en: 'Sodium (Na)', hi: 'सोडियम (Sodium - Na)' },
+    short: { gu: 'સોડિયમ', en: 'Sodium', hi: 'सोडियम' },
+    workFunction: 2.75,
+    color: '#eab308'
+  },
+  {
+    id: 'ca',
+    names: { gu: 'કેલ્શિયમ (Calcium - Ca)', en: 'Calcium (Ca)', hi: 'कैल्शियम (Calcium - Ca)' },
+    short: { gu: 'કેલ્શિયમ', en: 'Calcium', hi: 'कैल्शियम' },
+    workFunction: 2.87,
+    color: '#06b6d4'
+  },
+  {
+    id: 'zn',
+    names: { gu: 'ઝિંક (Zinc - Zn)', en: 'Zinc (Zn)', hi: 'ज़िंक (Zinc - Zn)' },
+    short: { gu: 'ઝિંક', en: 'Zinc', hi: 'ज़िंक' },
+    workFunction: 4.31,
+    color: '#94a3b8'
+  },
+  {
+    id: 'pt',
+    names: { gu: 'પ્લેટિનમ (Platinum - Pt)', en: 'Platinum (Pt)', hi: 'प्लैटिनम (Platinum - Pt)' },
+    short: { gu: 'પ્લેટિનમ', en: 'Platinum', hi: 'प्लैटिनम' },
+    workFunction: 5.65,
+    color: '#cbd5e1'
+  }
 ];
 
-// Chapter 13 Isotopes
-const ISOTOPES = [
-  { id: 'rn222', name: 'રેડોન-222 (Rn-222)', halfLifeStr: '3.82 દિવસ', halfLifeDays: 3.82, decayType: 'α-ક્ષય' },
-  { id: 'i131', name: 'આયોડિન-131 (I-131)', halfLifeStr: '8.02 દિવસ', halfLifeDays: 8.02, decayType: 'β-ક્ષય' },
-  { id: 'co60', name: 'કોબાલ્ટ-60 (Co-60)', halfLifeStr: '5.27 વર્ષ', halfLifeDays: 1925, decayType: 'β, γ-ક્ષય' },
-  { id: 'c14', name: 'કાર્બન-14 (C-14)', halfLifeStr: '5,730 વર્ષ', halfLifeDays: 2092800, decayType: 'β-ક્ષય' },
-  { id: 'u238', name: 'યુરેનિયમ-238 (U-238)', halfLifeStr: '4.47 અબજ વર્ષ', halfLifeDays: 1.63e12, decayType: 'α-વિખંડન' }
+interface IsotopeItem {
+  id: string;
+  names: Record<Language, string>;
+  halfLifeStr: Record<Language, string>;
+  halfLifeDays: number;
+  decayType: Record<Language, string>;
+}
+
+const ISOTOPES: IsotopeItem[] = [
+  {
+    id: 'rn222',
+    names: { gu: 'રેડોન-222 (Rn-222)', en: 'Radon-222 (Rn-222)', hi: 'रेडॉन-222 (Rn-222)' },
+    halfLifeStr: { gu: '3.82 દિવસ', en: '3.82 Days', hi: '3.82 दिन' },
+    halfLifeDays: 3.82,
+    decayType: { gu: 'α-ક્ષય', en: 'α-Decay', hi: 'α-क्षय' }
+  },
+  {
+    id: 'i131',
+    names: { gu: 'આયોડિન-131 (I-131)', en: 'Iodine-131 (I-131)', hi: 'आयोडीन-131 (I-131)' },
+    halfLifeStr: { gu: '8.02 દિવસ', en: '8.02 Days', hi: '8.02 दिन' },
+    halfLifeDays: 8.02,
+    decayType: { gu: 'β-ક્ષય', en: 'β-Decay', hi: 'β-क्षय' }
+  },
+  {
+    id: 'co60',
+    names: { gu: 'કોબાલ્ટ-60 (Co-60)', en: 'Cobalt-60 (Co-60)', hi: 'कोबाल्ट-60 (Co-60)' },
+    halfLifeStr: { gu: '5.27 વર્ષ', en: '5.27 Years', hi: '5.27 वर्ष' },
+    halfLifeDays: 1925,
+    decayType: { gu: 'β, γ-ક્ષય', en: 'β, γ-Decay', hi: 'β, γ-क्षय' }
+  },
+  {
+    id: 'c14',
+    names: { gu: 'કાર્બન-14 (C-14)', en: 'Carbon-14 (C-14)', hi: 'कार्बन-14 (C-14)' },
+    halfLifeStr: { gu: '5,730 વર્ષ', en: '5,730 Years', hi: '5,730 वर्ष' },
+    halfLifeDays: 2092800,
+    decayType: { gu: 'β-ક્ષય', en: 'β-Decay', hi: 'β-क्षय' }
+  },
+  {
+    id: 'u238',
+    names: { gu: 'યુરેનિયમ-238 (U-238)', en: 'Uranium-238 (U-238)', hi: 'यूरेनियम-238 (U-238)' },
+    halfLifeStr: { gu: '4.47 અબજ વર્ષ', en: '4.47 Billion Years', hi: '4.47 अरब वर्ष' },
+    halfLifeDays: 1.63e12,
+    decayType: { gu: 'α-વિખંડન', en: 'α-Fission', hi: 'α-विखंडन' }
+  }
 ];
+
+interface AtomReading {
+  srNo: number;
+  series: string;
+  transition: string;
+  deltaE: string;
+  wavelength: string;
+  region: string;
+}
+
+interface DecayReading {
+  srNo: number;
+  isotope: string;
+  timeRatio: string;
+  n0: number;
+  nt: number;
+  decayed: number;
+  halfLife: string;
+}
 
 export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
-  onNavigateToPractical
+  initialChapter
 }) => {
-  const [activeChapter, setActiveChapter] = useState<ChapterId>('dual_nature');
+  const { t, language } = useLanguage();
+  const tr = (gu: string, en: string, hi: string) =>
+    language === 'en' ? en : language === 'hi' ? hi : gu;
 
-  // -------------------------------------------------------------
+  const [activeChapter, setActiveChapter] = useState<ChapterId>(initialChapter || 'dual_nature');
+
+  useEffect(() => {
+    if (initialChapter) {
+      setActiveChapter(initialChapter);
+    }
+  }, [initialChapter]);
+
   // CHAPTER 11: PHOTOELECTRIC EFFECT STATE
-  // -------------------------------------------------------------
-  const [peWavelength, setPeWavelength] = useState<number>(380); // nm (200 to 800)
-  const [peIntensity, setPeIntensity] = useState<number>(60); // 0 to 100%
-  const [peVoltage, setPeVoltage] = useState<number>(1.5); // Retarding/Accelerating: -4.0 to +4.0 V
+  const [peWavelength, setPeWavelength] = useState<number>(380);
+  const [peIntensity, setPeIntensity] = useState<number>(60);
+  const [peVoltage, setPeVoltage] = useState<number>(1.5);
   const [peMetalId, setPeMetalId] = useState<string>('cs');
-  const [peGraphMode, setPeGraphMode] = useState<'iv' | 'stopping'>('iv');
   const [isJournalModalOpen, setIsJournalModalOpen] = useState<boolean>(false);
   const [peReadings, setPeReadings] = useState<PhotoelectricReading[]>(() => {
     try {
@@ -87,7 +179,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
     ];
   });
 
-  // Sync peReadings to localStorage for persistence & journal view
   useEffect(() => {
     try {
       localStorage.setItem('scilab12_photoelectric_readings', JSON.stringify(peReadings));
@@ -97,43 +188,31 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
   }, [peReadings]);
 
   const peCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const peAnimRef = useRef<number | null>(null);
-
-  // Selected Metal
   const currentMetal = PHOTO_METALS.find(m => m.id === peMetalId) || PHOTO_METALS[0];
 
-  // Physics Calculations for Photoelectric
-  // c = 3e8, h = 4.1357e-15 eV·s, 1 nm = 1e-9 m => E(eV) = 1239.8 / lambda(nm)
-  const photonEnergy = 1239.84 / peWavelength; // in eV
-  const frequency = (3e17 / peWavelength) / 1e14; // in 10^14 Hz
+  const photonEnergy = 1239.84 / peWavelength;
+  const frequency = (3e17 / peWavelength) / 1e14;
   const workFunction = currentMetal.workFunction;
-  const maxKineticEnergy = Math.max(0, photonEnergy - workFunction); // in eV
-  const stoppingPotential = maxKineticEnergy; // V_0 in Volts
+  const maxKineticEnergy = Math.max(0, photonEnergy - workFunction);
+  const stoppingPotential = maxKineticEnergy;
   const isEmitting = photonEnergy >= workFunction && peIntensity > 0;
 
-  // Current calculation with retarding voltage effect
-  let photoelectricCurrent = 0; // in microamperes
+  let photoelectricCurrent = 0;
   if (isEmitting) {
-    const baseCurrent = (peIntensity / 100) * 20.0; // saturation proportional to intensity
+    const baseCurrent = (peIntensity / 100) * 20.0;
     if (peVoltage >= 0) {
-      // Saturation region
       photoelectricCurrent = baseCurrent * (1 - 0.25 * Math.exp(-peVoltage * 1.5));
+    } else if (Math.abs(peVoltage) >= stoppingPotential) {
+      photoelectricCurrent = 0;
     } else {
-      // Retarding potential
-      if (Math.abs(peVoltage) >= stoppingPotential) {
-        photoelectricCurrent = 0;
-      } else {
-        const factor = (stoppingPotential - Math.abs(peVoltage)) / stoppingPotential;
-        photoelectricCurrent = baseCurrent * Math.pow(factor, 1.4);
-      }
+      const factor = (stoppingPotential - Math.abs(peVoltage)) / stoppingPotential;
+      photoelectricCurrent = baseCurrent * Math.pow(factor, 1.4);
     }
   }
 
-  // Wavelength to RGB representation
   const wavelengthToRGB = (wl: number) => {
     let r = 0, g = 0, b = 0;
     if (wl >= 200 && wl < 400) {
-      // Ultraviolet
       r = 160; g = 32; b = 240;
     } else if (wl >= 400 && wl < 440) {
       r = -(wl - 440) / (440 - 400) * 255;
@@ -153,7 +232,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
     } else if (wl >= 645 && wl <= 750) {
       r = 255;
     } else {
-      // Infrared
       r = 140; g = 10; b = 10;
     }
     return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
@@ -187,10 +265,15 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
     const centerY = 130;
     const plateHeight = 110;
 
+    const emitterLabel = language === 'en' ? 'Emitter Plate (C)' : language === 'hi' ? 'उत्सर्जक प्लेट (C)' : 'ઉત્સર્જક પ્લેટ (C)';
+    const collectorLabel = language === 'en' ? 'Collector Plate (A)' : language === 'hi' ? 'संग्राहक प्लेट (A)' : 'સંગ્રાહક પ્લેટ (A)';
+    const accelTag = language === 'en' ? 'Accel' : language === 'hi' ? 'त्वरक' : 'પ્રવેગક';
+    const retardTag = language === 'en' ? 'Retard' : language === 'hi' ? 'मंदक' : 'મંદક';
+    const voltPrefix = language === 'en' ? 'Potential V:' : language === 'hi' ? 'विभव V:' : 'વિદ્યુતસ્થિતિમાન V:';
+
     const render = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 1. Draw Vacuum Tube Glass Envelop
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
       ctx.lineWidth = 3;
@@ -200,7 +283,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
       ctx.fill();
       ctx.stroke();
 
-      // Quartz Window at Top Left
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -210,7 +292,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
       ctx.fill();
       ctx.restore();
 
-      // 2. Incident Light Beam
       if (peIntensity > 0) {
         ctx.save();
         const beamGrad = ctx.createLinearGradient(140, 10, cathodeX, centerY);
@@ -224,12 +305,11 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
         ctx.lineTo(cathodeX, centerY);
         ctx.stroke();
 
-        // Photons animation particles along beam
         ctx.fillStyle = '#ffffff';
         for (let i = 0; i < 4; i++) {
-          const t = ((Date.now() / 600 + i * 0.25) % 1);
-          const px = 140 + (cathodeX - 140) * t;
-          const py = 10 + (centerY - 10) * t;
+          const prog = (Date.now() / 600 + i * 0.25) % 1;
+          const px = 140 + (cathodeX - 140) * prog;
+          const py = 10 + (centerY - 10) * prog;
           ctx.beginPath();
           ctx.arc(px, py, 2.5, 0, Math.PI * 2);
           ctx.fill();
@@ -237,7 +317,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
         ctx.restore();
       }
 
-      // 3. Draw Cathode Plate (Emitter)
       ctx.save();
       ctx.fillStyle = currentMetal.color;
       ctx.fillRect(cathodeX - 8, centerY - plateHeight / 2, 10, plateHeight);
@@ -245,37 +324,31 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
       ctx.lineWidth = 2;
       ctx.strokeRect(cathodeX - 8, centerY - plateHeight / 2, 10, plateHeight);
 
-      // Label C
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('ઉત્સર્જક પ્લેટ (C)', cathodeX - 50, centerY + plateHeight / 2 + 18);
-      ctx.fillText(`[${currentMetal.name.split(' ')[0]}]`, cathodeX - 42, centerY + plateHeight / 2 + 32);
+      ctx.fillText(emitterLabel, cathodeX - 50, centerY + plateHeight / 2 + 18);
+      ctx.fillText(`[${currentMetal.short[language]}]`, cathodeX - 42, centerY + plateHeight / 2 + 32);
 
-      // 4. Draw Anode Plate (Collector)
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(anodeX, centerY - plateHeight / 2, 10, plateHeight);
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.strokeRect(anodeX, centerY - plateHeight / 2, 10, plateHeight);
 
-      // Label A
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillText('સંગ્રાહક પ્લેટ (A)', anodeX - 20, centerY + plateHeight / 2 + 18);
+      ctx.fillText(collectorLabel, anodeX - 24, centerY + plateHeight / 2 + 18);
       ctx.restore();
 
-      // 5. Electric field / retarding voltage indicator
       ctx.save();
       ctx.fillStyle = peVoltage >= 0 ? '#4ade80' : '#f43f5e';
       ctx.font = 'bold 11px monospace';
-      const vText = peVoltage >= 0 ? `+${peVoltage.toFixed(2)} V (પ્રવેગક)` : `${peVoltage.toFixed(2)} V (મંદક)`;
-      ctx.fillText(`વિદ્યુતસ્થિતિમાન V: ${vText}`, 230, 80);
+      const vText = peVoltage >= 0 ? `+${peVoltage.toFixed(2)} V (${accelTag})` : `${peVoltage.toFixed(2)} V (${retardTag})`;
+      ctx.fillText(`${voltPrefix} ${vText}`, 220, 80);
       ctx.restore();
 
-      // 6. Spawn electrons if emitting
       if (isEmitting && Math.random() < (peIntensity / 100) * 0.85) {
-        // Initial velocity depends on sqrt(Kmax)
         const v0 = Math.sqrt(maxKineticEnergy) * 2.8 + 0.6;
-        const angle = (Math.random() - 0.5) * 0.7; // slight spray
+        const angle = (Math.random() - 0.5) * 0.7;
         electrons.push({
           x: cathodeX + 2,
           y: centerY + (Math.random() - 0.5) * (plateHeight * 0.75),
@@ -286,8 +359,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
         });
       }
 
-      // 7. Update and Draw Electrons
-      // Acceleration from voltage: a = e * V / d
       const accelX = (peVoltage / 4.0) * 0.08;
 
       ctx.save();
@@ -298,12 +369,10 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
         e.y += e.vy;
         e.life++;
 
-        // If retarding and vx becomes negative, particle turns back
         if (peVoltage < 0 && e.vx < 0 && !e.turned) {
           e.turned = true;
         }
 
-        // Draw Electron as Glowing Cyan Dot
         ctx.beginPath();
         ctx.fillStyle = e.turned ? '#fb7185' : '#38bdf8';
         ctx.shadowColor = e.turned ? '#f43f5e' : '#0284c7';
@@ -311,7 +380,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
         ctx.arc(e.x, e.y, 2.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Check if reached collector or died
         if (e.x >= anodeX || e.x < cathodeX - 5 || e.y < 60 || e.y > 200 || e.life > 180) {
           electrons.splice(i, 1);
         }
@@ -326,13 +394,12 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
     return () => {
       cancelAnimationFrame(frameId);
     };
-  }, [activeChapter, peWavelength, peIntensity, peVoltage, peMetalId, maxKineticEnergy, isEmitting, lightColorStr]);
+  }, [activeChapter, peWavelength, peIntensity, peVoltage, peMetalId, maxKineticEnergy, isEmitting, lightColorStr, language, currentMetal]);
 
-  // Record photoelectric reading
   const handleRecordPeReading = () => {
-    const reading = {
+    const reading: PhotoelectricReading = {
       srNo: peReadings.length + 1,
-      metal: currentMetal.name.split(' ')[0],
+      metal: currentMetal.names[language],
       wavelength: peWavelength,
       frequency: frequency.toFixed(2),
       intensity: peIntensity,
@@ -345,60 +412,51 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
     setPeReadings(prev => [reading, ...prev]);
   };
 
-  // -------------------------------------------------------------
   // CHAPTER 12: ATOMS & HYDROGEN SPECTRUM STATE
-  // -------------------------------------------------------------
   const [bohrSeries, setBohrSeries] = useState<'lyman' | 'balmer' | 'paschen' | 'brackett' | 'pfund'>('balmer');
   const [bohrNi, setBohrNi] = useState<number>(3);
-  const [atomReadings, setAtomReadings] = useState<any[]>([]);
+  const [atomReadings, setAtomReadings] = useState<AtomReading[]>([]);
 
-  // Hydrogen spectral calculations
-  // 1/lambda = R_H * (1/nf^2 - 1/ni^2)
   const nfMap = { lyman: 1, balmer: 2, paschen: 3, brackett: 4, pfund: 5 };
   const currentNf = nfMap[bohrSeries];
   const deltaE = 13.6 * (1 / (currentNf * currentNf) - 1 / (bohrNi * bohrNi));
   const spectralWavelengthNm = deltaE > 0 ? (1239.84 / deltaE) : 0;
 
-  // Spectral line color in visible range (400-700nm)
-  let bohrLineColor = '#94a3b8';
-  let bohrRegion = 'પારજાંબલી (UV)';
+  let bohrRegion = tr('પારજાંબલી (UV)', 'Ultraviolet (UV)', 'पराबैंगनी (UV)');
   if (bohrSeries === 'balmer') {
-    if (bohrNi === 3) { bohrLineColor = '#ef4444'; bohrRegion = 'દ્રશ્ય પ્રકાશ (H-α લાલ 656.3 nm)'; }
-    else if (bohrNi === 4) { bohrLineColor = '#06b6d4'; bohrRegion = 'દ્રશ્ય પ્રકાશ (H-β વાદળી 486.1 nm)'; }
-    else if (bohrNi === 5) { bohrLineColor = '#3b82f6'; bohrRegion = 'દ્રશ્ય પ્રકાશ (H-γ વાદળી-જાંબલી 434.0 nm)'; }
-    else { bohrLineColor = '#8b5cf6'; bohrRegion = 'દ્રશ્ય પ્રકાશ (H-δ જાંબલી 410.2 nm)'; }
+    if (bohrNi === 3) {
+      bohrRegion = tr('દ્રશ્ય પ્રકાશ (H-α લાલ 656.3 nm)', 'Visible Light (H-α Red 656.3 nm)', 'दृश्य प्रकाश (H-α लाल 656.3 nm)');
+    } else if (bohrNi === 4) {
+      bohrRegion = tr('દ્રશ્ય પ્રકાશ (H-β વાદળી 486.1 nm)', 'Visible Light (H-β Cyan 486.1 nm)', 'दृश्य प्रकाश (H-β नीला 486.1 nm)');
+    } else if (bohrNi === 5) {
+      bohrRegion = tr('દ્રશ્ય પ્રકાશ (H-γ વાદળી-જાંબલી 434.0 nm)', 'Visible Light (H-γ Blue-Violet 434.0 nm)', 'दृश्य प्रकाश (H-γ नीला-बैंगनी 434.0 nm)');
+    } else {
+      bohrRegion = tr('દ્રશ્ય પ્રકાશ (H-δ જાંબલી 410.2 nm)', 'Visible Light (H-δ Violet 410.2 nm)', 'दृश्य प्रकाश (H-δ बैंगनी 410.2 nm)');
+    }
   } else if (bohrSeries === 'lyman') {
-    bohrRegion = 'પારજાંબલી વિસ્તાર (UV)';
-    bohrLineColor = '#a855f7';
+    bohrRegion = tr('પારજાંબલી વિસ્તાર (UV)', 'Ultraviolet Region (UV)', 'पराबैंगनी क्षेत्र (UV)');
   } else {
-    bohrRegion = 'પારરક્ત વિસ્તાર (Infrared - IR)';
-    bohrLineColor = '#f43f5e';
+    bohrRegion = tr('પારરક્ત વિસ્તાર (Infrared - IR)', 'Infrared Region (IR)', 'अवरक्त क्षेत्र (Infrared - IR)');
   }
 
-  // -------------------------------------------------------------
   // CHAPTER 13: NUCLEI & RADIOACTIVE DECAY STATE
-  // -------------------------------------------------------------
   const [selectedIsotopeId, setSelectedIsotopeId] = useState<string>('rn222');
-  const [decayN0, setDecayN0] = useState<number>(400);
-  const [decayTimeRatio, setDecayTimeRatio] = useState<number>(1.0); // in units of T_1/2 (0 to 5)
-  const [decayReadings, setDecayReadings] = useState<any[]>([]);
+  const [decayN0] = useState<number>(400);
+  const [decayTimeRatio, setDecayTimeRatio] = useState<number>(1.0);
+  const [decayReadings, setDecayReadings] = useState<DecayReading[]>([]);
 
   const currentIsotope = ISOTOPES.find(i => i.id === selectedIsotopeId) || ISOTOPES[0];
   const undecayedN = Math.round(decayN0 * Math.pow(0.5, decayTimeRatio));
   const decayedCount = decayN0 - undecayedN;
   const decayPercent = ((undecayedN / decayN0) * 100).toFixed(1);
 
-  // -------------------------------------------------------------
   // CHAPTER 14: SEMICONDUCTOR ELECTRONICS STATE
-  // -------------------------------------------------------------
   const [semiSubTab, setSemiSubTab] = useState<'pn_diode' | 'zener' | 'logic_gates'>('pn_diode');
-  
-  // P-N Diode
   const [diodeBias, setDiodeBias] = useState<'forward' | 'reverse'>('forward');
-  const [diodeMaterial, setDiodeMaterial] = useState<'si' | 'ge'>('si');
+  const [diodeMaterial] = useState<'si' | 'ge'>('si');
   const [diodeVoltage, setDiodeVoltage] = useState<number>(0.72);
   const kneeVoltage = diodeMaterial === 'si' ? 0.70 : 0.30;
-  
+
   let diodeCurrent = 0;
   if (diodeBias === 'forward') {
     if (diodeVoltage < kneeVoltage) {
@@ -407,33 +465,29 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
       diodeCurrent = 0.8 + Math.exp((diodeVoltage - kneeVoltage) * 12.0) * 2.5;
     }
   } else {
-    // Reverse bias micro-amps
-    diodeCurrent = (diodeVoltage / 20.0) * 1.5; // microamp
+    diodeCurrent = (diodeVoltage / 20.0) * 1.5;
   }
 
-  // Dynamic forward resistance rf = Delta V / Delta I
-  const dynamicResistance = diodeBias === 'forward' && diodeVoltage >= kneeVoltage ? (12.5 / (diodeCurrent * 0.1)).toFixed(1) : '∞';
+  const dynamicResistance =
+    diodeBias === 'forward' && diodeVoltage >= kneeVoltage ? (12.5 / (diodeCurrent * 0.1)).toFixed(1) : '∞';
 
-  // Zener Regulator
-  const [zenerVin, setZenerVin] = useState<number>(12.0); // 6 to 24 V
-  const [zenerRs, setZenerRs] = useState<number>(220); // Ohm
-  const [zenerRl, setZenerRl] = useState<number>(1000); // Ohm
+  const [zenerVin, setZenerVin] = useState<number>(12.0);
+  const [zenerRs] = useState<number>(220);
+  const [zenerRl] = useState<number>(1000);
   const zenerVz = 5.60;
   const isZenerRegulating = zenerVin >= zenerVz;
   const zenerVout = isZenerRegulating ? zenerVz : zenerVin;
-  const zenerIl = (zenerVout / zenerRl) * 1000; // mA
+  const zenerIl = (zenerVout / zenerRl) * 1000;
   const zenerIs = isZenerRegulating ? ((zenerVin - zenerVz) / zenerRs) * 1000 : (zenerVin / (zenerRs + zenerRl)) * 1000;
   const zenerIz = Math.max(0, zenerIs - zenerIl);
 
-  // Logic Gates
   const [activeGate, setActiveGate] = useState<'AND' | 'OR' | 'NOT' | 'NAND' | 'NOR'>('AND');
   const [gateInputA, setGateInputA] = useState<number>(1);
   const [gateInputB, setGateInputB] = useState<number>(1);
-  const [gateReadings, setGateReadings] = useState<any[]>([]);
 
   const evalLogicGate = (gate: string, a: number, b: number) => {
-    if (gate === 'AND') return (a === 1 && b === 1) ? 1 : 0;
-    if (gate === 'OR') return (a === 1 || b === 1) ? 1 : 0;
+    if (gate === 'AND') return a === 1 && b === 1 ? 1 : 0;
+    if (gate === 'OR') return a === 1 || b === 1 ? 1 : 0;
     if (gate === 'NOT') return a === 1 ? 0 : 1;
     if (gate === 'NAND') return !(a === 1 && b === 1) ? 1 : 0;
     if (gate === 'NOR') return !(a === 1 || b === 1) ? 1 : 0;
@@ -441,11 +495,6 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
   };
 
   const gateOutputY = evalLogicGate(activeGate, gateInputA, gateInputB);
-
-  // Open Lab Journal PDF Export for Extra Practicals
-  const handlePrintJournal = () => {
-    setIsJournalModalOpen(true);
-  };
 
   return (
     <div className="space-y-6">
@@ -457,17 +506,17 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-950 text-emerald-300 border border-emerald-600 shadow-sm flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-spin" />
-                નવો એક્સ્ટ્રા મોડ (Extra Practicals Suite)
+                {t.extraSuiteBadge}
               </span>
               <span className="text-[11px] font-bold text-slate-400">
-                GSEB ધોરણ-૧૨ ભૌતિકવિજ્ઞાન એડવાન્સ્ડ પ્રયોગો
+                {t.boardClassBadge}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300">
-              વધારાના આધુનિક પ્રાયોગિક વર્ચ્યુઅલ બેન્ચ (Class 12 Master Lab)
+              {t.extraTitle}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
-              ચેપ્ટર ૧૧ (ફોટોઇલેક્ટ્રિક અસર), ચેપ્ટર ૧૨ (હાઇડ્રોજન સ્પેક્ટ્રમ & રૂધરફર્ડ), ચેપ્ટર ૧૩ (રેડિયોએક્ટિવ ક્ષય), અને ચેપ્ટર ૧૪ (p-n ડાયોડ, ઝેનર રેગ્યુલેટર, લોજિક ગેટ્સ) નું લાઈવ ઇન્ટરેક્ટિવ સિમ્યુલેશન.
+              {t.extraDesc}
             </p>
           </div>
 
@@ -475,10 +524,10 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
             <button
               onClick={() => setIsJournalModalOpen(true)}
               className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl text-xs font-black flex items-center gap-2 shadow-lg shadow-emerald-950/50 transition cursor-pointer"
-              title="લેબ રેકોર્ડ PDF ડાઉનલોડ કરો"
+              title={tr('લેબ રેકોર્ડ PDF ડાઉનલોડ કરો', 'Download Lab Record PDF', 'लैब रिकॉर्ड PDF डाउनलोड करें')}
             >
               <Download className="w-4 h-4 text-emerald-200" />
-              <span>📄 જર્નલ PDF ડાઉનલોડ</span>
+              <span>{tr('📄 જર્નલ PDF ડાઉનલોડ', '📄 Journal PDF Download', '📄 जर्नल PDF डाउनलोड')}</span>
             </button>
             <a
               href="/physics_master_lab.html"
@@ -487,7 +536,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
               className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition"
             >
               <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-              <span>સ્ટેન્ડઅલોન લેબ</span>
+              <span>{tr('સ્ટેન્ડઅલોન લેબ', 'Standalone Lab', 'स्टैंडअलोन लैब')}</span>
             </a>
           </div>
         </div>
@@ -502,8 +551,10 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
-            <span className="text-[10px] text-amber-400 font-mono">ચેપ્ટર ૧૧ • વિકિરણ & દ્રવ્ય</span>
-            <span className="text-sm">ફોટોઇલેક્ટ્રિક અસર (Photoelectric)</span>
+            <span className="text-[10px] text-amber-400 font-mono">
+              {tr('ચેપ્ટર ૧૧ • વિકિરણ & દ્રવ્ય', 'Chapter 11 • Dual Nature', 'अध्याय 11 • विकिरण और द्रव्य')}
+            </span>
+            <span className="text-sm">{tr('ફોટોઇલેક્ટ્રિક અસર (Photoelectric)', 'Photoelectric Effect', 'प्रकाश-विद्युत प्रभाव')}</span>
           </button>
 
           <button
@@ -514,8 +565,10 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
-            <span className="text-[10px] text-sky-400 font-mono">ચેપ્ટર ૧૨ • પરમાણુઓ</span>
-            <span className="text-sm">હાઇડ્રોજન વર્ણપટ & બોહર</span>
+            <span className="text-[10px] text-sky-400 font-mono">
+              {tr('ચેપ્ટર ૧૨ • પરમાણુઓ', 'Chapter 12 • Atoms', 'अध्याय 12 • परमाणु')}
+            </span>
+            <span className="text-sm">{tr('હાઇડ્રોજન વર્ણપટ & બોહર', 'Hydrogen Spectrum & Bohr', 'हाइड्रोजन स्पेक्ट्रम और बोहर')}</span>
           </button>
 
           <button
@@ -526,8 +579,10 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
-            <span className="text-[10px] text-rose-400 font-mono">ચેપ્ટર ૧૩ • ન્યુક્લિયસ</span>
-            <span className="text-sm">રેડિયોએક્ટિવ ક્ષય & અર્ધઆયુ</span>
+            <span className="text-[10px] text-rose-400 font-mono">
+              {tr('ચેપ્ટર ૧૩ • ન્યુક્લિયસ', 'Chapter 13 • Nuclei', 'अध्याय 13 • नाभिक')}
+            </span>
+            <span className="text-sm">{tr('રેડિયોએક્ટિવ ક્ષય & અર્ધઆયુ', 'Radioactive Decay & Half-Life', 'रेडियोधर्मी क्षय और अर्ध-आयु')}</span>
           </button>
 
           <button
@@ -538,35 +593,33 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
-            <span className="text-[10px] text-emerald-400 font-mono">ચેપ્ટર ૧૪ • સેમિકન્ડક્ટર</span>
-            <span className="text-sm">ડાયોડ, ઝેનર & લોજિક ગેટ્સ</span>
+            <span className="text-[10px] text-emerald-400 font-mono">
+              {tr('ચેપ્ટર ૧૪ • સેમિકન્ડક્ટર', 'Chapter 14 • Semiconductors', 'अध्याय 14 • अर्धचालक')}
+            </span>
+            <span className="text-sm">{tr('ડાયોડ, ઝેનર & લોજિક ગેટ્સ', 'Diode, Zener & Logic Gates', 'डायोड, ज़ेनर और लॉजिक गेट')}</span>
           </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 1. CHAPTER 11: PHOTOELECTRIC EFFECT INTERACTIVE BENCH                     */}
-      {/* ========================================================================= */}
+      {/* 1. CHAPTER 11: PHOTOELECTRIC EFFECT */}
       {activeChapter === 'dual_nature' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            
-            {/* Left Controls Column (4 cols) */}
             <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
                 <h3 className="text-sm font-black text-amber-300 flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-amber-400" />
-                  <span>આપાત પ્રકાશ & ધાતુ નિયંત્રણો</span>
+                  <span>{tr('આપાત પ્રકાશ & ધાતુ નિયંત્રણો', 'Light & Metal Controls', 'आपतित प्रकाश और धातु नियंत्रण')}</span>
                 </h3>
                 <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono">
-                  લેનાર્ડ ચેમ્બર
+                  {tr('લેનાર્ડ ચેમ્બર', 'Lenard Chamber', 'लेनार्ड कक्ष')}
                 </span>
               </div>
 
               {/* Target Metal Selector */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
-                  <span>ધાતુ પ્લેટ પસંદ કરો (Work Function W₀):</span>
+                  <span>{tr('ધાતુ પ્લેટ પસંદ કરો (Work Function W₀):', 'Select Metal Plate (Work Function W₀):', 'धातु प्लेट चुनें (कार्य फलन W₀):')}</span>
                   <span className="text-amber-400 font-mono text-xs">{currentMetal.workFunction.toFixed(2)} eV</span>
                 </label>
                 <div className="grid grid-cols-2 gap-1.5 text-xs">
@@ -580,7 +633,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      <span className="truncate">{metal.name.split(' ')[0]}</span>
+                      <span className="truncate">{metal.short[language]}</span>
                       <span className="text-[10px] text-slate-500">{metal.workFunction.toFixed(2)} eV</span>
                     </button>
                   ))}
@@ -590,7 +643,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
               {/* Wavelength Slider */}
               <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-300">તરંગલંબાઈ λ (Wavelength):</span>
+                  <span className="font-bold text-slate-300">{tr('તરંગલંબાઈ λ (Wavelength):', 'Wavelength λ:', 'तरंगदैर्घ्य λ (Wavelength):')}</span>
                   <span className="font-mono font-bold text-sky-400 text-sm">{peWavelength} nm</span>
                 </div>
                 <input
@@ -604,12 +657,12 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 />
                 <div className="flex justify-between text-[10px] text-slate-500 font-mono">
                   <span>200nm (UV)</span>
-                  <span>400nm (વાયોલેટ)</span>
-                  <span>550nm (ગ્રીન)</span>
+                  <span>{tr('400nm (વાયોલેટ)', '400nm (Violet)', '400nm (बैंगनी)')}</span>
+                  <span>{tr('550nm (ગ્રીન)', '550nm (Green)', '550nm (हरा)')}</span>
                   <span>800nm (IR)</span>
                 </div>
                 <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400">
-                  <span>પ્રકાશ રંગ:</span>
+                  <span>{tr('પ્રકાશ રંગ:', 'Light Color:', 'प्रकाश रंग:')}</span>
                   <div className="w-5 h-5 rounded-full border border-white/40 shadow-sm" style={{ backgroundColor: lightColorStr }} />
                   <span className="font-mono text-amber-300">ν = {frequency.toFixed(2)} × 10¹⁴ Hz</span>
                 </div>
@@ -618,7 +671,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
               {/* Light Intensity Slider */}
               <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-300">પ્રકાશની તીવ્રતા (Intensity):</span>
+                  <span className="font-bold text-slate-300">{tr('પ્રકાશની તીવ્રતા (Intensity):', 'Light Intensity:', 'प्रकाश की तीव्रता (Intensity):')}</span>
                   <span className="font-mono font-bold text-amber-400 text-sm">{peIntensity}%</span>
                 </div>
                 <input
@@ -631,14 +684,18 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer accent-amber-400"
                 />
                 <span className="text-[10px] text-slate-500 block">
-                  તીવ્રતા વધારવાથી માત્ર ફોટોઇલેક્ટ્રોનની સંખ્યા (પ્રવાહ) વધે છે, ઊર્જા નહીં.
+                  {tr(
+                    'તીવ્રતા વધારવાથી માત્ર ફોટોઇલેક્ટ્રોનની સંખ્યા (પ્રવાહ) વધે છે, ઊર્જા નહીં.',
+                    'Increasing intensity increases photoelectron count (current), not kinetic energy.',
+                    'तीव्रता बढ़ाने से केवल फोटोइलेक्ट्रॉन की संख्या (धारा) बढ़ती है, ऊर्जा नहीं।'
+                  )}
                 </span>
               </div>
 
               {/* Retarding / Accelerating Voltage */}
               <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-300">લાગુ પાડેલ વોલ્ટેજ V:</span>
+                  <span className="font-bold text-slate-300">{tr('લાગુ પાડેલ વોલ્ટેજ V:', 'Applied Voltage V:', 'लागू वोल्टेज V:')}</span>
                   <span className={`font-mono font-bold text-sm ${peVoltage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {peVoltage >= 0 ? `+${peVoltage.toFixed(2)}` : peVoltage.toFixed(2)} V
                   </span>
@@ -653,101 +710,99 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer accent-indigo-400"
                 />
                 <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                  <span>-4.0V (મંદક)</span>
+                  <span>{tr('-4.0V (મંદક)', '-4.0V (Retarding)', '-4.0V (मंदक)')}</span>
                   <span>0.0V</span>
-                  <span>+4.0V (પ્રવેગક)</span>
+                  <span>{tr('+4.0V (પ્રવેગક)', '+4.0V (Accelerating)', '+4.0V (त्वरक)')}</span>
                 </div>
               </div>
 
-              {/* Action Buttons: Record Reading & Download Journal PDF */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <button
                   onClick={handleRecordPeReading}
                   className="py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
                 >
-                  <span>+ રીડિંગ નોંધો</span>
+                  <span>{tr('+ રીડિંગ નોંધો', '+ Record Reading', '+ रीडिंग दर्ज करें')}</span>
                 </button>
                 <button
                   onClick={() => setIsJournalModalOpen(true)}
                   className="py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-950/50 transition cursor-pointer"
-                  title="ફોટોઇલેક્ટ્રિક લેબ રેકોર્ડ PDF ડાઉનલોડ કરો"
+                  title={tr('ફોટોઇલેક્ટ્રિક લેબ રેકોર્ડ PDF ડાઉનલોડ કરો', 'Download Photoelectric Lab Record PDF', 'फोटोइलेक्ट्रिक लैब रिकॉर्ड PDF डाउनलोड करें')}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>📄 PDF ડાઉનલોડ</span>
+                  <span>{tr('📄 PDF ડાઉનલોડ', '📄 PDF Download', '📄 PDF डाउनलोड')}</span>
                 </button>
               </div>
             </div>
 
-            {/* Right Interactive Tube Canvas & Live Visualizer (8 cols) */}
             <div className="lg:col-span-8 space-y-4">
-              
-              {/* Vacuum Tube Visualizer */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl space-y-3">
-                <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+                <div className="flex flex-wrap items-center justify-between text-xs border-b border-slate-800 pb-2 gap-2">
                   <span className="font-bold text-slate-300 flex items-center gap-1.5">
                     <Atom className="w-4 h-4 text-sky-400" />
-                    <span>ફોટોસેલ શૂન્યાવકાશ ટ્યુબ સિમ્યુલેશન (Photoelectric Chamber)</span>
+                    <span>{tr('ફોટોસેલ શૂન્યાવકાશ ટ્યુબ સિમ્યુલેશન (Photoelectric Chamber)', 'Photocell Vacuum Tube Simulation', 'फोटोसेल निर्वात ट्यूब सिमुलेशन')}</span>
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    isEmitting ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
-                  }`}>
-                    {isEmitting ? '● ઇલેક્ટ્રોન ઉત્સર્જન ચાલુ' : '○ થ્રેશોલ્ડ કરતાં ઓછી ઊર્જા'}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      isEmitting ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
+                    }`}
+                  >
+                    {isEmitting
+                      ? tr('● ઇલેક્ટ્રોન ઉત્સર્જન ચાલુ', '● Electron Emission Active', '● इलेक्ट्रॉन उत्सर्जन सक्रिय')
+                      : tr('○ થ્રેશોલ્ડ કરતાં ઓછી ઊર્જા', '○ Photon Energy Below Threshold', '○ देहली ऊर्जा से कम ऊर्जा')}
                   </span>
                 </div>
 
-                {/* Animated Canvas */}
                 <div className="w-full h-64 bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden relative">
-                  <canvas
-                    ref={peCanvasRef}
-                    width={560}
-                    height={256}
-                    className="w-full h-full object-contain"
-                  />
+                  <canvas ref={peCanvasRef} width={560} height={256} className="w-full h-full object-contain" />
                 </div>
 
-                {/* Live Real-time Physics Gauges Bar */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
                   <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">ફોટોન ઊર્જા E:</span>
+                    <span className="text-[10px] text-slate-400 block">{tr('ફોટોન ઊર્જા E:', 'Photon Energy E:', 'फोटॉन ऊर्जा E:')}</span>
                     <span className="font-mono font-bold text-sky-300 text-sm">{photonEnergy.toFixed(2)} eV</span>
                   </div>
                   <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">મહત્તમ ગતિઊર્જા K_max:</span>
+                    <span className="text-[10px] text-slate-400 block">{tr('મહત્તમ ગતિઊર્જા K_max:', 'Max Kinetic Energy K_max:', 'अधिकतम गतिज ऊर्जा K_max:')}</span>
                     <span className="font-mono font-bold text-emerald-300 text-sm">{maxKineticEnergy.toFixed(2)} eV</span>
                   </div>
                   <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">સ્ટોપિંગ પોટેન્શિયલ V₀:</span>
+                    <span className="text-[10px] text-slate-400 block">{tr('સ્ટોપિંગ પોટેન્શિયલ V₀:', 'Stopping Potential V₀:', 'निरोधी विभव V₀:')}</span>
                     <span className="font-mono font-bold text-rose-300 text-sm">-{stoppingPotential.toFixed(2)} V</span>
                   </div>
                   <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">ફોટોપ્રવાહ I:</span>
+                    <span className="text-[10px] text-slate-400 block">{tr('ફોટોપ્રવાહ I:', 'Photocurrent I:', 'प्रकाश-विद्युत धारा I:')}</span>
                     <span className="font-mono font-bold text-amber-300 text-sm">{photoelectricCurrent.toFixed(2)} μA</span>
                   </div>
                 </div>
 
-                {/* Formulas & Theoretical Insight */}
                 <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 text-[11px] text-slate-400 font-mono space-y-1">
-                  <div className="text-slate-200 font-bold">આઇન્સ્ટાઇનનું ફોટોઇલેક્ટ્રિક સમીકરણ:</div>
+                  <div className="text-slate-200 font-bold">
+                    {tr('આઇન્સ્ટાઇનનું ફોટોઇલેક્ટ્રિક સમીકરણ:', "Einstein's Photoelectric Equation:", 'आइंस्टीन का प्रकाश-विद्युत समीकरण:')}
+                  </div>
                   <div className="text-amber-300">• hν = W₀ + K_max = W₀ + e·V₀</div>
-                  <div>• સ્ટોપિંગ પોટેન્શિયલ V₀ = (h/e)·ν - (W₀/e) | આલેખનો ઢાળ = h/e = 4.14 × 10⁻¹⁵ V·s</div>
+                  <div>
+                    {tr(
+                      '• સ્ટોપિંગ પોટેન્શિયલ V₀ = (h/e)·ν - (W₀/e) | આલેખનો ઢાળ = h/e = 4.14 × 10⁻¹⁵ V·s',
+                      '• Stopping Potential V₀ = (h/e)·ν - (W₀/e) | Slope = h/e = 4.14 × 10⁻¹⁵ V·s',
+                      '• निरोधी विभव V₀ = (h/e)·ν - (W₀/e) | ग्राफ का ढाल = h/e = 4.14 × 10⁻¹⁵ V·s'
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Observation Table */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2 gap-2">
                   <h4 className="font-bold text-xs md:text-sm text-slate-200 flex items-center gap-1.5">
                     <Table className="w-4 h-4 text-amber-400" />
-                    <span>અવલોકન કોઠો: ફોટોઇલેક્ટ્રિક અસર (Photoelectric Table)</span>
+                    <span>{tr('અવલોકન કોઠો: ફોટોઇલેક્ટ્રિક અસર (Photoelectric Table)', 'Observation Table: Photoelectric Effect', 'अवलोकन तालिका: प्रकाश-विद्युत प्रभाव')}</span>
                   </h4>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setIsJournalModalOpen(true)}
                       className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-950/50 transition cursor-pointer"
-                      title="આ પ્રયોગનો સંપૂર્ણ લેબ રેકોર્ડ PDF ડાઉનલોડ કરો"
                     >
                       <Download className="w-3.5 h-3.5 text-emerald-200" />
-                      <span>📄 જર્નલ PDF ડાઉનલોડ</span>
+                      <span>{tr('📄 જર્નલ PDF ડાઉનલોડ', '📄 Journal PDF Download', '📄 जर्नल PDF डाउनलोड')}</span>
                     </button>
                     {peReadings.length > 0 && (
                       <button
@@ -757,7 +812,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                         }}
                         className="text-xs text-rose-400 hover:text-rose-300 font-semibold cursor-pointer"
                       >
-                        સાફ કરો
+                        {tr('સાફ કરો', 'Clear', 'साफ करें')}
                       </button>
                     )}
                   </div>
@@ -767,15 +822,15 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                        <th className="p-2">ક્રમ</th>
-                        <th className="p-2">ધાતુ</th>
+                        <th className="p-2">{tr('ક્રમ', 'Sr.', 'क्रम')}</th>
+                        <th className="p-2">{tr('ધાતુ', 'Metal', 'धातु')}</th>
                         <th className="p-2">λ (nm)</th>
-                        <th className="p-2">આવૃત્તિ ν (10¹⁴)</th>
-                        <th className="p-2">તીવ્રતા (%)</th>
-                        <th className="p-2">વોલ્ટેજ V</th>
-                        <th className="p-2">પ્રવાહ I (μA)</th>
-                        <th className="p-2">સ્ટોપિંગ V₀</th>
-                        <th className="p-2">પ્લાન્ક h</th>
+                        <th className="p-2">{tr('આવૃત્તિ ν (10¹⁴)', 'Freq ν (10¹⁴)', 'आवृत्ति ν (10¹⁴)')}</th>
+                        <th className="p-2">{tr('તીવ્રતા (%)', 'Intensity (%)', 'तीव्रता (%)')}</th>
+                        <th className="p-2">{tr('વોલ્ટેજ V', 'Voltage V', 'वोल्टेज V')}</th>
+                        <th className="p-2">{tr('પ્રવાહ I (μA)', 'Current I (μA)', 'धारा I (μA)')}</th>
+                        <th className="p-2">{tr('સ્ટોપિંગ V₀', 'Stopping V₀', 'निरोधी V₀')}</th>
+                        <th className="p-2">{tr('પ્લાન્ક h', 'Planck h', 'प्लांक h')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800 text-slate-200">
@@ -796,7 +851,11 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       ) : (
                         <tr>
                           <td colSpan={9} className="p-4 text-center text-slate-500 italic">
-                            હજુ કોઈ રીડિંગ નોંધાયેલ નથી. ઉપરના સ્લાઇડર્સ સેટ કરી "+ અવલોકન કોઠામાં નોંધો" બટન દબાવો.
+                            {tr(
+                              'હજુ કોઈ રીડિંગ નોંધાયેલ નથી. ઉપરના સ્લાઇડર્સ સેટ કરી "+ રીડિંગ નોંધો" બટન દબાવો.',
+                              'No readings recorded yet. Adjust sliders above and click "+ Record Reading".',
+                              'अभी तक कोई रीडिंग दर्ज नहीं है। ऊपर स्लाइडर सेट करें और "+ रीडिंग दर्ज करें" दबाएं।'
+                            )}
                           </td>
                         </tr>
                       )}
@@ -804,30 +863,25 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   </table>
                 </div>
               </div>
-
             </div>
-
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 2. CHAPTER 12: ATOMS & HYDROGEN SPECTRUM                                  */}
-      {/* ========================================================================= */}
+      {/* 2. CHAPTER 12: ATOMS & HYDROGEN SPECTRUM */}
       {activeChapter === 'atoms' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            
-            {/* Left Controls (4 cols) */}
             <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               <h3 className="text-sm font-black text-sky-300 flex items-center gap-2 border-b border-slate-800 pb-2">
                 <Sliders className="w-4 h-4 text-sky-400" />
-                <span>હાઇડ્રોજન વર્ણપટ શ્રેણી પસંદગી</span>
+                <span>{tr('હાઇડ્રોજન વર્ણપટ શ્રેણી પસંદગી', 'Hydrogen Spectral Series', 'हाइड्रोजन स्पेक्ट्रम श्रेणी चयन')}</span>
               </h3>
 
-              {/* Spectral Series Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">વર્ણપટ શ્રેણી (Spectral Series):</label>
+                <label className="text-xs font-bold text-slate-300">
+                  {tr('વર્ણપટ શ્રેણી (Spectral Series):', 'Spectral Series:', 'स्पेक्ट्रम श्रेणी (Spectral Series):')}
+                </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => { setBohrSeries('lyman'); setBohrNi(2); }}
@@ -835,7 +889,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       bohrSeries === 'lyman' ? 'bg-indigo-950 border-indigo-500 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    લાયમન (Lyman, n_f=1)
+                    {tr('લાયમન (Lyman, n_f=1)', 'Lyman (n_f=1)', 'लाइमन (Lyman, n_f=1)')}
                   </button>
                   <button
                     onClick={() => { setBohrSeries('balmer'); setBohrNi(3); }}
@@ -843,7 +897,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       bohrSeries === 'balmer' ? 'bg-sky-950 border-sky-500 text-sky-200' : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    બામર (Balmer, n_f=2)
+                    {tr('બામર (Balmer, n_f=2)', 'Balmer (n_f=2)', 'बामर (Balmer, n_f=2)')}
                   </button>
                   <button
                     onClick={() => { setBohrSeries('paschen'); setBohrNi(4); }}
@@ -851,7 +905,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       bohrSeries === 'paschen' ? 'bg-teal-950 border-teal-500 text-teal-200' : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    પાશ્ચન (Paschen, n_f=3)
+                    {tr('પાશ્ચન (Paschen, n_f=3)', 'Paschen (n_f=3)', 'पाश्चन (Paschen, n_f=3)')}
                   </button>
                   <button
                     onClick={() => { setBohrSeries('brackett'); setBohrNi(5); }}
@@ -859,15 +913,14 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       bohrSeries === 'brackett' ? 'bg-amber-950 border-amber-500 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    બ્રેકેટ (Brackett, n_f=4)
+                    {tr('બ્રેકેટ (Brackett, n_f=4)', 'Brackett (n_f=4)', 'ब्रैकेट (Brackett, n_f=4)')}
                   </button>
                 </div>
               </div>
 
-              {/* Initial Level n_i Slider */}
               <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-300">પ્રારંભિક કક્ષા (n_i):</span>
+                  <span className="font-bold text-slate-300">{tr('પ્રારંભિક કક્ષા (n_i):', 'Initial Orbit (n_i):', 'प्रारंभिक कक्षा (n_i):')}</span>
                   <span className="font-mono font-bold text-sky-400 text-sm">n = {bohrNi}</span>
                 </div>
                 <input
@@ -880,118 +933,109 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer accent-sky-400"
                 />
                 <span className="text-[10px] text-slate-500 block">
-                  સંક્રાંતિ: n_i = {bohrNi} → n_f = {currentNf}
+                  {tr('સંક્રાંતિ:', 'Transition:', 'संक्रमण:')} n_i = {bohrNi} → n_f = {currentNf}
                 </span>
               </div>
 
-              {/* Calculations Box */}
               <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2 text-xs">
                 <div className="flex justify-between text-slate-400">
-                  <span>ઉત્સર્જિત ફોટોન ઊર્જા ΔE:</span>
+                  <span>{tr('ઉત્સર્જિત ફોટોન ઊર્જા ΔE:', 'Emitted Photon Energy ΔE:', 'उत्सर्जित फोटॉन ऊर्जा ΔE:')}</span>
                   <span className="font-mono font-bold text-amber-400">{deltaE.toFixed(2)} eV</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>તરંગલંબાઈ λ:</span>
+                  <span>{tr('તરંગલંબાઈ λ:', 'Wavelength λ:', 'तरंगदैर्घ्य λ:')}</span>
                   <span className="font-mono font-bold text-sky-300">{spectralWavelengthNm.toFixed(1)} nm</span>
                 </div>
-                <div className="flex justify-between text-slate-400 border-t border-slate-800 pt-2">
-                  <span>વર્ણપટ વિભાગ:</span>
-                  <span className="font-bold text-slate-200">{bohrRegion}</span>
+                <div className="flex justify-between text-slate-400 border-t border-slate-800 pt-2 gap-2">
+                  <span className="shrink-0">{tr('વર્ણપટ વિભાગ:', 'Spectrum Region:', 'स्पेक्ट्रम क्षेत्र:')}</span>
+                  <span className="font-bold text-slate-200 text-right">{bohrRegion}</span>
                 </div>
               </div>
 
               <button
                 onClick={() => {
-                  setAtomReadings(prev => [{
-                    srNo: prev.length + 1,
-                    series: bohrSeries.toUpperCase(),
-                    transition: `${bohrNi} → ${currentNf}`,
-                    deltaE: deltaE.toFixed(2),
-                    wavelength: spectralWavelengthNm.toFixed(1),
-                    region: bohrRegion
-                  }, ...prev]);
+                  setAtomReadings(prev => [
+                    {
+                      srNo: prev.length + 1,
+                      series: bohrSeries.toUpperCase(),
+                      transition: `${bohrNi} → ${currentNf}`,
+                      deltaE: deltaE.toFixed(2),
+                      wavelength: spectralWavelengthNm.toFixed(1),
+                      region: bohrRegion
+                    },
+                    ...prev
+                  ]);
                 }}
                 className="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-lg transition"
               >
-                <span>+ અવલોકન કોઠામાં નોંધો</span>
+                <span>{tr('+ અવલોકન કોઠામાં નોંધો', '+ Record Observation', '+ अवलोकन तालिका में दर्ज करें')}</span>
               </button>
             </div>
 
-            {/* Right Visualization & Spectrum Strip (8 cols) */}
             <div className="lg:col-span-8 space-y-4">
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
                 <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                  હાઇડ્રોજન અણુ ઊર્જા સ્તરો અને ઉત્સર્જન વર્ણપટ (Emission Spectrum Strip)
+                  {tr(
+                    'હાઇડ્રોજન અણુ ઊર્જા સ્તરો અને ઉત્સર્જન વર્ણપટ (Emission Spectrum Strip)',
+                    'Hydrogen Atomic Energy Levels & Emission Spectrum Strip',
+                    'हाइड्रोजन परमाणु ऊर्जा स्तर एवं उत्सर्जन स्पेक्ट्रम पट्टी'
+                  )}
                 </h4>
 
-                {/* Visual Spectrum Band (400 - 700 nm) */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] text-slate-400 flex justify-between font-mono">
-                    <span>400 nm (વાયોલેટ)</span>
-                    <span className="text-amber-300 font-bold">દ્રશ્ય પ્રકાશ વર્ણપટ રેખાઓ</span>
-                    <span>700 nm (લાલ)</span>
+                    <span>{tr('400 nm (વાયોલેટ)', '400 nm (Violet)', '400 nm (बैंगनी)')}</span>
+                    <span className="text-amber-300 font-bold">
+                      {tr('દ્રશ્ય પ્રકાશ વર્ણપટ રેખાઓ', 'Visible Spectral Lines', 'दृश्य प्रकाश स्पेक्ट्रम रेखाएं')}
+                    </span>
+                    <span>{tr('700 nm (લાલ)', '700 nm (Red)', '700 nm (लाल)')}</span>
                   </div>
                   <div className="w-full h-12 rounded-xl relative overflow-hidden bg-gradient-to-r from-purple-900 via-sky-600 via-emerald-600 via-yellow-500 to-rose-700 border border-slate-700 shadow-inner">
-                    {/* Active Line Marker */}
                     {spectralWavelengthNm >= 400 && spectralWavelengthNm <= 700 && (
                       <div
                         className="absolute top-0 bottom-0 w-1.5 bg-white shadow-lg animate-pulse"
-                        style={{
-                          left: `${((spectralWavelengthNm - 400) / 300) * 100}%`
-                        }}
+                        style={{ left: `${((spectralWavelengthNm - 400) / 300) * 100}%` }}
                       />
                     )}
                   </div>
                 </div>
 
-                {/* Energy Level Diagram */}
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-xs">
                   <div className="text-slate-300 font-bold border-b border-slate-800 pb-1">
-                    બોહર કક્ષા ઊર્જા: En = -13.6 / n² eV
+                    {tr('બોહર કક્ષા ઊર્જા: En = -13.6 / n² eV', 'Bohr Orbit Energy: En = -13.6 / n² eV', 'बोहर कक्षा ऊर्जा: En = -13.6 / n² eV')}
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[10px] font-mono">
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=1: -13.6 eV</span>
-                    </div>
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=2: -3.40 eV</span>
-                    </div>
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=3: -1.51 eV</span>
-                    </div>
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=4: -0.85 eV</span>
-                    </div>
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=5: -0.54 eV</span>
-                    </div>
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span>n=6: -0.38 eV</span>
-                    </div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=1: -13.6 eV</span></div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=2: -3.40 eV</span></div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=3: -1.51 eV</span></div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=4: -0.85 eV</span></div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=5: -0.54 eV</span></div>
+                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800"><span>n=6: -0.38 eV</span></div>
                   </div>
                 </div>
               </div>
 
-              {/* Atom Observation Table */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                    અવલોકન કોઠો: હાઇડ્રોજન વર્ણપટ રેખાઓ
+                    {tr('અવલોકન કોઠો: હાઇડ્રોજન વર્ણપટ રેખાઓ', 'Observation Table: Hydrogen Spectral Lines', 'अवलोकन तालिका: हाइड्रोजन स्पेक्ट्रम रेखाएं')}
                   </h4>
                   {atomReadings.length > 0 && (
-                    <button onClick={() => setAtomReadings([])} className="text-xs text-rose-400">સાફ કરો</button>
+                    <button onClick={() => setAtomReadings([])} className="text-xs text-rose-400">
+                      {tr('સાફ કરો', 'Clear', 'साफ करें')}
+                    </button>
                   )}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                        <th className="p-2">ક્રમ</th>
-                        <th className="p-2">શ્રેણી</th>
-                        <th className="p-2">સંક્રાંતિ</th>
-                        <th className="p-2">ઊર્જા ΔE (eV)</th>
-                        <th className="p-2">તરંગલંબાઈ λ (nm)</th>
-                        <th className="p-2">વિસ્તાર / રંગ</th>
+                        <th className="p-2">{tr('ક્રમ', 'Sr.', 'क्रम')}</th>
+                        <th className="p-2">{tr('શ્રેણી', 'Series', 'श्रेणी')}</th>
+                        <th className="p-2">{tr('સંક્રાંતિ', 'Transition', 'संक्रमण')}</th>
+                        <th className="p-2">{tr('ઊર્જા ΔE (eV)', 'Energy ΔE (eV)', 'ऊर्जा ΔE (eV)')}</th>
+                        <th className="p-2">{tr('તરંગલંબાઈ λ (nm)', 'Wavelength λ (nm)', 'तरंगदैर्घ्य λ (nm)')}</th>
+                        <th className="p-2">{tr('વિસ્તાર / રંગ', 'Region / Color', 'क्षेत्र / रंग')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800 text-slate-200">
@@ -1007,35 +1051,35 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                           </tr>
                         ))
                       ) : (
-                        <tr><td colSpan={6} className="p-4 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી.</td></tr>
+                        <tr>
+                          <td colSpan={6} className="p-4 text-center text-slate-500 italic">
+                            {tr('હજુ કોઈ અવલોકન નોંધાયેલ નથી.', 'No observations recorded yet.', 'अभी तक कोई अवलोकन दर्ज नहीं है।')}
+                          </td>
+                        </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 3. CHAPTER 13: NUCLEI & RADIOACTIVE DECAY                                 */}
-      {/* ========================================================================= */}
+      {/* 3. CHAPTER 13: NUCLEI & RADIOACTIVE DECAY */}
       {activeChapter === 'nuclei' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            
-            {/* Controls (4 cols) */}
             <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               <h3 className="text-sm font-black text-rose-300 flex items-center gap-2 border-b border-slate-800 pb-2">
                 <Activity className="w-4 h-4 text-rose-400" />
-                <span>રેડિયોએક્ટિવ ક્ષય નિયંત્રણો</span>
+                <span>{tr('રેડિયોએક્ટિવ ક્ષય નિયંત્રણો', 'Radioactive Decay Controls', 'रेडियोधर्मी क्षय नियंत्रण')}</span>
               </h3>
 
-              {/* Isotope Choice */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">સમસ્થાનિક (Radioactive Isotope):</label>
+                <label className="text-xs font-bold text-slate-300">
+                  {tr('સમસ્થાનિક (Radioactive Isotope):', 'Radioactive Isotope:', 'रेडियोधर्मी समस्थानिक (Isotope):')}
+                </label>
                 <div className="space-y-1.5">
                   {ISOTOPES.map(iso => (
                     <button
@@ -1047,17 +1091,16 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      <span>{iso.name}</span>
-                      <span className="text-[10px] font-mono text-amber-400">T₁/₂ = {iso.halfLifeStr}</span>
+                      <span>{iso.names[language]}</span>
+                      <span className="text-[10px] font-mono text-amber-400">T₁/₂ = {iso.halfLifeStr[language]}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Time Slider (in half-lives) */}
               <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-300">વીતેલો સમય (t / T₁/₂):</span>
+                  <span className="font-bold text-slate-300">{tr('વીતેલો સમય (t / T₁/₂):', 'Elapsed Time (t / T₁/₂):', 'बीता हुआ समय (t / T₁/₂):')}</span>
                   <span className="font-mono font-bold text-rose-400 text-sm">{decayTimeRatio.toFixed(2)} × T₁/₂</span>
                 </div>
                 <input
@@ -1070,7 +1113,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer accent-rose-400"
                 />
                 <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                  <span>0 (શરૂઆત)</span>
+                  <span>{tr('0 (શરૂઆત)', '0 (Start)', '0 (प्रारंभ)')}</span>
                   <span>1 T₁/₂ (50%)</span>
                   <span>2 T₁/₂ (25%)</span>
                   <span>4 T₁/₂ (6.25%)</span>
@@ -1079,50 +1122,51 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
               <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2 text-xs">
                 <div className="flex justify-between text-slate-400">
-                  <span>પ્રારંભિક ન્યુક્લિયસ N₀:</span>
+                  <span>{tr('પ્રારંભિક ન્યુક્લિયસ N₀:', 'Initial Nuclei N₀:', 'प्रारंभिक नाभिक N₀:')}</span>
                   <span className="font-mono font-bold text-slate-200">{decayN0}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>અવિભંજિત N(t):</span>
+                  <span>{tr('અવિભંજિત N(t):', 'Undecayed N(t):', 'अविघटित N(t):')}</span>
                   <span className="font-mono font-bold text-emerald-300">{undecayedN} ({decayPercent}%)</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>ક્ષય પામેલા ન્યુક્લિયસ:</span>
+                  <span>{tr('ક્ષય પામેલા ન્યુક્લિયસ:', 'Decayed Nuclei:', 'क्षयित नाभिक:')}</span>
                   <span className="font-mono font-bold text-rose-400">{decayedCount}</span>
                 </div>
               </div>
 
               <button
                 onClick={() => {
-                  setDecayReadings(prev => [{
-                    srNo: prev.length + 1,
-                    isotope: currentIsotope.name,
-                    timeRatio: `${decayTimeRatio.toFixed(2)} T₁/₂`,
-                    n0: decayN0,
-                    nt: undecayedN,
-                    decayed: decayedCount,
-                    halfLife: currentIsotope.halfLifeStr
-                  }, ...prev]);
+                  setDecayReadings(prev => [
+                    {
+                      srNo: prev.length + 1,
+                      isotope: currentIsotope.names[language],
+                      timeRatio: `${decayTimeRatio.toFixed(2)} T₁/₂`,
+                      n0: decayN0,
+                      nt: undecayedN,
+                      decayed: decayedCount,
+                      halfLife: currentIsotope.halfLifeStr[language]
+                    },
+                    ...prev
+                  ]);
                 }}
                 className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-lg transition"
               >
-                <span>+ અવલોકન કોઠામાં નોંધો</span>
+                <span>{tr('+ અવલોકન કોઠામાં નોંધો', '+ Record Observation', '+ अवलोकन तालिका में दर्ज करें')}</span>
               </button>
             </div>
 
-            {/* Right Visualization: 400-Nucleus Grid & Decay Curve (8 cols) */}
             <div className="lg:col-span-8 space-y-4">
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
                 <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
                   <span className="font-bold text-slate-300">
-                    ⚛️ પરમાણુ ન્યુક્લિયસ સ્ટોકેસ્ટિક લેટિસ (Stochastic 400-Nuclei Grid)
+                    {tr('⚛️ પરમાણુ ન્યુક્લિયસ સ્ટોકેસ્ટિક લેટિસ (Stochastic 400-Nuclei Grid)', '⚛️ Stochastic 400-Nuclei Decay Grid', '⚛️ परमाणु नाभिक स्टोकैस्टिक 400-नाभिक ग्रिड')}
                   </span>
                   <span className="text-xs font-mono text-emerald-400">
-                    અવિભંજિત: {decayPercent}%
+                    {tr('અવિભંજિત:', 'Remaining:', 'अविघटित:')} {decayPercent}%
                   </span>
                 </div>
 
-                {/* 400 Nuclei Grid Visual */}
                 <div className="grid grid-cols-20 gap-1 p-3 bg-slate-950 rounded-2xl border border-slate-800 max-h-56 overflow-hidden">
                   {Array.from({ length: 400 }).map((_, idx) => {
                     const isDecayed = idx >= undecayedN;
@@ -1132,48 +1176,51 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                         className={`w-2 h-2 rounded-full transition-colors duration-300 ${
                           isDecayed ? 'bg-rose-600/70' : 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
                         }`}
-                        title={isDecayed ? 'ક્ષય પામેલ દીકરી ન્યુક્લિયસ' : 'મૂળ અવિભંજિત ન્યુક્લિયસ'}
+                        title={
+                          isDecayed
+                            ? tr('ક્ષય પામેલ દીકરી ન્યુક્લિયસ', 'Decayed Daughter Nucleus', 'क्षयित संतति नाभिक')
+                            : tr('મૂળ અવિભંજિત ન્યુક્લિયસ', 'Undecayed Parent Nucleus', 'मूल अविघटित नाभिक')
+                        }
                       />
                     );
                   })}
                 </div>
 
-                <div className="flex justify-between items-center text-xs text-slate-400 pt-1">
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
                   <div className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-full bg-emerald-400 inline-block" />
-                    <span>મૂળ ન્યુક્લિયસ (Parent)</span>
+                    <span>{tr('મૂળ ન્યુક્લિયસ (Parent)', 'Parent Nucleus (Undecayed)', 'मूल नाभिक (Parent)')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-full bg-rose-600 inline-block" />
-                    <span>ક્ષય પામેલા (Daughter)</span>
+                    <span>{tr('ક્ષય પામેલા (Daughter)', 'Daughter Nucleus (Decayed)', 'क्षयित नाभिक (Daughter)')}</span>
                   </div>
-                  <span className="font-mono text-amber-300">
-                    N(t) = N₀ · e^(-λt)
-                  </span>
+                  <span className="font-mono text-amber-300">N(t) = N₀ · e^(-λt)</span>
                 </div>
               </div>
 
-              {/* Decay Table */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                    અવલોકન કોઠો: રેડિયોએક્ટિવ ક્ષય
+                    {tr('અવલોકન કોઠો: રેડિયોએક્ટિવ ક્ષય', 'Observation Table: Radioactive Decay', 'अवलोकन तालिका: रेडियोधर्मी क्षय')}
                   </h4>
                   {decayReadings.length > 0 && (
-                    <button onClick={() => setDecayReadings([])} className="text-xs text-rose-400">સાફ કરો</button>
+                    <button onClick={() => setDecayReadings([])} className="text-xs text-rose-400">
+                      {tr('સાફ કરો', 'Clear', 'साफ करें')}
+                    </button>
                   )}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                        <th className="p-2">ક્રમ</th>
-                        <th className="p-2">સમસ્થાનિક</th>
-                        <th className="p-2">વીતેલો સમય</th>
+                        <th className="p-2">{tr('ક્રમ', 'Sr.', 'क्रम')}</th>
+                        <th className="p-2">{tr('સમસ્થાનિક', 'Isotope', 'समस्थानिक')}</th>
+                        <th className="p-2">{tr('વીતેલો સમય', 'Elapsed Time', 'बीता समय')}</th>
                         <th className="p-2">N₀</th>
-                        <th className="p-2">અવિભંજિત N(t)</th>
-                        <th className="p-2">ક્ષય પામેલા</th>
-                        <th className="p-2">અર્ધઆયુષ્ય T₁/₂</th>
+                        <th className="p-2">{tr('અવિભંજિત N(t)', 'Undecayed N(t)', 'अविघटित N(t)')}</th>
+                        <th className="p-2">{tr('ક્ષય પામેલા', 'Decayed', 'क्षयित')}</th>
+                        <th className="p-2">{tr('અર્ધઆયુષ્ય T₁/₂', 'Half-Life T₁/₂', 'अर्ध-आयु T₁/₂')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800 text-slate-200">
@@ -1190,32 +1237,32 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                           </tr>
                         ))
                       ) : (
-                        <tr><td colSpan={7} className="p-4 text-center text-slate-500 italic">હજુ કોઈ અવલોકન નોંધાયેલ નથી.</td></tr>
+                        <tr>
+                          <td colSpan={7} className="p-4 text-center text-slate-500 italic">
+                            {tr('હજુ કોઈ અવલોકન નોંધાયેલ નથી.', 'No observations recorded yet.', 'अभी तक कोई अवलोकन दर्ज नहीं है।')}
+                          </td>
+                        </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 4. CHAPTER 14: SEMICONDUCTOR ELECTRONICS (DIODE, ZENER, LOGIC GATES)      */}
-      {/* ========================================================================= */}
+      {/* 4. CHAPTER 14: SEMICONDUCTOR ELECTRONICS */}
       {activeChapter === 'semiconductors' && (
         <div className="space-y-6">
-          {/* Sub-selector for Semiconductor Experiments */}
-          <div className="flex gap-2 border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
             <button
               onClick={() => setSemiSubTab('pn_diode')}
               className={`px-4 py-2 rounded-2xl text-xs font-bold transition ${
                 semiSubTab === 'pn_diode' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:text-white'
               }`}
             >
-              પ્રયોગ ૧: p-n ડાયોડ લાક્ષણિકતાઓ
+              {tr('પ્રયોગ ૧: p-n ડાયોડ લાક્ષણિકતાઓ', 'Exp 1: p-n Diode Characteristics', 'प्रयोग 1: p-n डायोड अभिलाक्षणिक')}
             </button>
             <button
               onClick={() => setSemiSubTab('zener')}
@@ -1223,7 +1270,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 semiSubTab === 'zener' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:text-white'
               }`}
             >
-              પ્રયોગ ૨: ઝેનર વોલ્ટેજ રેગ્યુલેટર
+              {tr('પ્રયોગ ૨: ઝેનર વોલ્ટેજ રેગ્યુલેટર', 'Exp 2: Zener Voltage Regulator', 'प्रयोग 2: ज़ेनर वोल्टेज रेगुलेटर')}
             </button>
             <button
               onClick={() => setSemiSubTab('logic_gates')}
@@ -1231,33 +1278,38 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                 semiSubTab === 'logic_gates' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:text-white'
               }`}
             >
-              પ્રયોગ ૩: ડિજિટલ લોજિક ગેટ્સ
+              {tr('પ્રયોગ ૩: ડિજિટલ લોજિક ગેટ્સ', 'Exp 3: Digital Logic Gates', 'प्रयोग 3: डिजिटल लॉजिक गेट्स')}
             </button>
           </div>
 
-          {/* Subtab 1: P-N Diode */}
           {semiSubTab === 'pn_diode' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-                <h3 className="text-sm font-black text-emerald-300">ડાયોડ કંટ્રોલ્સ & પરિમાણો</h3>
+                <h3 className="text-sm font-black text-emerald-300">
+                  {tr('ડાયોડ કંટ્રોલ્સ & પરિમાણો', 'Diode Controls & Parameters', 'डायोड नियंत्रण और पैरामीटर')}
+                </h3>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => setDiodeBias('forward')}
-                    className={`p-2 rounded-xl text-xs font-bold border ${diodeBias === 'forward' ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'}`}
+                    className={`p-2 rounded-xl text-xs font-bold border ${
+                      diodeBias === 'forward' ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
                   >
-                    ફોરવર્ડ બાયસ (Forward)
+                    {tr('ફોરવર્ડ બાયસ (Forward)', 'Forward Bias', 'अग्र अभिनति (Forward)')}
                   </button>
                   <button
                     onClick={() => setDiodeBias('reverse')}
-                    className={`p-2 rounded-xl text-xs font-bold border ${diodeBias === 'reverse' ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'}`}
+                    className={`p-2 rounded-xl text-xs font-bold border ${
+                      diodeBias === 'reverse' ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
                   >
-                    રિવર્સ બાયસ (Reverse)
+                    {tr('રિવર્સ બાયસ (Reverse)', 'Reverse Bias', 'पश्च अभिनति (Reverse)')}
                   </button>
                 </div>
 
                 <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-300">લાગુ પાડેલ વોલ્ટેજ V:</span>
+                    <span className="font-bold text-slate-300">{tr('લાગુ પાડેલ વોલ્ટેજ V:', 'Applied Voltage V:', 'लागू वोल्टेज V:')}</span>
                     <span className="font-mono font-bold text-emerald-400 text-sm">{diodeVoltage.toFixed(2)} V</span>
                   </div>
                   <input
@@ -1273,17 +1325,17 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-xs">
                   <div className="flex justify-between text-slate-400">
-                    <span>પ્રવાહ I:</span>
+                    <span>{tr('પ્રવાહ I:', 'Current I:', 'धारा I:')}</span>
                     <span className="font-mono font-bold text-sky-400 text-sm">
                       {diodeCurrent.toFixed(2)} {diodeBias === 'forward' ? 'mA' : 'μA'}
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>ગતિશીલ અવરોધ r_f:</span>
+                    <span>{tr('ગતિશીલ અવરોધ r_f:', 'Dynamic Resistance r_f:', 'गतिक प्रतिरोध r_f:')}</span>
                     <span className="font-mono font-bold text-amber-300">{dynamicResistance} Ω</span>
                   </div>
                   <div className="flex justify-between text-slate-400 border-t border-slate-800 pt-1.5">
-                    <span>ની-વોલ્ટેજ (Knee):</span>
+                    <span>{tr('ની-વોલ્ટેજ (Knee):', 'Knee Voltage:', 'नी-वोल्टेज (Knee):')}</span>
                     <span className="font-mono text-emerald-300">{kneeVoltage.toFixed(2)} V</span>
                   </div>
                 </div>
@@ -1291,28 +1343,37 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
               <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                  p-n જંક્શન V-I લાક્ષણિકતા આલેખ & અવલોકન
+                  {tr('p-n જંક્શન V-I લાક્ષણિકતા આલેખ & અવલોકન', 'p-n Junction V-I Characteristics & Notes', 'p-n जंक्शन V-I अभिलाक्षणिक और अवलोकन')}
                 </h4>
                 <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-2">
                   <p>
-                    • ફોરવર્ડ બાયસમાં ની-વોલ્ટેજ ({kneeVoltage} V) પછી ડેપ્લેશન સ્તર તૂટતાં પ્રવાહ ઘાતાંકીય રીતે વધે છે અને ફોરવર્ડ અવરોધ ઘટે છે (r_f ≈ {dynamicResistance} Ω).
+                    {tr(
+                      `• ફોરવર્ડ બાયસમાં ની-વોલ્ટેજ (${kneeVoltage} V) પછી ડેપ્લેશન સ્તર તૂટતાં પ્રવાહ ઘાતાંકીય રીતે વધે છે અને ફોરવર્ડ અવરોધ ઘટે છે (r_f ≈ ${dynamicResistance} Ω).`,
+                      `• In forward bias beyond the knee voltage (${kneeVoltage} V), the depletion barrier collapses and current rises exponentially with low dynamic resistance (r_f ≈ ${dynamicResistance} Ω).`,
+                      `• अग्र अभिनति में नी-वोल्टेज (${kneeVoltage} V) के बाद अवक्षय परत घटने से धारा तेजी से बढ़ती है और गतिक प्रतिरोध कम होता है (r_f ≈ ${dynamicResistance} Ω)।`
+                    )}
                   </p>
                   <p>
-                    • રિવર્સ બાયસમાં ડેપ્લેશન સ્તર પહોળું થવાથી માત્ર અલ્પ માઇનોરિટી પ્રવાહ ({diodeCurrent.toFixed(2)} μA) વહે છે.
+                    {tr(
+                      `• રિવર્સ બાયસમાં ડેપ્લેશન સ્તર પહોળું થવાથી માત્ર અલ્પ માઇનોરિટી પ્રવાહ (${diodeCurrent.toFixed(2)} μA) વહે છે.`,
+                      `• In reverse bias, the widened depletion layer restricts flow to tiny minority-carrier leakage current (${diodeCurrent.toFixed(2)} μA).`,
+                      `• पश्च अभिनति में अवक्षय परत चौड़ी होने से केवल अल्पसंख्यक आवेश वाहक धारा (${diodeCurrent.toFixed(2)} μA) बहती है।`
+                    )}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Subtab 2: Zener Regulator */}
           {semiSubTab === 'zener' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-                <h3 className="text-sm font-black text-emerald-300">ઝેનર વોલ્ટેજ રેગ્યુલેટર કંટ્રોલ્સ</h3>
+                <h3 className="text-sm font-black text-emerald-300">
+                  {tr('ઝેનર વોલ્ટેજ રેગ્યુલેટર કંટ્રોલ્સ', 'Zener Voltage Regulator Controls', 'ज़ेनर वोल्टेज रेगुलेटर नियंत्रण')}
+                </h3>
                 <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-slate-300">ઇનપુટ વોલ્ટેજ V_in:</span>
+                    <span className="font-bold text-slate-300">{tr('ઇનપુટ વોલ્ટેજ V_in:', 'Input Voltage V_in:', 'इनपुट वोल्टेज V_in:')}</span>
                     <span className="font-mono font-bold text-amber-400 text-sm">{zenerVin.toFixed(1)} V</span>
                   </div>
                   <input
@@ -1328,15 +1389,17 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-xs">
                   <div className="flex justify-between text-slate-400">
-                    <span>આઉટપુટ વોલ્ટેજ V_out:</span>
-                    <span className="font-mono font-bold text-emerald-400 text-sm">{zenerVout.toFixed(2)} V (અચળ)</span>
+                    <span>{tr('આઉટપુટ વોલ્ટેજ V_out:', 'Output Voltage V_out:', 'आउटपुट वोल्टेज V_out:')}</span>
+                    <span className="font-mono font-bold text-emerald-400 text-sm">
+                      {zenerVout.toFixed(2)} V ({tr('અચળ', 'Regulated', 'नियत')})
+                    </span>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>ઝેનર પ્રવાહ I_Z:</span>
+                    <span>{tr('ઝેનર પ્રવાહ I_Z:', 'Zener Current I_Z:', 'ज़ेनर धारा I_Z:')}</span>
                     <span className="font-mono font-bold text-sky-400">{zenerIz.toFixed(1)} mA</span>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>લોડ પ્રવાહ I_L:</span>
+                    <span>{tr('લોડ પ્રવાહ I_L:', 'Load Current I_L:', 'लोड धारा I_L:')}</span>
                     <span className="font-mono text-slate-300">{zenerIl.toFixed(1)} mA</span>
                   </div>
                 </div>
@@ -1344,31 +1407,42 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
               <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                  વોલ્ટેજ નિયમન સિદ્ધાંત
+                  {tr('વોલ્ટેજ નિયમન સિદ્ધાંત', 'Voltage Regulation Principle', 'वोल्टेज नियमन सिद्धांत')}
                 </h4>
                 <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-2">
                   <p>
-                    • જ્યારે ઇનપુટ વોલ્ટેજ V_in ({zenerVin} V) બ્રેકડાઉન વોલ્ટેજ (5.60 V) કરતાં વધુ હોય ત્યારે ઝેનર ડાયોડ રિવર્સ બ્રેકડાઉનમાં કાર્ય કરી આઉટપુટ વોલ્ટેજ 5.60 V પર અચળ રાખે છે.
+                    {tr(
+                      `• જ્યારે ઇનપુટ વોલ્ટેજ V_in (${zenerVin} V) બ્રેકડાઉન વોલ્ટેજ (5.60 V) કરતાં વધુ હોય ત્યારે ઝેનર ડાયોડ રિવર્સ બ્રેકડાઉનમાં કાર્ય કરી આઉટપુટ વોલ્ટેજ 5.60 V પર અચળ રાખે છે.`,
+                      `• Whenever V_in (${zenerVin} V) exceeds the breakdown voltage (5.60 V), the Zener diode operates in reverse breakdown to lock V_out steady at 5.60 V.`,
+                      `• जब इनपुट वोल्टेज V_in (${zenerVin} V) भंजन वोल्टेज (5.60 V) से अधिक होता है, तो ज़ेनर डायोड पश्च भंजन में कार्य करके आउटपुट को 5.60 V पर स्थिर रखता है।`
+                    )}
                   </p>
                   <p>
-                    • વધારાનો વોલ્ટેજ ડ્રોપ શ્રેણી અવરોધ R_s ({zenerRs} Ω) પર થાય છે અને વધારાનો પ્રવાહ I_Z ({zenerIz.toFixed(1)} mA) ઝેનરમાંથી પસાર થાય છે.
+                    {tr(
+                      `• વધારાનો વોલ્ટેજ ડ્રોપ શ્રેણી અવરોધ R_s (${zenerRs} Ω) પર થાય છે અને વધારાનો પ્રવાહ I_Z (${zenerIz.toFixed(1)} mA) ઝેનરમાંથી પસાર થાય છે.`,
+                      `• Excess voltage drops across the series resistor R_s (${zenerRs} Ω), while excess current I_Z (${zenerIz.toFixed(1)} mA) shunts safely through the Zener diode.`,
+                      `• अतिरिक्त वोल्टेज पतन श्रेणी प्रतिरोध R_s (${zenerRs} Ω) पर होता है और अतिरिक्त धारा I_Z (${zenerIz.toFixed(1)} mA) ज़ेनर से प्रवाहित होती है।`
+                    )}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Subtab 3: Logic Gates */}
           {semiSubTab === 'logic_gates' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-                <h3 className="text-sm font-black text-emerald-300">લોજિક ગેટ પસંદગી</h3>
+                <h3 className="text-sm font-black text-emerald-300">
+                  {tr('લોજિક ગેટ પસંદગી', 'Select Logic Gate', 'लॉजिक गेट चयन')}
+                </h3>
                 <div className="grid grid-cols-3 gap-2">
                   {(['AND', 'OR', 'NOT', 'NAND', 'NOR'] as const).map(gate => (
                     <button
                       key={gate}
                       onClick={() => setActiveGate(gate)}
-                      className={`p-2 rounded-xl text-xs font-bold border ${activeGate === gate ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'}`}
+                      className={`p-2 rounded-xl text-xs font-bold border ${
+                        activeGate === gate ? 'bg-emerald-950 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'
+                      }`}
                     >
                       {gate}
                     </button>
@@ -1377,9 +1451,9 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
                 <div className="space-y-3 pt-2">
                   <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-200">ઇનપુટ A: {gateInputA}</span>
+                    <span className="text-xs font-bold text-slate-200">{tr('ઇનપુટ A:', 'Input A:', 'इनपुट A:')} {gateInputA}</span>
                     <button
-                      onClick={() => setGateInputA(prev => prev === 1 ? 0 : 1)}
+                      onClick={() => setGateInputA(prev => (prev === 1 ? 0 : 1))}
                       className={`px-3 py-1 rounded-xl text-xs font-bold border ${gateInputA === 1 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'}`}
                     >
                       {gateInputA === 1 ? 'HIGH (1)' : 'LOW (0)'}
@@ -1388,9 +1462,9 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
                   {activeGate !== 'NOT' && (
                     <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex justify-between items-center">
-                      <span className="text-xs font-bold text-slate-200">ઇનપુટ B: {gateInputB}</span>
+                      <span className="text-xs font-bold text-slate-200">{tr('ઇનપુટ B:', 'Input B:', 'इनपुट B:')} {gateInputB}</span>
                       <button
-                        onClick={() => setGateInputB(prev => prev === 1 ? 0 : 1)}
+                        onClick={() => setGateInputB(prev => (prev === 1 ? 0 : 1))}
                         className={`px-3 py-1 rounded-xl text-xs font-bold border ${gateInputB === 1 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'}`}
                       >
                         {gateInputB === 1 ? 'HIGH (1)' : 'LOW (0)'}
@@ -1399,7 +1473,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                   )}
 
                   <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-200">આઉટપુટ Y:</span>
+                    <span className="text-xs font-bold text-slate-200">{tr('આઉટપુટ Y:', 'Output Y:', 'आउटपुट Y:')}</span>
                     <div className="flex items-center gap-2">
                       <div className={`w-5 h-5 rounded-full ${gateOutputY === 1 ? 'bg-emerald-400 shadow-lg shadow-emerald-400/80' : 'bg-slate-700'}`} />
                       <span className="font-mono font-bold text-base text-slate-100">{gateOutputY}</span>
@@ -1410,7 +1484,7 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
 
               <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
                 <h4 className="font-bold text-xs md:text-sm text-slate-200">
-                  {activeGate} ગેટ સત્યાર્થતા કોષ્ટક (Truth Table)
+                  {activeGate} {tr('ગેટ સત્યાર્થતા કોષ્ટક (Truth Table)', 'Gate Truth Table', 'गेट सत्यता सारणी (Truth Table)')}
                 </h4>
                 <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-xs">
                   <table className="w-full text-left">
@@ -1418,8 +1492,8 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                       <tr className="text-slate-400 border-b border-slate-800">
                         <th className="p-2">A</th>
                         {activeGate !== 'NOT' && <th className="p-2">B</th>}
-                        <th className="p-2">આઉટપુટ Y</th>
-                        <th className="p-2">સ્થિતિ</th>
+                        <th className="p-2">{tr('આઉટપુટ Y', 'Output Y', 'आउटपुट Y')}</th>
+                        <th className="p-2">{tr('સ્થિતિ', 'State', 'स्थिति')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
@@ -1428,16 +1502,16 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                           <tr className={gateInputA === 0 ? 'bg-emerald-950/60 font-bold text-emerald-300' : ''}>
                             <td className="p-2">0</td>
                             <td className="p-2">1</td>
-                            <td className="p-2">{gateInputA === 0 ? '● સક્રિય' : '○'}</td>
+                            <td className="p-2">{gateInputA === 0 ? tr('● સક્રિય', '● Active', '● सक्रिय') : '○'}</td>
                           </tr>
                           <tr className={gateInputA === 1 ? 'bg-emerald-950/60 font-bold text-emerald-300' : ''}>
                             <td className="p-2">1</td>
                             <td className="p-2">0</td>
-                            <td className="p-2">{gateInputA === 1 ? '● સક્રિય' : '○'}</td>
+                            <td className="p-2">{gateInputA === 1 ? tr('● સક્રિય', '● Active', '● सक्रिय') : '○'}</td>
                           </tr>
                         </>
                       ) : (
-                        [[0,0], [0,1], [1,0], [1,1]].map(([a, b], idx) => {
+                        [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b], idx) => {
                           const y = evalLogicGate(activeGate, a, b);
                           const isCurrent = a === gateInputA && b === gateInputB;
                           return (
@@ -1445,7 +1519,9 @@ export const ExtraPracticalsLab: React.FC<ExtraPracticalsLabProps> = ({
                               <td className="p-2">{a}</td>
                               <td className="p-2">{b}</td>
                               <td className="p-2 font-mono font-bold">{y}</td>
-                              <td className="p-2">{isCurrent ? '● સક્રિય વર્તમાન સ્થિતિ' : '○'}</td>
+                              <td className="p-2">
+                                {isCurrent ? tr('● સક્રિય વર્તમાન સ્થિતિ', '● Active Current State', '● वर्तमान सक्रिय स्थिति') : '○'}
+                              </td>
                             </tr>
                           );
                         })

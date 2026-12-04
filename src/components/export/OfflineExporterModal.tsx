@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Download, Code2, Check, Copy, Sparkles, Smartphone, FileCode2 } from 'lucide-react';
+import { Download, Check, Copy } from 'lucide-react';
 import { generateStandaloneOhmsLawHTML, generateStandaloneTitrationHTML } from '../../utils/htmlExporter';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface OfflineExporterModalProps {
   isOpen: boolean;
@@ -8,13 +9,17 @@ interface OfflineExporterModalProps {
 }
 
 export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOpen, onClose }) => {
+  const { language } = useLanguage();
+  const tr = (gu: string, en: string, hi: string) =>
+    language === 'en' ? en : language === 'hi' ? hi : gu;
+
   const [selectedExp, setSelectedExp] = useState<'physics_master' | 'titration' | 'ohms'>('physics_master');
   const [copied, setCopied] = useState<boolean>(false);
   const [titrationHtml, setTitrationHtml] = useState<string>('');
   const [physicsMasterHtml, setPhysicsMasterHtml] = useState<string>('');
 
   React.useEffect(() => {
-    if (isOpen) {
+    if (isOpen && language === 'gu') {
       fetch('/titration_experiment_standalone.html')
         .then(res => res.text())
         .then(text => {
@@ -29,18 +34,21 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
         })
         .catch(() => {});
     }
-  }, [isOpen]);
+  }, [isOpen, language]);
 
   if (!isOpen) return null;
 
+  const generatedTitration = generateStandaloneTitrationHTML(language);
+  const generatedOhms = generateStandaloneOhmsLawHTML(language);
+
   const htmlCode = selectedExp === 'physics_master'
-    ? (physicsMasterHtml || '<!-- Physics Master Lab Loading... -->')
+    ? (language === 'gu' && physicsMasterHtml ? physicsMasterHtml : generatedOhms)
     : selectedExp === 'titration'
-    ? (titrationHtml || generateStandaloneTitrationHTML())
-    : generateStandaloneOhmsLawHTML();
+    ? (language === 'gu' && titrationHtml ? titrationHtml : generatedTitration)
+    : generatedOhms;
 
   const handleDownload = () => {
-    if (selectedExp === 'physics_master') {
+    if (selectedExp === 'physics_master' && language === 'gu' && physicsMasterHtml) {
       const a = document.createElement('a');
       a.href = '/physics_master_lab.html';
       a.download = 'Physics_Practical_Master_Lab_Class12.html';
@@ -49,10 +57,10 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
       document.body.removeChild(a);
       return;
     }
-    if (selectedExp === 'titration') {
+    if (selectedExp === 'titration' && language === 'gu' && titrationHtml) {
       const a = document.createElement('a');
       a.href = '/titration_experiment_standalone.html';
-      a.download = 'SciLab12_Titration_Lab_Suite_GSEB.html';
+      a.download = 'SciLab12_Titration_Lab_Suite.html';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -62,7 +70,12 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'SciLab12_Ohms_Law_GSEB.html';
+    a.download =
+      selectedExp === 'titration'
+        ? `SciLab12_Titration_${language}.html`
+        : selectedExp === 'physics_master'
+        ? `SciLab12_Physics_Master_${language}.html`
+        : `SciLab12_Ohms_Law_${language}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -90,10 +103,18 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             </div>
             <div>
               <h3 className="font-bold text-slate-100 text-base">
-                સ્વાયત્ત Single-File HTML ડાઉનલોડ (ઓફલાઇન વર્ઝન)
+                {tr(
+                  'સ્વાયત્ત Single-File HTML ડાઉનલોડ (ઓફલાઇન વર્ઝન)',
+                  'Standalone Single-File HTML Download (Offline Mode)',
+                  'स्वायत्त Single-File HTML डाउनलोड (ऑफलाइन संस्करण)'
+                )}
               </h3>
               <p className="text-xs text-slate-400">
-                કોઈપણ ઇન્ટરનેટ વગર સીધું જ મોબાઇલ બ્રાઉઝરમાં ચલાવવા માટે
+                {tr(
+                  'કોઈપણ ઇન્ટરનેટ વગર સીધું જ મોબાઇલ બ્રાઉઝરમાં ચલાવવા માટે',
+                  'Run directly in any mobile or desktop browser without internet',
+                  'बिना इंटरनेट के सीधे मोबाइल ब्राउज़र में चलाने के लिए'
+                )}
               </p>
             </div>
           </div>
@@ -116,9 +137,11 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             }`}
           >
             <div className="font-bold text-xs flex items-center gap-1">
-              <span>⚡</span> ફિઝિક્સ માસ્ટર લેબ
+              <span>⚡</span> {tr('ફિઝિક્સ માસ્ટર લેબ', 'Physics Master Lab', 'फिजिक्स मास्टर लैब')}
             </div>
-            <div className="text-[10px] opacity-80 mt-1">દ્વૈત પ્રકૃતિ, પરમાણુ, ન્યુક્લિયસ, ડાયોડ</div>
+            <div className="text-[10px] opacity-80 mt-1">
+              {tr('દ્વૈત પ્રકૃતિ, પરમાણુ, ન્યુક્લિયસ, ડાયોડ', 'Dual Nature, Circuits, Optics & V-I', 'द्वैत प्रकृति, परिपथ, प्रकाशिकी और V-I')}
+            </div>
           </button>
 
           <button
@@ -130,9 +153,11 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             }`}
           >
             <div className="font-bold text-xs flex items-center gap-1">
-              <span>🧪</span> કેમિસ્ટ્રી ટાઇટ્રેશન
+              <span>🧪</span> {tr('કેમિસ્ટ્રી ટાઇટ્રેશન', 'Chemistry Titration', 'केमिस्ट्री अनुमापन')}
             </div>
-            <div className="text-[10px] opacity-80 mt-1">બ્યુરેટ, પીપેટ, સૂચક અને કલર ચેન્જ</div>
+            <div className="text-[10px] opacity-80 mt-1">
+              {tr('બ્યુરેટ, પીપેટ, સૂચક અને કલર ચેન્જ', 'Burette, pipette, indicator & color change', 'ब्यूरेट, पिपेट, सूचक और रंग परिवर्तन')}
+            </div>
           </button>
 
           <button
@@ -144,20 +169,24 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             }`}
           >
             <div className="font-bold text-xs flex items-center gap-1">
-              <span>🔌</span> ઓહ્મનો નિયમ
+              <span>🔌</span> {tr('ઓહ્મનો નિયમ', "Ohm's Law", 'ओम का नियम')}
             </div>
-            <div className="text-[10px] opacity-80 mt-1">પરિપથ વાયરિંગ & V-I આલેખ</div>
+            <div className="text-[10px] opacity-80 mt-1">
+              {tr('પરિપથ વાયરિંગ & V-I આલેખ', 'Circuit wiring & V-I graph', 'परिपथ वायरिंग और V-I ग्राफ')}
+            </div>
           </button>
         </div>
 
         {/* Code Preview Box */}
         <div className="space-y-2">
           <div className="flex justify-between items-center text-xs text-slate-400">
-            <span>સંપૂર્ણ Single-File HTML / CSS / JS કોડ:</span>
+            <span>{tr('સંપૂર્ણ Single-File HTML / CSS / JS કોડ:', 'Complete Single-File HTML / CSS / JS Code:', 'संपूर्ण Single-File HTML / CSS / JS कोड:')}</span>
             <span className="font-mono text-emerald-400">~{Math.round(htmlCode.length / 1024)} KB</span>
           </div>
           <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 h-48 overflow-y-auto font-mono text-xs text-slate-300">
-            <pre className="whitespace-pre-wrap">{htmlCode.slice(0, 1200)} ... [સંપૂર્ણ સ્વાયત્ત કોડ]</pre>
+            <pre className="whitespace-pre-wrap">
+              {htmlCode.slice(0, 1200)} ... [{tr('સંપૂર્ણ સ્વાયત્ત કોડ', 'Full Standalone Code', 'संपूर्ण स्वायत्त कोड')}]
+            </pre>
           </div>
         </div>
 
@@ -168,7 +197,7 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'કોપી થઈ ગયું!' : 'કોડ કોપી કરો'}
+            {copied ? tr('કોપી થઈ ગયું!', 'Copied!', 'कॉपी हो गया!') : tr('કોડ કોપી કરો', 'Copy Code', 'कोड कॉपी करें')}
           </button>
 
           <button
@@ -176,7 +205,7 @@ export const OfflineExporterModal: React.FC<OfflineExporterModalProps> = ({ isOp
             className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-2 transition shadow-lg"
           >
             <Download className="w-4 h-4" />
-            .html ફાઈલ ડાઉનલોડ કરો
+            {tr('.html ફાઈલ ડાઉનલોડ કરો', 'Download .html File', '.html फ़ाइल डाउनलोड करें')}
           </button>
         </div>
       </div>

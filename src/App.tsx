@@ -34,11 +34,67 @@ import { AiTutorMode } from './components/ai/AiTutorMode';
 import { ExtraPracticalsLab } from './components/physics/ExtraPracticalsLab';
 import { OfflineIndicator } from './components/common/PWAComponents';
 import { PrivacyPolicyModal } from './components/common/PrivacyPolicyModal';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageSelectorModal } from './components/common/LanguageSelectorModal';
+import { registerSciLabWebMcpTools } from './lib/webMcpBridge';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState<MainTab>('assistant');
-  const [activeSubject, setActiveSubject] = useState<LabSubject>('physics');
-  const [activeExperiment, setActiveExperiment] = useState<ExperimentId>('ohms_law');
+const CHEMISTRY_EXP_IDS = new Set([
+  'titration_acid_base',
+  'redox_titration_mohr',
+  'redox_titration_oxalic',
+  'salt_analysis',
+  'functional_group_test',
+  'sol_preparation',
+  'chemical_kinetics',
+]);
+
+function readInitialRouteState(): {
+  tab: MainTab;
+  subject: LabSubject;
+  experiment: ExperimentId;
+} {
+  if (typeof window === 'undefined') {
+    return { tab: 'assistant', subject: 'physics', experiment: 'ohms_law' };
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawTab = params.get('tab');
+    const rawExp = params.get('exp');
+    const validTabs: MainTab[] = ['assistant', 'physics', 'chemistry', 'journal', 'ai_mode', 'extra_practicals'];
+    const tab: MainTab = validTabs.includes(rawTab as MainTab) ? (rawTab as MainTab) : 'assistant';
+
+    if (rawExp && CHEMISTRY_EXP_IDS.has(rawExp)) {
+      return {
+        tab: rawTab && validTabs.includes(rawTab as MainTab) ? tab : 'chemistry',
+        subject: 'chemistry',
+        experiment: rawExp as ExperimentId,
+      };
+    }
+
+    if (tab === 'chemistry') {
+      return {
+        tab: 'chemistry',
+        subject: 'chemistry',
+        experiment: (rawExp as ExperimentId) || 'titration_acid_base',
+      };
+    }
+
+    return {
+      tab,
+      subject: 'physics',
+      experiment: (rawExp as ExperimentId) || 'ohms_law',
+    };
+  } catch {
+    return { tab: 'assistant', subject: 'physics', experiment: 'ohms_law' };
+  }
+}
+
+function AppContent() {
+  const { t, language, selectLanguageAndClose } = useLanguage();
+  const initialRoute = React.useMemo(() => readInitialRouteState(), []);
+  const [activeTab, setActiveTab] = useState<MainTab>(initialRoute.tab);
+  const [activeSubject, setActiveSubject] = useState<LabSubject>(initialRoute.subject);
+  const [activeExperiment, setActiveExperiment] = useState<ExperimentId>(initialRoute.experiment);
   const [isExporterOpen, setIsExporterOpen] = useState<boolean>(false);
   const [isAiCodeModalOpen, setIsAiCodeModalOpen] = useState<boolean>(false);
   const [isHackathonModalOpen, setIsHackathonModalOpen] = useState<boolean>(false);
@@ -46,8 +102,28 @@ export default function App() {
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
 
   // Selected practical in Assistant
-  const [selectedPracticalId, setSelectedPracticalId] = useState<string>('ohms_law');
-  const [assistantSubTab, setAssistantSubTab] = useState<'guide' | 'calc_simulator' | 'color_simulator' | 'observation_table' | 'viva' | 'quiz' | 'chat'>('guide');
+  const [selectedPracticalId, setSelectedPracticalId] = useState<string>(initialRoute.experiment);
+  const [assistantSubTab, setAssistantSubTab] = useState<'live_lab' | 'guide' | 'calc_simulator' | 'color_simulator' | 'observation_table' | 'viva' | 'quiz' | 'chat'>('guide');
+
+  // Register live Open Agentic Web / WebMCP tools on navigator.modelContext
+  useEffect(() => {
+    registerSciLabWebMcpTools({
+      language,
+      switchLanguage: (lang) => selectLanguageAndClose(lang),
+      openPracticalGuide: (practicalId, subTab = 'guide') => {
+        setSelectedPracticalId(practicalId);
+        setAssistantSubTab(subTab);
+        setActiveTab('assistant');
+      },
+      openSimulator: (experimentId, subject = 'physics') => {
+        setActiveSubject(subject);
+        setActiveExperiment(experimentId);
+        setActiveTab(subject);
+      },
+      openTab: (tab) => setActiveTab(tab),
+      openSearch: () => setIsSearchOpen(true),
+    });
+  }, [language, selectLanguageAndClose]);
 
   // Track initial practical view in storage
   useEffect(() => {
@@ -143,7 +219,7 @@ export default function App() {
         />
 
         {/* Main Content View with Smooth Framer Motion Tab Transitions */}
-        <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 md:p-6 pb-20 md:pb-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 pt-3 sm:px-5 sm:pt-5 md:px-6 md:pt-6 pb-8">
           <div className="w-full">
               {activeTab === 'assistant' && (
                 <VirtualLabAssistant 
@@ -270,14 +346,14 @@ export default function App() {
             whileTap={{ scale: 0.95 }}
             onClick={() => setActiveTab('ai_mode')}
             className="fixed bottom-20 lg:bottom-6 right-4 lg:right-8 z-40 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 text-white p-3 sm:px-4 sm:py-2.5 rounded-full sm:rounded-2xl shadow-2xl shadow-orange-950/80 border border-amber-300/50 flex items-center gap-2 group cursor-pointer"
-            title="AI મોડ: બોલીને પ્રશ્ન પૂછો અને અવાજમાં જવાબ મેળવો"
+            title={t.floatingAiBtn}
           >
             <div className="relative">
               <Sparkles className="w-5 h-5 text-amber-100" />
               <Mic className="w-3 h-3 text-white absolute -top-1 -right-1 bg-rose-600 rounded-full" />
             </div>
             <span className="hidden sm:inline text-xs font-black tracking-wide">
-              ✨ AI પ્રશ્ન પૂછો / બોલો
+              {t.floatingAiBtn}
             </span>
           </motion.button>
         )}
@@ -291,7 +367,7 @@ export default function App() {
             }`}
           >
             <Sparkles className="w-5 h-5 animate-pulse" />
-            <span>AI મોડ</span>
+            <span>{t.mobileAi}</span>
           </button>
           <button
             onClick={() => setActiveTab('assistant')}
@@ -300,7 +376,7 @@ export default function App() {
             }`}
           >
             <Bot className="w-5 h-5" />
-            <span>આસિસ્ટન્ટ</span>
+            <span>{t.mobileAssistant}</span>
           </button>
           <button
             onClick={() => {
@@ -312,7 +388,7 @@ export default function App() {
             }`}
           >
             <Atom className="w-5 h-5" />
-            <span>ભૌતિક</span>
+            <span>{t.mobilePhysics}</span>
           </button>
           <button
             onClick={() => {
@@ -324,7 +400,7 @@ export default function App() {
             }`}
           >
             <FlaskConical className="w-5 h-5" />
-            <span>રસાયણ</span>
+            <span>{t.mobileChemistry}</span>
           </button>
           <button
             onClick={() => setActiveTab('journal')}
@@ -333,41 +409,41 @@ export default function App() {
             }`}
           >
             <BookMarked className="w-5 h-5" />
-            <span>જર્નલ</span>
+            <span>{t.mobileJournal}</span>
           </button>
           <button
             onClick={() => setIsSearchOpen(true)}
             className="flex flex-col items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-200"
           >
             <Search className="w-5 h-5" />
-            <span>શોધો</span>
+            <span>{t.mobileSearch}</span>
           </button>
         </div>
 
         {/* Global Footer */}
-        <footer className="mt-auto border-t border-slate-900 bg-slate-950/90 py-3 sm:py-4 px-4 text-center text-xs text-slate-500 pb-24 lg:pb-4 block">
+        <footer className="mt-auto border-t border-slate-900 bg-slate-950/95 pt-4 sm:pt-5 px-4 text-center text-xs text-slate-500 pb-32 lg:pb-6 block">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-slate-400">
               <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-teal-300">SciLab 12</span>
-              <span className="hidden sm:inline">— GSEB ધોરણ ૧૨ સાયન્સ વર્ચ્યુઅલ પ્રેક્ટિકલ લેબ સિમ્યુલેટર</span>
+              <span className="hidden sm:inline">{t.footerDesc}</span>
               <span className="text-amber-300 font-bold bg-amber-950/70 border border-amber-800/60 px-2 py-0.5 rounded-lg text-[11px] ml-1 inline-flex items-center gap-1">
-                ✨ બનાવનાર: પટેલ જીગર (Patel Jigar)
+                {t.creatorFooter}
               </span>
             </div>
-            <div className="flex items-center gap-4 text-slate-400">
+            <div className="flex items-center gap-4 text-slate-400 flex-wrap justify-center">
               <button
                 onClick={() => setIsSearchOpen(true)}
                 className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 transition"
               >
                 <Search className="w-3.5 h-3.5" />
-                <span>પ્રયોગ શોધો (Ctrl+K)</span>
+                <span>{t.searchBtn} (Ctrl+K)</span>
               </button>
               <span>•</span>
               <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                <Smartphone className="w-3.5 h-3.5" /> ૧૦૦% મોબાઇલ રિસ્પોન્સિવ
+                <Smartphone className="w-3.5 h-3.5" /> {t.footerResponsive}
               </span>
               <span>•</span>
-              <span className="text-slate-400 font-medium">સંપૂર્ણ ગુજરાતી માધ્યમ</span>
+              <span className="text-slate-400 font-medium">{t.footerMedium}</span>
               <span>•</span>
               <button
                 onClick={() => setIsPrivacyOpen(true)}
@@ -378,7 +454,18 @@ export default function App() {
             </div>
           </div>
         </footer>
+
+        {/* Initial 3-Language Selector Modal */}
+        <LanguageSelectorModal />
       </div>
     </ErrorBoundary>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }

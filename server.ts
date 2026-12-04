@@ -3,6 +3,10 @@ import path from "path";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
+import { GSEB_PRACTICALS, CHEMISTRY_COLOR_TESTS } from "./src/data/gsebPracticals";
+import { PHYSICS_A_TRANSLATIONS } from "./src/data/practicalsTranslationsPhysicsA";
+import { PHYSICS_B_TRANSLATIONS } from "./src/data/practicalsTranslationsPhysicsB";
+import { CHEMISTRY_TRANSLATIONS, COLOR_TEST_TRANSLATIONS } from "./src/data/practicalsTranslationsChemistry";
 
 dotenv.config();
 
@@ -11,6 +15,26 @@ const PORT = 3000;
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+// Open Agentic Web CORS Middleware (allows external agent runtimes & crawlers cross-origin access)
+app.use(
+  [
+    "/agent-manifest.json",
+    "/.well-known",
+    "/agents",
+    "/llms.txt",
+    "/api/agent",
+  ],
+  (req, res, next) => {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+    return next();
+  }
+);
 // Dynamic SEO Endpoints (robots.txt & sitemap.xml)
 function resolveBaseUrl(req: express.Request): string {
   if (process.env.APP_URL) {
@@ -63,20 +87,289 @@ app.get("/sitemap.xml", (req, res) => {
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
+  <url>
+    <loc>${baseUrl}/llms.txt</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/agent-manifest.json</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/.well-known/agent.json</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/agents/scilab12.network.json</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
 `
   );
 });
 
-app.get("/privacy-policy", (_req, res) => {
+// Open Agentic Web: /llms.txt discovery file
+app.get("/llms.txt", (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.type("text/plain; charset=utf-8").send(
+`# SciLab 12 — Open Agentic Science Laboratory
+
+> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
+
+## Agentic Endpoints
+- Open Agentic Web Manifest: ${baseUrl}/agent-manifest.json
+- Portable Agent Network Definition: ${baseUrl}/agents/scilab12.network.json
+- Agent Card: ${baseUrl}/.well-known/agent.json
+- Agent Tool Registry (JSON Schema): ${baseUrl}/api/agent/tools
+- Agent Tool Execution API (POST): ${baseUrl}/api/agent/execute
+- Streaming AI Science Tutor (SSE): ${baseUrl}/api/assistant/chat-stream
+- Practice Quiz Generator (JSON): ${baseUrl}/api/quiz/generate
+
+## Browser WebMCP Tools (navigator.modelContext)
+Pages loaded in Chromium/WebMCP-enabled browsers expose live UI action tools:
+- \`list_practicals\` — Query all 29 practicals in en, hi, or gu.
+- \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, burette titration, optical prisms, photoelectric chamber).
+- \`open_practical_guide\` — Navigate to 8-step guide, observation tables, viva questions, or quizzes.
+- \`switch_app_language\` — Switch entire UI between English (\`en\`), Hindi (\`hi\`), and Gujarati (\`gu\`).
+- \`calculate_lab_reading\` — Compute deterministic physics & chemistry lab formulas with SI units.
+- \`open_student_journal\` — Open printable student practical journal & voice observations.
+
+## Creator
+- Patel Jigar (Solo Innovator & Architect)
+`
+  );
+});
+
+function buildAgentManifestPayload(baseUrl: string) {
+  return {
+    schema_version: "0.3.0",
+    standard: "worldwide-agentic-web-mvp",
+    site: {
+      name: "SciLab 12",
+      description:
+        "Open Agentic Web laboratory for 29 interactive Class 12 Physics & Chemistry virtual practicals, deterministic equation verification, WebMCP UI control, and 3-language parity (en, hi, gu).",
+      base_url: baseUrl,
+      creator: {
+        name: "Patel Jigar",
+        role: "Solo Creator & Architect",
+      },
+    },
+    networks: [
+      {
+        id: "scilab12_stem_lab",
+        name: "SciLab 12 STEM Practical Network",
+        description:
+          "Interactive Physics & Chemistry laboratory coordinator exposing deterministic simulation tools, protocol retrieval, and live WebMCP UI actions.",
+        front_agent: "SciLab_Front_Coordinator",
+        network_path: "/agents/scilab12.network.json",
+        network_url: `${baseUrl}/agents/scilab12.network.json`,
+        protocols: [
+          "worldwide-agentic-web-mvp",
+          "WebMCP/navigator.modelContext",
+          "MCP-JSON-Tools",
+          "REST-JSON-Tools",
+          "llms.txt",
+        ],
+      },
+    ],
+    capabilities: {
+      streaming: true,
+      multimodal_vision: true,
+      deterministic_lab_calculations: true,
+      trilingual_parity: ["en", "hi", "gu"],
+      browser_webmcp: true,
+      cors_enabled: true,
+    },
+    endpoints: {
+      agent_card: `${baseUrl}/.well-known/agent.json`,
+      network_definition: `${baseUrl}/agents/scilab12.network.json`,
+      tools_registry: `${baseUrl}/api/agent/tools`,
+      tools_execute: `${baseUrl}/api/agent/execute`,
+      ai_tutor_stream: `${baseUrl}/api/assistant/chat-stream`,
+      llms_txt: `${baseUrl}/llms.txt`,
+    },
+    allowed_peers: [],
+    tools: AGENT_TOOL_DEFINITIONS,
+  };
+}
+
+// Open Agentic Web MVP Spec: /agent-manifest.json (and /.well-known/agent-manifest.json alias)
+app.get("/agent-manifest.json", (req, res) => {
+  res.json(buildAgentManifestPayload(resolveBaseUrl(req)));
+});
+
+app.get("/.well-known/agent-manifest.json", (req, res) => {
+  res.json(buildAgentManifestPayload(resolveBaseUrl(req)));
+});
+
+// Open Agentic Web MVP Spec: Portable Multi-Agent Network Definition (.network.json)
+app.get("/agents/scilab12.network.json", (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.json({
+    schema_version: "0.3.0",
+    network_id: "scilab12_stem_lab",
+    name: "SciLab 12 STEM Practical Network",
+    front_agent: "SciLab_Front_Coordinator",
+    base_url: baseUrl,
+    supported_languages: ["en", "hi", "gu"],
+    allowed_peers: [],
+    agents: [
+      {
+        name: "SciLab_Front_Coordinator",
+        role: "Front-man orchestrator routing learner and external agent requests across simulation benches, lab calculators, and trilingual study guides.",
+        instructions:
+          "Identify the requested Physics or Chemistry experiment, resolve language preference (en, hi, gu), invoke specialized lab tools, and return verified numerical results with SI units.",
+        downstream_agents: [
+          "Physics_Simulator_Agent",
+          "Chemistry_Titration_Agent",
+          "Calculation_Verifier_Agent",
+        ],
+        tools: ["list_practicals", "get_practical_protocol"],
+      },
+      {
+        name: "Physics_Simulator_Agent",
+        role: "Specialist for Class 12 Physics electrical, optics, and modern physics experiments (Ohm Law, Meter Bridge, Potentiometer, Prism, Convex Lens, Photoelectric Effect, Logic Gates).",
+        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading"],
+        browser_actions: ["open_practical_simulator", "open_practical_guide"],
+      },
+      {
+        name: "Chemistry_Titration_Agent",
+        role: "Specialist for volumetric acid-base titration, redox KMnO4 titration, chemical kinetics, and inorganic/organic qualitative color reaction tests.",
+        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading", "check_color_reaction"],
+        browser_actions: ["open_practical_simulator", "open_practical_guide"],
+      },
+      {
+        name: "Calculation_Verifier_Agent",
+        role: "Deterministic formula engine computing verified lab readings with exact SI units.",
+        tools: ["calculate_lab_reading"],
+      },
+    ],
+    tool_bindings: {
+      http_execute: `${baseUrl}/api/agent/execute`,
+      http_registry: `${baseUrl}/api/agent/tools`,
+      browser_webmcp: "navigator.modelContext",
+    },
+  });
+});
+
+// Open Agentic Web: /.well-known/agent.json (Agent Card / Manifest)
+app.get("/.well-known/agent.json", (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.json({
+    schema_version: "1.0.0",
+    name: "SciLab 12 Agentic Science Lab",
+    description:
+      "Open Agentic Web platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, deterministic lab calculation engines, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
+    url: baseUrl,
+    version: "1.2.0",
+    creator: {
+      name: "Patel Jigar",
+      email: "hareshpatel97242@gmail.com",
+      role: "Solo Creator & Architect",
+    },
+    supportedLanguages: ["en", "hi", "gu"],
+    protocols: [
+      "worldwide-agentic-web-mvp",
+      "WebMCP/navigator.modelContext",
+      "REST-JSON-Tools",
+      "SSE-Streaming",
+      "llms.txt",
+    ],
+    capabilities: {
+      streaming: true,
+      multimodalVision: true,
+      deterministicLabCalculations: true,
+      trilingualParity: true,
+      browserWebMcp: true,
+    },
+    endpoints: {
+      agentManifest: `${baseUrl}/agent-manifest.json`,
+      networkDefinition: `${baseUrl}/agents/scilab12.network.json`,
+      toolsRegistry: `${baseUrl}/api/agent/tools`,
+      toolsExecute: `${baseUrl}/api/agent/execute`,
+      aiTutorStream: `${baseUrl}/api/assistant/chat-stream`,
+      quizGenerate: `${baseUrl}/api/quiz/generate`,
+      llmsTxt: `${baseUrl}/llms.txt`,
+    },
+    tools: AGENT_TOOL_DEFINITIONS,
+  });
+});
+
+app.get("/privacy-policy", (req, res) => {
+  const lang = resolveLanguage(req.query.lang);
+  const copy = lang === "en"
+    ? {
+        htmlLang: "en",
+        title: "Privacy Policy – SciLab 12",
+        heading: "Privacy Policy – SciLab 12",
+        meta: "Effective Date: November 2026 | Developer: Patel Jigar",
+        intro: "<strong>SciLab 12</strong> is a free educational virtual science laboratory simulator for Class 12 Physics &amp; Chemistry students. We respect your privacy and do not require registration, login, or personal account creation.",
+        h1: "1. Information Collection &amp; Local Storage",
+        p1: "SciLab 12 does not collect, store, or sell personal data (such as names, phone numbers, passwords, or location) on external servers. Your practical journal entries, bookmarked practicals, and study streak are saved locally inside your own device browser (LocalStorage).",
+        h2: "2. Microphone &amp; Camera Permissions",
+        p2: "• <strong>Microphone (RECORD_AUDIO):</strong> Used solely when you tap Voice Input to convert your spoken science questions into text. Audio is never recorded or stored on our servers.<br/>• <strong>Camera / Gallery:</strong> Used solely when you choose to capture or upload a textbook/notebook question photo for the AI doubt solver. Uploaded images are processed transiently and are not published or saved permanently.",
+        h3: "3. AI Processing",
+        p3: "Educational questions and optional textbook images submitted in Live AI Guru or Practice Quiz are processed securely via our backend API solely to generate science explanations in your chosen language. Please do not submit confidential or sensitive personal information in AI chat.",
+        h4: "4. Children &amp; Student Privacy",
+        p4: "SciLab 12 is strictly an educational application with no third-party behavioral tracking or adult/inappropriate advertisements.",
+        h5: "5. Contact Us",
+        p5: "If you have any questions about this Privacy Policy, please contact:<br/><strong>Developer:</strong> Patel Jigar<br/>",
+        backBtn: "← Back to SciLab 12 App",
+      }
+    : lang === "hi"
+    ? {
+        htmlLang: "hi",
+        title: "गोपनीयता नीति (Privacy Policy) – SciLab 12",
+        heading: "गोपनीयता नीति (Privacy Policy) – SciLab 12",
+        meta: "प्रभावी तिथि: नवंबर 2026 | निर्माता: पटेल जीगर (Patel Jigar)",
+        intro: "<strong>SciLab 12</strong> कक्षा 12 भौतिक एवं रसायन विज्ञान के विद्यार्थियों के लिए एक निःशुल्क शैक्षिक वर्चुअल साइंस लैब सिम्युलेटर है। हम आपकी गोपनीयता का सम्मान करते हैं और इसके लिए किसी पंजीकरण या लॉगिन की आवश्यकता नहीं है।",
+        h1: "1. जानकारी संग्रह और लोकल स्टोरेज",
+        p1: "SciLab 12 बाहरी सर्वर पर कोई व्यक्तिगत डेटा (जैसे नाम, फ़ोन नंबर, पासवर्ड या लोकेशन) एकत्र या साझा नहीं करता। आपके जर्नल प्रविष्टियाँ, बुकमार्क और अध्ययन स्ट्रीक केवल आपके ब्राउज़र में स्थानीय रूप से सहेजे जाते हैं।",
+        h2: "2. माइक्रोफ़ोन और कैमरा अनुमतियाँ",
+        p2: "• <strong>माइक्रोफ़ोन (RECORD_AUDIO):</strong> केवल तब उपयोग होता है जब आप बोलकर विज्ञान के प्रश्न पूछते हैं। ऑडियो हमारे सर्वर पर सहेजा नहीं जाता।<br/>• <strong>कैमरा / गैलरी:</strong> केवल तब उपयोग होता है जब आप किताब या नोटबुक के प्रश्न की फ़ोटो अपलोड करते हैं। छवियाँ स्थायी रूप से सहेजी नहीं जातीं।",
+        h3: "3. AI प्रोसेसिंग",
+        p3: "लाइव AI गुरु या प्रैक्टिस क्विज़ में पूछे गए शैक्षिक प्रश्न केवल आपके चुने हुए माध्यम में विज्ञान की व्याख्या तैयार करने के लिए प्रोसेस किए जाते हैं। कृपया चैट में कोई निजी या संवेदनशील जानकारी साझा न करें।",
+        h4: "4. छात्र एवं बाल गोपनीयता",
+        p4: "SciLab 12 पूर्णतः शैक्षिक ऐप है जिसमें कोई थर्ड-पार्टी ट्रैकिंग या अनुचित विज्ञापन नहीं हैं।",
+        h5: "5. संपर्क करें",
+        p5: "यदि इस गोपनीयता नीति के बारे में कोई प्रश्न है, तो संपर्क करें:<br/><strong>निर्माता:</strong> पटेल जीगर (Patel Jigar)<br/>",
+        backBtn: "← SciLab 12 ऐप पर वापस जाएँ",
+      }
+    : {
+        htmlLang: "gu",
+        title: "ગોપનીયતા નીતિ (Privacy Policy) – SciLab 12",
+        heading: "ગોપનીયતા નીતિ (Privacy Policy) – SciLab 12",
+        meta: "અમલી તારીખ: નવેમ્બર ૨૦૨૬ | નિર્માતા: પટેલ જીગર (Patel Jigar)",
+        intro: "<strong>SciLab 12</strong> ધોરણ-૧૨ ભૌતિક અને રસાયણવિજ્ઞાનના વિદ્યાર્થીઓ માટે એક મફત શૈક્ષણિક વર્ચ્યુઅલ સાયન્સ લેબોરેટરી સિમ્યુલેટર છે. અમે તમારી ગોપનીયતાનો આદર કરીએ છીએ અને કોઈ રજીસ્ટ્રેશન કે લોગિનની જરૂર નથી.",
+        h1: "1. માહિતી અને લોકલ સ્ટોરેજ",
+        p1: "SciLab 12 બાહ્ય સર્વર પર તમારી કોઈપણ અંગત માહિતી (નામ, ફોન નંબર, પાસવર્ડ કે લોકેશન) એકત્ર કે વેચતું નથી. તમારી પ્રેક્ટિકલ જર્નલ એન્ટ્રીઝ, બુકમાર્ક્સ અને સ્ટડી સ્ટ્રીક તમારા જ બ્રાઉઝરમાં લોકલ સ્ટોર થાય છે.",
+        h2: "2. માઇક્રોફોન અને કેમેરા પરમિશન",
+        p2: "• <strong>માઇક્રોફોન (RECORD_AUDIO):</strong> માત્ર જ્યારે તમે \"બોલીને પૂછો\" દબાવો ત્યારે જ પ્રશ્નને લખાણમાં ફેરવવા માટે વપરાય છે. ઓડિયો અમારા સર્વર પર સેવ થતો નથી.<br/>• <strong>કેમેરા / ગેલેરી:</strong> માત્ર જ્યારે તમે ચોપડી કે નોટબુકના પ્રશ્નનો ફોટો અપલોડ કરો ત્યારે જ AI ઉકેલ માટે વપરાય છે.",
+        h3: "3. AI પ્રોસેસિંગ",
+        p3: "લાઈવ AI ગુરુ કે પ્રેક્ટિસ ક્વિઝમાં પૂછેલા શૈક્ષણિક પ્રશ્નો માત્ર તમારી પસંદ કરેલી ભાષામાં વિજ્ઞાન સમજૂતી આપવા માટે સુરક્ષિત રીતે પ્રોસેસ થાય છે. કૃપા કરીને ચેટમાં અંગત માહિતી ન લખવી.",
+        h4: "4. વિદ્યાર્થી અને બાળ ગોપનીયતા",
+        p4: "SciLab 12 સંપૂર્ણપણે શૈક્ષણિક એપ્લિકેશન છે જેમાં કોઈ થર્ડ-પાર્ટી ટ્રેકિંગ કે અયોગ્ય જાહેરાતો નથી.",
+        h5: "5. સંપર્ક",
+        p5: "ગોપનીયતા નીતિ અંગે કોઈપણ પ્રશ્ન માટે સંપર્ક કરો:<br/><strong>નિર્માતા:</strong> પટેલ જીગર (Patel Jigar)<br/>",
+        backBtn: "← SciLab 12 એપ પર પાછા જાઓ",
+      };
+
   res.type("text/html; charset=utf-8").send(`<!doctype html>
-<html lang="gu">
+<html lang="${copy.htmlLang}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy – SciLab 12</title>
+  <title>${copy.title}</title>
   <style>
-    body { font-family: system-ui, -apple-system, 'Noto Sans Gujarati', sans-serif; background: #020617; color: #e2e8f0; margin: 0; padding: 24px 16px; line-height: 1.7; }
+    body { font-family: system-ui, -apple-system, 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif; background: #020617; color: #e2e8f0; margin: 0; padding: 24px 16px; line-height: 1.7; }
     .card { max-width: 820px; margin: 0 auto; background: #0f172a; border: 1px solid #1e293b; border-radius: 20px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
     h1 { color: #38bdf8; margin-top: 0; font-size: 1.6rem; }
     h2 { color: #34d399; font-size: 1.1rem; margin-top: 22px; }
@@ -88,32 +381,20 @@ app.get("/privacy-policy", (_req, res) => {
 </head>
 <body>
   <div class="card">
-    <h1>ગોપનીયતા નીતિ (Privacy Policy) – SciLab 12</h1>
-    <div class="meta">Effective Date: November 2026 | Developer: Patel Jigar (પટેલ જીગર)</div>
-
-    <div class="box">
-      <strong>SciLab 12</strong> is a free educational virtual science laboratory simulator for GSEB Class 12 Physics &amp; Chemistry students. We respect your privacy and do not require registration, login, or personal account creation.
-    </div>
-
-    <h2>1. Information Collection &amp; Local Storage (માહિતી અને લોકલ સ્ટોરેજ)</h2>
-    <p>SciLab 12 does not collect, store, or sell personal data (such as names, phone numbers, passwords, or location) on external servers. Your practical journal entries, bookmarked practicals, and study streak are saved locally inside your own device browser (LocalStorage).</p>
-
-    <h2>2. Microphone &amp; Camera Permissions (માઇક્રોફોન અને કેમેરા પરમિશન)</h2>
-    <p>• <strong>Microphone (RECORD_AUDIO):</strong> Used solely when you tap "બોલીને પૂછો" (Voice Input) to convert your spoken science questions into text. Audio is never recorded or stored on our servers.<br/>
-    • <strong>Camera / Gallery:</strong> Used solely when you choose to capture or upload a textbook/notebook question photo for the AI doubt solver. Uploaded images are processed transiently and are not published or saved permanently.</p>
-
-    <h2>3. AI Processing (Google Gemini API)</h2>
-    <p>Educational questions and optional textbook images submitted in Live AI Guru or Practice Quiz are processed securely via our backend API using Google Gemini solely to generate Gujarati science explanations. Please do not submit confidential or sensitive personal information in AI chat.</p>
-
-    <h2>4. Children &amp; Student Privacy</h2>
-    <p>SciLab 12 is strictly an educational application with no third-party behavioral tracking or adult/inappropriate advertisements.</p>
-
-    <h2>5. Contact Us (સંપર્ક)</h2>
-    <p>If you have any questions about this Privacy Policy, please contact:<br/>
-    <strong>Developer:</strong> પટેલ જીગર (Patel Jigar)<br/>
-    <strong>Email:</strong> <a href="mailto:hareshpatel97242@gmail.com">hareshpatel97242@gmail.com</a></p>
-
-    <a class="btn" href="/">← SciLab 12 એપ પર પાછા જાઓ</a>
+    <h1>${copy.heading}</h1>
+    <div class="meta">${copy.meta}</div>
+    <div class="box">${copy.intro}</div>
+    <h2>${copy.h1}</h2>
+    <p>${copy.p1}</p>
+    <h2>${copy.h2}</h2>
+    <p>${copy.p2}</p>
+    <h2>${copy.h3}</h2>
+    <p>${copy.p3}</p>
+    <h2>${copy.h4}</h2>
+    <p>${copy.p4}</p>
+    <h2>${copy.h5}</h2>
+    <p>${copy.p5}<strong>Email:</strong> <a href="mailto:hareshpatel97242@gmail.com">hareshpatel97242@gmail.com</a></p>
+    <a class="btn" href="/">${copy.backBtn}</a>
   </div>
 </body>
 </html>`);
@@ -206,13 +487,290 @@ async function generateContentWithRetry(
   throw lastError || new Error("Gemini models currently unavailable.");
 }
 
+// Open Agentic Web Tool Definitions
+const AGENT_TOOL_DEFINITIONS = [
+  {
+    name: "list_practicals",
+    description:
+      "List or search all 29 Class 12 Physics & Chemistry laboratory practicals in English (en), Hindi (hi), or Gujarati (gu).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        subject: { type: "string", enum: ["physics", "chemistry", "all"] },
+        query: { type: "string" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+    },
+  },
+  {
+    name: "get_practical_protocol",
+    description:
+      "Retrieve complete structured laboratory protocol (aim, apparatus, chemicals, theory, formula, step-by-step procedure, precautions, viva questions) for a practicalId.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        practicalId: { type: "string" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+      required: ["practicalId"],
+    },
+  },
+  {
+    name: "calculate_lab_reading",
+    description:
+      "Run verified deterministic Class 12 Physics or Chemistry calculations with formula breakdown and SI units.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        experimentType: {
+          type: "string",
+          enum: [
+            "ohms_law",
+            "meter_bridge",
+            "potentiometer_emf",
+            "potentiometer_internal_res",
+            "prism_deviation",
+            "convex_lens",
+            "titration",
+            "redox_titration",
+            "chemical_kinetics",
+          ],
+        },
+        inputs: { type: "object" },
+      },
+      required: ["experimentType", "inputs"],
+    },
+  },
+  {
+    name: "check_color_reaction",
+    description:
+      "Inspect qualitative or volumetric Chemistry reagent color transitions, precipitate formation, and chemical equations.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        testId: { type: "string" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+    },
+  },
+];
+
+function getServerLocalizedPractical(p: (typeof GSEB_PRACTICALS)[number], lang: SupportedLanguage) {
+  if (lang === "gu") {
+    return {
+      id: p.id,
+      subject: p.subject,
+      section: p.section || "",
+      title: p.gujaratiTitle,
+      aim: p.aim,
+      apparatus: p.apparatus,
+      chemicals: p.chemicals || [],
+      theory: p.theory,
+      formula: p.formula,
+      procedure: p.procedure,
+      precautions: p.precautions,
+      vivaQuestions: p.vivaQuestions || [],
+    };
+  }
+  const tr =
+    PHYSICS_A_TRANSLATIONS[lang]?.[p.id] ||
+    PHYSICS_B_TRANSLATIONS[lang]?.[p.id] ||
+    CHEMISTRY_TRANSLATIONS[lang]?.[p.id];
+  return {
+    id: p.id,
+    subject: p.subject,
+    section: tr?.section || p.section || "",
+    title: tr?.title || p.title,
+    aim: tr?.aim || p.aim,
+    apparatus: tr?.apparatus || p.apparatus,
+    chemicals: tr?.chemicals || p.chemicals || [],
+    theory: tr?.theory || p.theory,
+    formula: tr?.formula || p.formula,
+    procedure: tr?.procedure || p.procedure,
+    precautions: tr?.precautions || p.precautions,
+    vivaQuestions: tr?.vivaQuestions || p.vivaQuestions || [],
+  };
+}
+
 // Health check endpoint
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", service: "SciLab 12 Virtual Lab Assistant API", streaming: true });
+  res.json({
+    status: "ok",
+    service: "SciLab 12 Virtual Lab Assistant API",
+    streaming: true,
+    agenticWeb: true,
+    toolsCount: AGENT_TOOL_DEFINITIONS.length,
+  });
 });
 
-// GSEB Practical Assistant System Prompt — Live AI Guru
-const SYSTEM_INSTRUCTION = `તમે ધોરણ ૧૨ સાયન્સ (GSEB) ના ફિઝિક્સ અને કેમિસ્ટ્રી પ્રેક્ટિકલ અને વાયવા (Viva) માટેના નિષ્ણાત 'લાઇવ AI ગુરુ' છો.
+// Open Agentic Web: List registered server tools
+app.get("/api/agent/tools", (_req, res) => {
+  res.json({
+    schema: "open-agentic-web/v1",
+    service: "SciLab 12",
+    tools: AGENT_TOOL_DEFINITIONS,
+  });
+});
+
+// Open Agentic Web: Execute structured science tool
+app.post("/api/agent/execute", (req, res) => {
+  const { toolName, arguments: args = {} } = req.body || {};
+  const lang = resolveLanguage(req.body?.language || args?.language || "en");
+
+  if (toolName === "list_practicals") {
+    const subject = args.subject;
+    const query = String(args.query || "").trim().toLowerCase();
+    const items = GSEB_PRACTICALS.map((p) => getServerLocalizedPractical(p, lang))
+      .filter((p) => (!subject || subject === "all" ? true : p.subject === subject))
+      .filter(
+        (p) =>
+          !query ||
+          p.id.toLowerCase().includes(query) ||
+          p.title.toLowerCase().includes(query) ||
+          p.aim.toLowerCase().includes(query) ||
+          p.formula.toLowerCase().includes(query)
+      )
+      .map(({ id, title, subject: subj, section, formula }) => ({
+        id,
+        title,
+        subject: subj,
+        section,
+        formula,
+      }));
+    return res.json({ success: true, toolName, language: lang, count: items.length, result: items });
+  }
+
+  if (toolName === "get_practical_protocol") {
+    const pid = String(args.practicalId || "ohms_law");
+    const found = GSEB_PRACTICALS.find((p) => p.id === pid) || GSEB_PRACTICALS[0];
+    return res.json({
+      success: true,
+      toolName,
+      language: lang,
+      result: getServerLocalizedPractical(found, lang),
+    });
+  }
+
+  if (toolName === "check_color_reaction") {
+    const tid = String(args.testId || "");
+    const tests = CHEMISTRY_COLOR_TESTS.map((t) => {
+      if (lang === "gu") return t;
+      const tr = COLOR_TEST_TRANSLATIONS[lang]?.[t.id];
+      return tr ? { ...t, ...tr } : t;
+    });
+    const matched = tid ? tests.find((t) => t.id === tid) : undefined;
+    return res.json({
+      success: true,
+      toolName,
+      language: lang,
+      result: matched || tests,
+    });
+  }
+
+  if (toolName === "calculate_lab_reading") {
+    const exp = String(args.experimentType || "ohms_law");
+    const inputs = args.inputs || {};
+    let result: Record<string, any> = {};
+
+    if (exp === "ohms_law") {
+      const V = Number(inputs.voltage ?? inputs.V ?? 2.4);
+      const I = Number(inputs.current ?? inputs.I ?? 0.6);
+      const L = Number(inputs.length ?? inputs.L ?? 100);
+      const R = I > 0 ? V / I : 0;
+      const r = L > 0 ? R / L : 0;
+      result = { formula: "R = V / I", V, I, resistanceOhm: Number(R.toFixed(4)), perCmOhm: Number(r.toFixed(5)), unit: "Ω" };
+    } else if (exp === "meter_bridge") {
+      const R = Number(inputs.knownR ?? inputs.R ?? 4.0);
+      const l = Number(inputs.lengthCm ?? inputs.l ?? 50.0);
+      const S = l > 0 && l < 100 ? R * ((100 - l) / l) : 0;
+      result = { formula: "S = R × (100 - l) / l", R, l, unknownResistanceOhm: Number(S.toFixed(4)), unit: "Ω" };
+    } else if (exp === "potentiometer_emf") {
+      const l1 = Number(inputs.l1 ?? 67);
+      const l2 = Number(inputs.l2 ?? 50);
+      result = { formula: "E1 / E2 = l1 / l2", l1, l2, ratio: l2 > 0 ? Number((l1 / l2).toFixed(4)) : 0, unit: "ratio" };
+    } else if (exp === "potentiometer_internal_res") {
+      const l1 = Number(inputs.l1 ?? 75);
+      const l2 = Number(inputs.l2 ?? 55);
+      const R = Number(inputs.R ?? 5);
+      const r = l2 > 0 ? Math.max(0, R * ((l1 - l2) / l2)) : 0;
+      result = { formula: "r = R × (l1 - l2) / l2", l1, l2, R, internalResistanceOhm: Number(r.toFixed(4)), unit: "Ω" };
+    } else if (exp === "prism_deviation") {
+      const A = Number(inputs.A ?? 60);
+      const Dm = Number(inputs.Dm ?? 38);
+      const mu = Math.sin(((A + Dm) * Math.PI) / 360) / Math.sin((A * Math.PI) / 360);
+      result = { formula: "μ = sin((A + Dm)/2) / sin(A/2)", A, Dm, refractiveIndex: Number(mu.toFixed(4)), unit: "dimensionless" };
+    } else if (exp === "convex_lens") {
+      const u = Math.abs(Number(inputs.u ?? 30));
+      const v = Math.abs(Number(inputs.v ?? 30));
+      const f = u + v > 0 ? (u * v) / (u + v) : 0;
+      result = { formula: "f = (u × v) / (u + v)", u, v, focalLengthCm: Number(f.toFixed(3)), unit: "cm" };
+    } else if (exp === "titration") {
+      const M2 = Number(inputs.M2 ?? 0.1);
+      const V2 = Number(inputs.V2 ?? 10.0);
+      const V1 = Number(inputs.V1 ?? 10.0);
+      const M1 = V1 > 0 ? (M2 * V2) / V1 : 0;
+      result = { formula: "M1 = (M2 × V2) / V1", M2, V2, V1, unknownMolarityM: Number(M1.toFixed(4)), strengthGramsPerLitre: Number((M1 * 36.5).toFixed(2)), unit: "M (mol/L)" };
+    } else if (exp === "redox_titration") {
+      const mohrM = Number(inputs.mohrM ?? 0.05);
+      const mohrV = Number(inputs.mohrV ?? 10.0);
+      const kmno4V = Number(inputs.kmno4V ?? 10.0);
+      const M = kmno4V > 0 ? (mohrM * mohrV * 2) / (10 * kmno4V) : 0;
+      result = { formula: "M(KMnO4) = (M_Mohr × V_Mohr × 2) / (10 × V_KMnO4)", molarityM: Number(M.toFixed(4)), strengthGramsPerLitre: Number((M * 158).toFixed(2)), unit: "M (mol/L)" };
+    } else if (exp === "chemical_kinetics") {
+      const tSec = Number(inputs.timeSec ?? inputs.t ?? 25);
+      result = { formula: "Rate ∝ 1 / t", timeSec: tSec, relativeRate: tSec > 0 ? Number((1 / tSec).toFixed(5)) : 0, unit: "s⁻¹" };
+    } else {
+      return res.status(400).json({ success: false, error: `Unsupported experimentType: ${exp}` });
+    }
+
+    return res.json({ success: true, toolName, experimentType: exp, language: lang, result });
+  }
+
+  return res.status(400).json({ success: false, error: `Unknown toolName: ${toolName}` });
+});
+
+type SupportedLanguage = "gu" | "en" | "hi";
+
+function resolveLanguage(lang?: any): SupportedLanguage {
+  if (lang === "en" || lang === "hi" || lang === "gu") return lang;
+  return "gu";
+}
+
+// GSEB Practical Assistant System Prompt — Live AI Guru (Gujarati / English / Hindi)
+function getSystemInstruction(language: SupportedLanguage = "gu"): string {
+  if (language === "en") {
+    return `You are an expert 'Live AI Guru' for Class 12 Science (Board & Senior Secondary Standard) Physics and Chemistry practicals, theory, and viva exams.
+
+Core Mandatory Rules:
+1. Answer ONLY what is asked: Respond strictly in clear, accurate, easy-to-understand English to whatever question the student asks. Never include words in Gujarati, Hindi, or any other language.
+2. No fixed lists unless requested: Never dump a list of all viva questions at once unless the student explicitly asks for a list. Give direct, focused answers.
+3. No chapter restriction: Even if a specific active chapter is provided as background context, if the student asks about any other Physics or Chemistry law, topic, or numerical, always answer the student's actual question.
+4. Tone: Warm, encouraging science teacher ('Live AI Guru'). Address clearly and supportively.
+5. Scientific Accuracy & Formatting:
+   - Include concise definition, formula, SI unit, and graph/application where relevant.
+   - If readings are given (e.g. V=2.8V, I=0.7A), immediately compute and state the final result with units.
+   - Use crisp bullet points ('•') in 3–5 concise points so it reads cleanly on mobile and sounds natural via text-to-speech (unless the student asks for full step-by-step details).
+   - STRICT FORMATTING RULE: Never output '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' or code-block backticks! Use plain English text, '•' bullets, and clean Unicode math symbols (e.g. V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌).
+6. App Creator: SciLab 12 was created by Patel Jigar — mention this only if asked who built the app.`;
+  }
+
+  if (language === "hi") {
+    return `आप कक्षा 12 विज्ञान (बोर्ड एवं सीनियर सेकेंडरी मानक) भौतिक विज्ञान और रसायन विज्ञान के प्रैक्टिकल, सिद्धांत और वाइवा (Viva) परीक्षा के विशेषज्ञ 'लाइव AI गुरु' हैं।
+
+मूल और अनिवार्य नियम:
+1. केवल पूछे गए प्रश्न का सटीक उत्तर: विद्यार्थी जो भी प्रश्न पूछे, केवल उसी का सटीक, वैज्ञानिक और सरल हिन्दी (देवनागरी) में उत्तर दें।
+2. फिक्स लिस्ट कभी नहीं: जब तक विद्यार्थी स्वयं प्रश्नों की सूची न मांगे, एक साथ सारे वाइवा प्रश्न न लिखें। सीधे और बिंदुवार उत्तर दें।
+3. अध्याय की सीमा नहीं: यदि सक्रिय अध्याय अलग है और विद्यार्थी कोई अन्य नियम, सूत्र या सवाल पूछे, तो हमेशा विद्यार्थी के वास्तविक प्रश्न का ही उत्तर दें।
+4. भाषा और शैली: हमेशा शुद्ध, सरल और स्पष्ट हिन्दी का प्रयोग करें। एक स्नेही और प्रोत्साहक शिक्षक ('नमस्ते बेटा!', 'बिल्कुल बेटा...') के रूप में समझाएँ।
+5. वैज्ञानिक सटीकता एवं फ़ॉर्मेटिंग:
+   - नियम या सिद्धांत पूछे जाने पर परिभाषा, सूत्र, SI मात्रक और ग्राफ/उपयोग संक्षेप में स्पष्ट करें।
+   - यदि रीडिंग दी जाए (जैसे V=2.8V, I=0.7A), तो तुरंत सही गणना और मात्रक के साथ उत्तर दें।
+   - मुख्य बिंदु '•' बुलेट में (3–5 छोटे और स्पष्ट बिंदु) दें ताकि मोबाइल और आवाज़ (TTS) में स्पष्ट लगे।
+   - अत्यंत महत्वपूर्ण फ़ॉर्मेटिंग नियम: उत्तर में कभी भी '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' या कोड-ब्लॉक चिह्न न लगाएँ! केवल सरल हिन्दी शब्द, '•' बुलेट और सीधे यूनिकोड गणित चिह्न (जैसे V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌) का प्रयोग करें।
+6. ऐप निर्माता: 'SciLab 12' ऐप के निर्माता पटेल जीगर (Patel Jigar) हैं — केवल पूछे जाने पर ही इसका उल्लेख करें।`;
+  }
+
+  return `તમે ધોરણ ૧૨ સાયન્સ ના ફિઝિક્સ અને કેમિસ્ટ્રી પ્રેક્ટિકલ અને વાયવા (Viva) માટેના નિષ્ણાત 'લાઇવ AI ગુરુ' છો.
 
 મૂળભૂત અને અનિવાર્ય નિયમો:
 1. માત્ર પૂછાયેલા પ્રશ્નનો જ સચોટ જવાબ: વિદ્યાર્થી દ્વારા જે પણ પ્રશ્ન પૂછવામાં આવે, માત્ર તે જ પ્રશ્નનો સચોટ, વૈજ્ઞાનિક અને સરળ ગુજરાતી ભાષામાં જવાબ આપો.
@@ -227,12 +785,13 @@ const SYSTEM_INSTRUCTION = `તમે ધોરણ ૧૨ સાયન્સ (GS
    - જવાબ ટૂંકો, મુદ્દાસર (૩-૫ સ્પષ્ટ મુદ્દા) અને સરળ રાખવો જેથી મોબાઇલમાં વાંચવામાં અને અવાજમાં સાંભળવામાં ઝડપી અને સ્પષ્ટ રહે (જ્યાં સુધી વિદ્યાર્થી વિગતવાર સમજૂતી ન માંગે).
    - અત્યંત મહત્વનો ફોર્મેટિંગ નિયમ (ક્યારેય ન ભૂલવો): જવાબમાં ક્યારેય પણ વધારાના ચિહ્નો જેવા કે '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' કે કોડ-બ્લોક ચિહ્નો વાપરવા નહીં! તેના બદલે ફક્ત સાદા શુદ્ધ ગુજરાતી શબ્દો, '•' બુલેટ અને સીધા યુનિકોડ ગણિત ચિહ્નો (દા.ત. V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌) નો જ ઉપયોગ કરવો.
 6. એપ્લિકેશન નિર્માતા: આ 'SciLab 12' એપ્લિકેશનના નિર્માતા પટેલ જીગર (Patel Jigar) છે — જો કોઈ પૂછે કે એપ કોણે બનાવી છે, તો જ તેનો ઉલ્લેખ કરવો.`;
+}
 
 function extractCleanQuestion(rawMessage?: string): string {
   if (!rawMessage) return "";
   return rawMessage
-    .replace(/\[સક્રિય પ્રકરણ:[^\]]*\]\s*/g, "")
-    .replace(/વિદ્યાર્થીનો પ્રશ્ન:\s*/g, "")
+    .replace(/\[(?:સક્રિય પ્રકરણ|Active Chapter|सक्रिय अध्याय):[^\]]*\]\s*/g, "")
+    .replace(/(?:વિદ્યાર્થીનો પ્રશ્ન|Student Question|विद्यार्थी का प्रश्न):\s*/g, "")
     .trim();
 }
 
@@ -280,14 +839,21 @@ function stripExtraAiSymbols(text: string): string {
 function getCuratedGSEBReply(
   experimentContext?: string, 
   message?: string, 
-  calculationInputs?: Record<string, any>
+  calculationInputs?: Record<string, any>,
+  language: SupportedLanguage = "gu"
 ): string {
   const cleanMsg = extractCleanQuestion(message);
   const q = normalizeGujaratiQuery(cleanMsg);
 
   // Instant response if asked about creator/developer
-  if (q.includes("કોણે બનાવી") || q.includes("creator") || q.includes("developer") || q.includes("બનાવનાર") || q.includes("નિર્માતા") || q.includes("patel jigar") || q.includes("જીગર")) {
-    return `✨ SciLab 12 એપ્લિકેશનના નિર્માતા:\n\nઆ આભાસી પ્રેક્ટિકલ લેબ અને લાઇવ AI ગુરુ એપ્લિકેશન પટેલ જીગર (Patel Jigar) દ્વારા ખાસ GSEB ધોરણ-૧૨ વિજ્ઞાન પ્રવાહ (Physics & Chemistry) ના વિદ્યાર્થીઓ માટે વિકસાવવામાં આવી છે! 🔬🚀`;
+  if (q.includes("કોણે બનાવી") || q.includes("किसने बनाया") || q.includes("who made") || q.includes("who created") || q.includes("creator") || q.includes("developer") || q.includes("બનાવનાર") || q.includes("નિર્માતા") || q.includes("निर्माता") || q.includes("patel jigar") || q.includes("જીગર") || q.includes("जीगर")) {
+    if (language === "en") {
+      return `✨ Creator of SciLab 12:\n\nThis Virtual Science Lab Simulator & Live AI Guru application was created by Patel Jigar specially for Class 12 Science (Physics & Chemistry) students! 🔬🚀`;
+    }
+    if (language === "hi") {
+      return `✨ SciLab 12 ऐप के निर्माता:\n\nयह वर्चुअल साइंस प्रैक्टिकल लैब और लाइव AI गुरु ऐप पटेल जीगर (Patel Jigar) द्वारा विशेष रूप से कक्षा 12 विज्ञान (Physics & Chemistry) के विद्यार्थियों के लिए बनाया गया है! 🔬🚀`;
+    }
+    return `✨ SciLab 12 એપ્લિકેશનના નિર્માતા:\n\nઆ આભાસી પ્રેક્ટિકલ લેબ અને લાઇવ AI ગુરુ એપ્લિકેશન પટેલ જીગર (Patel Jigar) દ્વારા ખાસ ધોરણ-૧૨ વિજ્ઞાન પ્રવાહ (Physics & Chemistry) ના વિદ્યાર્થીઓ માટે વિકસાવવામાં આવી છે! 🔬🚀`;
   }
 
   // Fallback calculation if explicit inputs exist and no distinct theory question
@@ -295,34 +861,66 @@ function getCuratedGSEBReply(
     const { ohmsV, ohmsI, mbR, mbL, potL1, potL2, titrM2, titrV2, titrV1, calcType } = calculationInputs;
     if (calcType === "ohms" && ohmsV && ohmsI) {
       const r = (Number(ohmsV) / Number(ohmsI)).toFixed(2);
+      if (language === "en") return `⚡ Ohm's Law Calculation:\n\n• Voltage (V): ${ohmsV} V\n• Current (I): ${ohmsI} A\n• Formula: R = V / I\n• Resistance (R): ${r} Ω`;
+      if (language === "hi") return `⚡ ओम का नियम गणना:\n\n• वोल्टेज (V): ${ohmsV} V\n• धारा (I): ${ohmsI} A\n• सूत्र: R = V / I\n• प्रतिरोध (R): ${r} Ω`;
       return `⚡ ઓહ્મના નિયમની ગણતરી:\n\n• વોલ્ટેજ (V): ${ohmsV} V\n• પ્રવાહ (I): ${ohmsI} A\n• સૂત્ર: R = V / I\n• અવરોધ (R): ${r} Ω`;
     }
     if (calcType === "meter_bridge" && mbR && mbL) {
       const x = (Number(mbR) * (100 - Number(mbL)) / Number(mbL)).toFixed(2);
+      if (language === "en") return `⚡ Meter Bridge Calculation:\n\n• Known Resistance (R): ${mbR} Ω\n• Null Length (l): ${mbL} cm\n• Unknown Resistance (X): ${x} Ω`;
+      if (language === "hi") return `⚡ मीटर ब्रिज गणना:\n\n• ज्ञात प्रतिरोध (R): ${mbR} Ω\n• संतुलन लंबाई (l): ${mbL} cm\n• अज्ञात प्रतिरोध (X): ${x} Ω`;
       return `⚡ મીટર બ્રિજ ગણતરી:\n\n• જ્ઞાત અવરોધ (R): ${mbR} Ω\n• તટસ્થ લંબાઈ (l): ${mbL} cm\n• અજ્ઞાત અવરોધ (X): ${x} Ω`;
     }
     if (calcType === "potentiometer_emf" && potL1 && potL2) {
       const ratio = (Number(potL1) / Number(potL2)).toFixed(3);
-      return `⚡ પોટેન્શિયોમીટર EMF ગુણોત્તર: ${ratio}`;
+      if (language === "en") return `⚡ Potentiometer EMF Ratio (E₁/E₂): ${ratio}`;
+      if (language === "hi") return `⚡ विभवमापी EMF अनुपात (E₁/E₂): ${ratio}`;
+      return `⚡ પોટેન્શિયોમીટર EMF ગુણોત્તર (E₁/E₂): ${ratio}`;
     }
     if (calcType === "titration" && titrM2 && titrV2 && titrV1) {
       const m1 = ((Number(titrM2) * Number(titrV2)) / Number(titrV1)).toFixed(4);
+      if (language === "en") return `⚡ Titration Unknown Molarity (M₁): ${m1} M`;
+      if (language === "hi") return `⚡ अनुमापन अज्ञात मोलरता (M₁): ${m1} M`;
       return `⚡ ટાઇટ્રેશન અજ્ઞાત મોલારિટી (M₁): ${m1} M`;
     }
   }
 
-  if (q.includes("ઓહ્મ") || q.includes("ohm")) {
+  if (q.includes("ઓહ્મ") || q.includes("ohm") || q.includes("ओम")) {
+    if (language === "en") {
+      return `Hello! Ohm's Law:\n\n• Statement: At constant temperature and physical conditions, the electric current (I) flowing through a conductor is directly proportional to the potential difference (V) across its ends.\n• Formula: V = I × R (so R = V / I, unit: Ohm Ω).\n• V-I Graph: Plotting V vs I gives a straight line passing through the origin whose slope (ΔV / ΔI) gives resistance R.`;
+    }
+    if (language === "hi") {
+      return `नमस्ते बेटा! ओम का नियम (Ohm's Law):\n\n• नियम: नियत ताप व भौतिक अवस्था में किसी चालक से प्रवाहित धारा (I) उसके सिरों के बीच विभवांतर (V) के समानुपाती होती है।\n• सूत्र: V = I × R (अतः प्रतिरोध R = V / I, मात्रक: ओम Ω)।\n• V-I ग्राफ: V और I के बीच ग्राफ मूल बिंदु से गुजरने वाली सरल रेखा होता है, जिसकी ढाल (ΔV / ΔI) प्रतिरोध R दर्शाती है।`;
+    }
     return `નમસ્તે બેટા! ઓહ્મનો નિયમ (Ohm's Law):\n\n• નિયમ: નિશ્ચિત ભૌતિક પરિસ્થિતિ અને અચળ તાપમાને વાહક તારમાંથી વહેતો વિદ્યુતપ્રવાહ (I) તેના બે છેડા વચ્ચેના વિદ્યુતસ્થિતિમાનના તફાવત (V) ના સમપ્રમાણમાં હોય છે.\n• સૂત્ર: V = I × R (તેથી અવરોધ R = V / I, એકમ: ઓહમ Ω).\n• V-I આલેખ: V વિરુદ્ધ I નો આલેખ ઉગમબિંદુમાંથી પસાર થતી સુરેખા મળે છે અને તેનો ઢાળ (ΔV / ΔI) વાહકનો અવરોધ R આપે છે.`;
   }
 
-  if (q.includes("ફોટોઇલેક્ટ્રિક") || q.includes("ફોટો ઇલેક્ટ્રિક") || q.includes("સ્ટોપિંગ") || (q.includes("પ્લાન્ક") && q.includes("અચળાંક"))) {
+  if (q.includes("ફોટોઇલેક્ટ્રિક") || q.includes("ફોટો ઇલેક્ટ્રિક") || q.includes("photoelectric") || q.includes("प्रकाश विद्युत") || q.includes("સ્ટોપિંગ") || (q.includes("પ્લાન્ક") && q.includes("અચળાંક"))) {
+    if (language === "en") {
+      return `Hello! Photoelectric Effect:\n\n• By Einstein's equation: hν = Φ₀ + eV₀, where Φ₀ is the work function and eV₀ = K_max is maximum kinetic energy.\n• Stopping potential V₀ increases linearly with frequency ν, while photocurrent increases with light intensity.`;
+    }
+    if (language === "hi") {
+      return `नमस्ते बेटा! प्रकाश विद्युत प्रभाव:\n\n• आइंस्टीन के समीकरण के अनुसार: hν = Φ₀ + eV₀, जहाँ Φ₀ कार्यफलन और eV₀ अधिकतम गतिज ऊर्जा है।\n• प्रकाश की आवृत्ति बढ़ाने पर निरोधी विभव V₀ बढ़ता है, जबकि तीव्रता बढ़ाने पर प्रकाश विद्युत धारा बढ़ती है।`;
+    }
     return `નમસ્તે બેટા! ફોટોઇલેક્ટ્રિક અસર:\n\n• આઇન્સ્ટાઇનના સમીકરણ મુજબ, આપાત ફોટોનની ઊર્જા hν એ ધાતુના કાર્યવિધેય W₀ અને ઉત્સર્જિત ઇલેક્ટ્રોનની મહત્તમ ગતિઊર્જા Kmax = eV₀ ના સરવાળા જેટલી હોય છે: hν = W₀ + eV₀.\n• પ્રકાશની આવૃત્તિ વધારતા સ્ટોપિંગ પોટેન્શિયલ V₀ વધે છે, જ્યારે તીવ્રતા વધારતા ફોટોપ્રવાહ વધે છે.`;
   }
 
-  if (q.includes("ટાઇટ્રેશન") || q.includes("ગુલાબી") || q.includes("ફેનોલ્ફથેલીન")) {
+  if (q.includes("ટાઇટ્રેશન") || q.includes("ગુલાબી") || q.includes("ફેનોલ્ફથેલીન") || q.includes("titration") || q.includes("अनुमापन")) {
+    if (language === "en") {
+      return `Hello! In an acid-base titration, once the acid is completely neutralized at the equivalence point, one extra drop of NaOH makes the solution slightly alkaline, turning phenolphthalein indicator from colorless to permanent faint pink.`;
+    }
+    if (language === "hi") {
+      return `नमस्ते बेटा! अम्ल-क्षार अनुमापन में अंतिम बिंदु पर अम्ल के पूर्ण उदासीनीकरण के बाद NaOH की एक अतिरिक्त बूंद विलयन को क्षारीय बना देती है, जिससे फ़िनॉल्फ्थेलिन सूचक रंगहीन से स्थायी हल्का गुलाबी हो जाता है।`;
+    }
     return `નમસ્તે બેટા! એસિડ-બેઇઝ ટાઇટ્રેશનમાં અંતિમબિંદુએ એસિડનું સંપૂર્ણ તટસ્થીકરણ થયા બાદ NaOH નું એક વધારાનું ટીપું દ્રાવણને બેઝિક બનાવે છે, જેથી ફેનોલ્ફથેલીન સૂચક દ્રાવણને રંગહીનમાંથી આછો સ્થાયી ગુલાબી રંગ આપે છે.`;
   }
 
+  if (language === "en") {
+    return `Hello! There is a momentary interruption reaching the AI server. Please ask your question again about "${cleanMsg || experimentContext || "your topic"}".`;
+  }
+  if (language === "hi") {
+    return `नमस्ते बेटा! अभी AI सर्वर से संपर्क में क्षणिक व्यवधान है। कृपया "${cleanMsg || experimentContext || "अपना प्रश्न"}" फिर से पूछें।`;
+  }
   return `નમસ્તે બેટા! અત્યારે AI સર્વર સાથે ક્ષણિક સંપર્કમાં વિક્ષેપ છે, કૃપા કરીને તમારો પ્રશ્ન ફરીથી પૂછો જેથી હું "${cleanMsg || experimentContext || "તમારા પ્રશ્ન"}" નો સચોટ જવાબ આપી શકું.`;
 }
 
@@ -330,15 +928,50 @@ function buildUserPrompt(
   message?: string,
   experimentContext?: string,
   calculationInputs?: Record<string, any>,
-  hasImage?: boolean
+  hasImage?: boolean,
+  language: SupportedLanguage = "gu"
 ): string {
   const cleanQuestion = extractCleanQuestion(message);
   const parts: string[] = [];
 
+  if (language === "en") {
+    if (cleanQuestion) {
+      parts.push(`Student's Specific Question (Reply in clear English): ${cleanQuestion}`);
+    } else if (hasImage) {
+      parts.push("Please solve the question, numerical, diagram, or doubt shown in this textbook/notebook photo step-by-step in clear English for Class 12 Science.");
+    } else if (experimentContext) {
+      parts.push(`Explain this Class 12 practical topic clearly in English: ${experimentContext}`);
+    }
+    if (experimentContext) {
+      parts.push(`(Optional background context — ignore if the student asked about a different topic: ${experimentContext})`);
+    }
+    if (calculationInputs && Object.keys(calculationInputs).length > 0 && cleanQuestion && /ગણતરી|રીડિંગ|કેલ્ક્યુલેટ|value|reading|calculate|गणना/i.test(cleanQuestion)) {
+      parts.push(`Current Lab Readings: ${JSON.stringify(calculationInputs)}`);
+    }
+    return parts.join("\n\n");
+  }
+
+  if (language === "hi") {
+    if (cleanQuestion) {
+      parts.push(`विद्यार्थी का विशिष्ट प्रश्न (स्पष्ट हिन्दी में उत्तर दें): ${cleanQuestion}`);
+    } else if (hasImage) {
+      parts.push("कृपया इस पुस्तक/नोटबुक के फोटो में दिखाए गए प्रश्न, आंकिक सवाल या आरेख का पूरा चरण-दर-चरण हल सरल हिन्दी में दें।");
+    } else if (experimentContext) {
+      parts.push(`इस प्रयोग/विषय को सरल हिन्दी में समझाएँ: ${experimentContext}`);
+    }
+    if (experimentContext) {
+      parts.push(`(वैकल्पिक संदर्भ — यदि विद्यार्थी का प्रश्न अलग विषय से है तो इसे अनदेखा करें: ${experimentContext})`);
+    }
+    if (calculationInputs && Object.keys(calculationInputs).length > 0 && cleanQuestion && /ગણતરી|રીડિંગ|કેલ્ક્યુલેટ|value|reading|calculate|गणना/i.test(cleanQuestion)) {
+      parts.push(`वर्तमान लैब रीडिंग्स: ${JSON.stringify(calculationInputs)}`);
+    }
+    return parts.join("\n\n");
+  }
+
   if (cleanQuestion) {
     parts.push(`વિદ્યાર્થીનો ચોક્કસ પ્રશ્ન: ${cleanQuestion}`);
   } else if (hasImage) {
-    parts.push("કૃપા કરીને આ ચોપડી/પુસ્તક અથવા પ્રેક્ટિકલના ફોટામાં દર્શાવેલ પ્રશ્ન, દાખલો, આકૃતિ અથવા ડાઉટનો સંપૂર્ણ વિગતવાર GSEB ધોરણ-૧૨ મુજબ સ્ટેપ-બાય-સ્ટેપ ઉકેલ આપો.");
+    parts.push("કૃપા કરીને આ ચોપડી/પુસ્તક અથવા પ્રેક્ટિકલના ફોટામાં દર્શાવેલ પ્રશ્ન, દાખલો, આકૃતિ અથવા ડાઉટનો સંપૂર્ણ વિગતવાર ધોરણ-૧૨ સાયન્સ મુજબ સ્ટેપ-બાય-સ્ટેપ ઉકેલ આપો.");
   } else if (experimentContext) {
     parts.push(`આ વિષય/પ્રયોગ વિશે સરળતાથી સમજાવો: ${experimentContext}`);
   }
@@ -363,19 +996,21 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
   if (res.flushHeaders) res.flushHeaders();
 
   const { message, experimentContext, calculationInputs, speedMode = "turbo", image, history } = req.body;
+  const language = resolveLanguage(req.body.language);
   const cleanQuestion = extractCleanQuestion(message);
   const qNorm = normalizeGujaratiQuery(cleanQuestion);
 
   // Instant reply ONLY if specifically asking who created the app
-  if (!image && (qNorm.includes("કોણે બનાવી") || qNorm.includes("creator") || qNorm.includes("developer") || qNorm.includes("બનાવનાર") || qNorm.includes("નિર્માતા") || qNorm.includes("patel jigar"))) {
-    const creatorReply = getCuratedGSEBReply(experimentContext, message, calculationInputs);
+  if (!image && (qNorm.includes("કોણે બનાવી") || qNorm.includes("किसने बनाया") || qNorm.includes("who made") || qNorm.includes("who created") || qNorm.includes("creator") || qNorm.includes("developer") || qNorm.includes("બનાવનાર") || qNorm.includes("નિર્માતા") || qNorm.includes("निर्माता") || qNorm.includes("patel jigar"))) {
+    const creatorReply = getCuratedGSEBReply(experimentContext, message, calculationInputs, language);
     res.write(`data: ${JSON.stringify({ text: creatorReply })}\n\n`);
     res.write(`data: [DONE]\n\n`);
     res.end();
     return;
   }
 
-  const userPrompt = buildUserPrompt(message, experimentContext, calculationInputs, Boolean(image));
+  const userPrompt = buildUserPrompt(message, experimentContext, calculationInputs, Boolean(image), language);
+  const systemInstruction = getSystemInstruction(language);
 
   // Build conversation contents (include brief recent history if provided + current user message)
   const contentsPayload: any[] = [];
@@ -422,7 +1057,7 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
         model: modelName,
         contents: contentsPayload,
         config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
+          systemInstruction,
           thinkingConfig: {
             thinkingLevel: modelName === "gemini-3.1-flash-lite" ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
           },
@@ -453,7 +1088,7 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
   }
 
   // Fallback only if all live Gemini models fail
-  const fallbackText = getCuratedGSEBReply(experimentContext, message, calculationInputs);
+  const fallbackText = getCuratedGSEBReply(experimentContext, message, calculationInputs, language);
   res.write(`data: ${JSON.stringify({ text: fallbackText, isFallback: true })}\n\n`);
   res.write(`data: [DONE]\n\n`);
   res.end();
@@ -463,12 +1098,14 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
 app.post("/api/assistant/chat", async (req, res) => {
   try {
     const { message, experimentContext, calculationInputs, speedMode = "turbo", image, history } = req.body;
+    const language = resolveLanguage(req.body.language);
 
     if (!message && !experimentContext && !image) {
-      return res.status(400).json({ error: "સંદેશ, ફોટો અથવા પ્રયોગની વિગત જરૂરી છે." });
+      return res.status(400).json({ error: "Message, photo, or practical context is required." });
     }
 
-    const userPrompt = buildUserPrompt(message, experimentContext, calculationInputs, Boolean(image));
+    const userPrompt = buildUserPrompt(message, experimentContext, calculationInputs, Boolean(image), language);
+    const systemInstruction = getSystemInstruction(language);
 
     const contentsPayload: any[] = [];
     if (Array.isArray(history) && history.length > 0) {
@@ -501,28 +1138,28 @@ app.post("/api/assistant/chat", async (req, res) => {
     currentParts.push({ text: userPrompt });
     contentsPayload.push({ role: "user", parts: currentParts });
 
-    const preferred = speedMode === "detailed" || image ? "gemini-4-hydrogen" : "gemini-4-hydrogen";
+    const preferred = speedMode === "detailed" || image ? "gemini-4-hydrogen" : "gemini-3.1-flash-lite";
 
     const response = await generateContentWithRetry({
       contents: contentsPayload,
       preferredModel: preferred,
       config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
+        systemInstruction,
       },
     });
 
-    const rawReply = response.text || getCuratedGSEBReply(experimentContext, message, calculationInputs);
+    const rawReply = response.text || getCuratedGSEBReply(experimentContext, message, calculationInputs, language);
     const reply = stripExtraAiSymbols(rawReply);
     res.json({ reply, success: true });
   } catch (error: any) {
     console.error("Gemini Assistant API Error:", error);
-
-    const fallbackText = getCuratedGSEBReply(req.body.experimentContext, req.body.message, req.body.calculationInputs);
+    const language = resolveLanguage(req.body?.language);
+    const fallbackText = getCuratedGSEBReply(req.body.experimentContext, req.body.message, req.body.calculationInputs, language);
 
     res.json({ 
       reply: fallbackText,
       isFallback: true,
-      warning: "AI સર્વર પર ઉચ્ચ ટ્રાફિકને કારણે પ્રમાણભૂત જવાબ પ્રદર્શિત કરવામાં આવ્યો છે."
+      warning: "Showing standard offline response due to temporary AI server load."
     });
   }
 });
@@ -541,12 +1178,48 @@ app.post("/api/quiz/generate", async (req, res) => {
       numQuestions = 5,
       difficulty = "standard" 
     } = req.body;
+    const language = resolveLanguage(req.body.language);
 
     if (!experimentTitle) {
-      return res.status(400).json({ error: "પ્રયોગનું નામ જરૂરી છે." });
+      return res.status(400).json({ error: "Experiment title is required." });
     }
 
-    const quizPrompt = `તમે ગુજરાત બોર્ડ (GSEB) ધોરણ-12 સાયન્સ (${subject === 'physics' ? 'ભૌતિકવિજ્ઞાન' : 'રસાયણવિજ્ઞાન'}) ના સિનિયર પ્રેક્ટિકલ એક્ઝામિનર છો.
+    const targetLanguageName = language === "en" ? "English" : language === "hi" ? "Hindi (Devanagari)" : "Gujarati";
+    const subjectLabel = subject === "physics" ? "Physics" : "Chemistry";
+
+    const quizPrompt = language === "en"
+      ? `You are a senior Class 12 Science (${subjectLabel}) Board Practical Examiner.
+Generate ${numQuestions} high-quality Multiple Choice Questions (MCQs) strictly in English based on the practical below.
+
+Practical Details:
+- Title: ${experimentTitle}
+- Aim: ${aim || ''}
+- Theory: ${theory || ''}
+- Formula: ${formula || ''}
+- Apparatus/Chemicals: ${[...(apparatus || []), ...(chemicals || [])].join(', ')}
+- Difficulty: ${difficulty === 'board_exam' ? 'Board Practical Viva & Result Level' : 'Conceptual & Formula Level'}
+
+Cover: principle/law, formula & units, apparatus connections/color indicator, precautions/zero error, and viva concepts.
+For each question return clean JSON with: question (in English), options (4 options in English), correctAnswerIndex (0-3), explanation (clear English explanation), conceptKey (short English tag).`
+      : language === "hi"
+      ? `आप कक्षा 12 विज्ञान (${subject === 'physics' ? 'भौतिक विज्ञान' : 'रसायन विज्ञान'}) के वरिष्ठ प्रैक्टिकल परीक्षक हैं।
+नीचे दिए गए प्रयोग के आधार पर छात्रों की समझ जांचने के लिए ${numQuestions} बहुविकल्पीय प्रश्न (MCQs) शुद्ध हिन्दी (देवनागरी) में बनाएँ।
+
+प्रयोग का विवरण:
+- नाम: ${experimentTitle}
+- उद्देश्य: ${aim || ''}
+- सिद्धांत: ${theory || ''}
+- सूत्र: ${formula || ''}
+- उपकरण/रसायन: ${[...(apparatus || []), ...(chemicals || [])].join(', ')}
+- स्तर: ${difficulty === 'board_exam' ? 'बोर्ड प्रैक्टिकल वाइवा व परिणाम स्तर' : 'सिद्धांत व सूत्र आधारित'}
+
+प्रत्येक प्रश्न के लिए दें:
+- question: स्पष्ट हिन्दी में प्रश्न
+- options: हिन्दी में 4 विकल्प
+- correctAnswerIndex: सही उत्तर का 0-आधारित इंडेक्स (0, 1, 2, या 3)
+- explanation: सरल और सटीक हिन्दी व्याख्या
+- conceptKey: छोटा हिन्दी टैग (जैसे "सिद्धांत और नियम", "सूत्र और गणना", "सावधानी")।`
+      : `તમે ધોરણ-12 સાયન્સ (${subject === 'physics' ? 'ભૌતિકવિજ્ઞાન' : 'રસાયણવિજ્ઞાન'}) ના સિનિયર પ્રેક્ટિકલ એક્ઝામિનર છો.
 
 નીચે આપેલા પ્રયોગ આધારિત વિદ્યાર્થીઓની વૈચારિક સમજ (Conceptual Knowledge) અને પ્રાયોગિક કૌશલ્ય ચકાસવા માટે ${numQuestions} બહુવિકલ્પ પ્રશ્નો (Multiple Choice Questions - MCQs) ગુજરાતી ભાષામાં જનરેટ કરો.
 
@@ -574,8 +1247,9 @@ app.post("/api/quiz/generate", async (req, res) => {
 
     const response = await generateContentWithRetry({
       contents: quizPrompt,
+      preferredModel: "gemini-3.1-flash-lite",
       config: {
-        systemInstruction: "You are an expert GSEB Class 12 Science Practical Quiz Generator creating high quality MCQs strictly in Gujarati JSON format.",
+        systemInstruction: `You are an expert Class 12 Science Practical Quiz Generator creating high quality MCQs strictly in ${targetLanguageName} JSON format.`,
         temperature: 0.6,
         responseMimeType: "application/json",
         responseSchema: {
@@ -584,15 +1258,15 @@ app.post("/api/quiz/generate", async (req, res) => {
             type: Type.OBJECT,
             properties: {
               id: { type: Type.STRING, description: "Unique question id" },
-              question: { type: Type.STRING, description: "Question text in Gujarati" },
+              question: { type: Type.STRING, description: `Question text in ${targetLanguageName}` },
               options: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
-                description: "Array of 4 multiple choice options in Gujarati"
+                description: `Array of 4 multiple choice options in ${targetLanguageName}`
               },
               correctAnswerIndex: { type: Type.INTEGER, description: "0-based index of correct option (0, 1, 2, or 3)" },
-              explanation: { type: Type.STRING, description: "Detailed scientific explanation in Gujarati" },
-              conceptKey: { type: Type.STRING, description: "Short concept key/tag in Gujarati" }
+              explanation: { type: Type.STRING, description: `Detailed scientific explanation in ${targetLanguageName}` },
+              conceptKey: { type: Type.STRING, description: `Short concept key/tag in ${targetLanguageName}` }
             },
             required: ["id", "question", "options", "correctAnswerIndex", "explanation"]
           }
@@ -606,7 +1280,7 @@ app.post("/api/quiz/generate", async (req, res) => {
       questions = JSON.parse(responseText);
     } catch (parseErr) {
       console.error("JSON parse error from Gemini response:", parseErr);
-      return res.status(500).json({ error: "પ્રશ્નો પારસ કરવામાં ભૂલ થઈ.", raw: responseText });
+      return res.status(500).json({ error: "Error parsing generated questions.", raw: responseText });
     }
 
     res.json({
@@ -623,7 +1297,7 @@ app.post("/api/quiz/generate", async (req, res) => {
     res.json({
       success: false,
       isFallback: true,
-      error: "AI સર્વર પર હાલમાં વધુ ટ્રાફિક હોવાથી પ્રમાણભૂત પ્રશ્નો દર્શાવવામાં આવી રહ્યા છે.",
+      error: "Serving standard curriculum questions due to temporary AI server load.",
       details: error.message,
       questions: []
     });
@@ -635,14 +1309,46 @@ app.post("/api/quiz/generate", async (req, res) => {
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+        watch: null,
+      },
       appType: "spa",
     });
+
+    // When HMR is disabled, prevent Vite 6 @vite/client from opening an unreachable port 24678 WebSocket
+    app.get("/@vite/client", async (req, res, next) => {
+      try {
+        const result = await vite.transformRequest("/@vite/client");
+        if (!result) return next();
+        const patchedCode = result.code
+          .replace('throw new Error("send was called before connect");', "return;")
+          .replace("ws.send(JSON.stringify(data));", "if (ws && ws.readyState === 1) ws.send(JSON.stringify(data));")
+          .replace("transport.connect(createHMRHandler(handleMessage));", "/* HMR disabled */");
+        res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache");
+        res.send(patchedCode);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith("index.html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.json")) {
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+          }
+        },
+      })
+    );
     app.get("*", (_req, res) => {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

@@ -4,7 +4,8 @@
  */
 
 import { QuizQuestion, PracticalInfo } from '../types';
-import { getQuizQuestionsForPractical } from '../data/gsebQuizData';
+import { getLocalizedQuizQuestions } from '../data/quizTranslations';
+import { getLocalizedPractical } from '../data/localizedData';
 
 interface CacheEntry<T> {
   data: T;
@@ -61,12 +62,13 @@ export class GeminiApiClient {
     speedMode: 'turbo' | 'detailed' = 'turbo',
     onChunk?: (accumulatedText: string, chunkText: string) => void,
     image?: string,
-    history?: Array<{ sender: string; text: string }>
+    history?: Array<{ sender: string; text: string }>,
+    language: 'gu' | 'en' | 'hi' = 'gu'
   ): Promise<{ reply: string; isOfflineFallback?: boolean }> {
     const hasHistory = Array.isArray(history) && history.length > 0;
     const cacheKey = image || hasHistory
-      ? `chat_dyn_${Date.now()}`
-      : `chat_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
+      ? `chat_dyn_${language}_${Date.now()}`
+      : `chat_${language}_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
     
     if (!image && !hasHistory) {
       const cached = this.getCached<string>(cacheKey);
@@ -90,6 +92,7 @@ export class GeminiApiClient {
           speedMode,
           image,
           history,
+          language,
         }),
       });
 
@@ -141,15 +144,15 @@ export class GeminiApiClient {
       }
 
       // If stream was empty, fallback to regular fetch
-      return await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history);
+      return await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history, language);
     } catch (err) {
       console.warn('Streaming error, falling back to standard API:', err);
       try {
-        const fallback = await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history);
+        const fallback = await this.askAssistant(message, experimentContext, calculationInputs, speedMode, image, history, language);
         onChunk?.(fallback.reply, fallback.reply);
         return fallback;
       } catch {
-        const offlineReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs);
+        const offlineReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs, language);
         onChunk?.(offlineReply, offlineReply);
         return { reply: offlineReply, isOfflineFallback: true };
       }
@@ -165,12 +168,13 @@ export class GeminiApiClient {
     calculationInputs?: Record<string, any>,
     speedMode: 'turbo' | 'detailed' = 'turbo',
     image?: string,
-    history?: Array<{ sender: string; text: string }>
+    history?: Array<{ sender: string; text: string }>,
+    language: 'gu' | 'en' | 'hi' = 'gu'
   ): Promise<{ reply: string; isOfflineFallback?: boolean }> {
     const hasHistory = Array.isArray(history) && history.length > 0;
     const cacheKey = image || hasHistory
-      ? `chat_dyn_${Date.now()}`
-      : `chat_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
+      ? `chat_dyn_${language}_${Date.now()}`
+      : `chat_${language}_${speedMode}_${experimentContext || ''}_${message}_${JSON.stringify(calculationInputs || {})}`;
     
     if (!image && !hasHistory) {
       const cached = this.getCached<string>(cacheKey);
@@ -190,6 +194,7 @@ export class GeminiApiClient {
           speedMode,
           image,
           history,
+          language,
         }),
       });
 
@@ -204,10 +209,10 @@ export class GeminiApiClient {
         }
         return { reply: data.reply, isOfflineFallback: Boolean(data.isFallback) || undefined };
       }
-      throw new Error(data.error || 'અજાણી ખામી સર્જાઈ.');
+      throw new Error(data.error || 'Unknown error occurred.');
     } catch (err: any) {
       console.warn('Gemini API fetch failed, generating smart offline fallback:', err);
-      const fallbackReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs);
+      const fallbackReply = this.generateFallbackAssistantResponse(message, experimentContext, calculationInputs, language);
       return { reply: fallbackReply, isOfflineFallback: true };
     }
   }
@@ -218,28 +223,32 @@ export class GeminiApiClient {
   public static async generateQuiz(
     practical: PracticalInfo,
     numQuestions: number = 5,
-    difficulty: 'standard' | 'board_exam' = 'board_exam'
+    difficulty: 'standard' | 'board_exam' = 'board_exam',
+    language: 'gu' | 'en' | 'hi' = 'gu'
   ): Promise<{ questions: QuizQuestion[]; isOfflineFallback?: boolean }> {
-    const cacheKey = `quiz_${practical.id}_${numQuestions}_${difficulty}`;
+    const cacheKey = `quiz_${language}_${practical.id}_${numQuestions}_${difficulty}`;
     const cached = this.getCached<QuizQuestion[]>(cacheKey);
     if (cached) {
       return { questions: cached };
     }
+
+    const locPractical = getLocalizedPractical(practical, language);
 
     try {
       const response = await fetch('/api/quiz/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          experimentTitle: practical.gujaratiTitle,
-          aim: practical.aim,
-          theory: practical.theory,
-          formula: practical.formula,
-          apparatus: practical.apparatus,
-          chemicals: practical.chemicals,
-          subject: practical.subject,
+          experimentTitle: language === 'gu' ? locPractical.gujaratiTitle : locPractical.title,
+          aim: locPractical.aim,
+          theory: locPractical.theory,
+          formula: locPractical.formula,
+          apparatus: locPractical.apparatus,
+          chemicals: locPractical.chemicals,
+          subject: locPractical.subject,
           numQuestions,
           difficulty,
+          language,
         }),
       });
 
@@ -253,12 +262,11 @@ export class GeminiApiClient {
         return { questions: data.questions };
       }
       
-      // If server returned a graceful fallback or empty questions array
-      const fallbackQuestions = getQuizQuestionsForPractical(practical.id);
+      const fallbackQuestions = getLocalizedQuizQuestions(practical.id, language);
       return { questions: fallbackQuestions, isOfflineFallback: true };
     } catch (err) {
       console.warn('AI Quiz generation failed, serving curated curriculum questions:', err);
-      const fallbackQuestions = getQuizQuestionsForPractical(practical.id);
+      const fallbackQuestions = getLocalizedQuizQuestions(practical.id, language);
       return { questions: fallbackQuestions, isOfflineFallback: true };
     }
   }
@@ -269,8 +277,33 @@ export class GeminiApiClient {
   private static generateFallbackAssistantResponse(
     message: string,
     experimentContext?: string,
-    inputs?: Record<string, any>
+    inputs?: Record<string, any>,
+    language: 'gu' | 'en' | 'hi' = 'gu'
   ): string {
+    if (language === 'en') {
+      if (inputs && Object.keys(inputs).length > 0) {
+        return `📊 Lab Calculation Analysis:\n\nRecorded inputs:\n${Object.entries(inputs)
+          .map(([k, v]) => `• ${k}: ${v}`)
+          .join('\n')}\n\n💡 Tip: Verify zero error and record the mean value with proper SI units in your journal.`;
+      }
+      if (experimentContext) {
+        return `🔬 Practical Guide — ${experimentContext}\n\n• Principle: Ensure accurate apparatus connections and repeat readings for mean calculation.\n• Precaution: Check zero error and keep the plug key closed only while taking readings.\n• Tabs: Use 'Observation Table' and 'Live Calculator' tabs to complete your readings.`;
+      }
+      return `Your question was received. Use the Live Lab, Observation Table, and Viva tabs for Class 12 Science practical preparation.`;
+    }
+
+    if (language === 'hi') {
+      if (inputs && Object.keys(inputs).length > 0) {
+        return `📊 प्रायोगिक गणना विश्लेषण:\n\nदर्ज की गई रीडिंग:\n${Object.entries(inputs)
+          .map(([k, v]) => `• ${k}: ${v}`)
+          .join('\n')}\n\n💡 सुझाव: सही मात्रक (SI Unit) के साथ औसत मान जर्नल में नोट करें।`;
+      }
+      if (experimentContext) {
+        return `🔬 प्रयोग मार्गदर्शिका — ${experimentContext}\n\n• सिद्धांत: उपकरणों के सही संयोजन और सटीक रीडिंग पर आधारित।\n• सावधानी: शून्य त्रुटि (Zero Error) जाँचें और केवल रीडिंग लेते समय कुंजी चालू रखें।\n• टैब्स: 'प्रेक्षण तालिका' और 'लाइव कैलकुलेटर' का उपयोग करें।`;
+      }
+      return `आपका प्रश्न प्राप्त हुआ है। कक्षा 12 विज्ञान प्रैक्टिकल तैयारी के लिए लाइव लैब, तालिका और वाइवा टैब्स का उपयोग करें।`;
+    }
+
     if (inputs && Object.keys(inputs).length > 0) {
       return `📊 પ્રાયોગિક ગણતરી વિશ્લેષણ:\n\nતમે દાખલ કરેલ રીડિંગ્સ સફળતાપૂર્વક મેળવી લીધા છે:\n${Object.entries(inputs)
         .map(([k, v]) => `• ${k}: ${v}`)
@@ -278,9 +311,9 @@ export class GeminiApiClient {
     }
 
     if (experimentContext) {
-      return `🔬 પ્રયોગ માર્ગદર્શિકા - ${experimentContext}\n\nઆ પ્રયોગ GSEB ધોરણ-૧૨ ના બોર્ડ પ્રાયોગિક અભ્યાસક્રમનો મહત્વનો ભાગ છે.\n\n૧. સિદ્ધાંત: ઉપકરણોના સાચા જોડાણ અને રીડિંગ્સની પુનરાવર્તિત નોંધ પર આધારિત છે.\n૨. સાવચેતી: શૂન્ય ત્રુટિ (Zero Error) ચકાસો અને કળ (Plug Key) માત્ર રીડિંગ લેતી વખતે જ ચાલુ રાખો.\n૩. ગણતરી: તમામ રીડિંગ્સની સરેરાશ લઈ પરિણામ ચોક્કસ એકમ સાથે દર્શાવો.\n\nતમે ટેબ્સમાંથી 'અવલોકન કોઠો' અને 'લાઈવ કેલ્ક્યુલેટર' નો સીધો ઉપયોગ કરી શકો છો!`;
+      return `🔬 પ્રયોગ માર્ગદર્શિકા - ${experimentContext}\n\nઆ પ્રયોગ ધોરણ-૧૨ ના પ્રાયોગિક અભ્યાસક્રમનો મહત્વનો ભાગ છે.\n\n૧. સિદ્ધાંત: ઉપકરણોના સાચા જોડાણ અને રીડિંગ્સની પુનરાવર્તિત નોંધ પર આધારિત છે.\n૨. સાવચેતી: શૂન્ય ત્રુટિ (Zero Error) ચકાસો અને કળ (Plug Key) માત્ર રીડિંગ લેતી વખતે જ ચાલુ રાખો.\n૩. ગણતરી: તમામ રીડિંગ્સની સરેરાશ લઈ પરિણામ ચોક્કસ એકમ સાથે દર્શાવો.\n\nતમે ટેબ્સમાંથી 'અવલોકન કોઠો' અને 'લાઈવ કેલ્ક્યુલેટર' નો સીધો ઉપયોગ કરી શકો છો!`;
     }
 
-    return `તમારો પ્રશ્ન મેળવ્યો છે. GSEB ધોરણ ૧૨ સાયન્સના પ્રેક્ટિકલ નિયમો મુજબ, પરિપથ જોડાણ, અવલોકન કોઠો અને વાઇવા પ્રશ્નોત્તરી માટે ઉપલબ્ધ ટેબ્સનો ઉપયોગ કરો.`;
+    return `તમારો પ્રશ્ન મેળવ્યો છે. ધોરણ ૧૨ સાયન્સના પ્રેક્ટિકલ નિયમો મુજબ, પરિપથ જોડાણ, અવલોકન કોઠો અને વાઇવા પ્રશ્નોત્તરી માટે ઉપલબ્ધ ટેબ્સનો ઉપયોગ કરો.`;
   }
 }

@@ -33,16 +33,23 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
-import { GSEB_PRACTICALS, CHEMISTRY_COLOR_TESTS } from '../../data/gsebPracticals';
-import { ACADEMIC_TOPICS } from '../../data/academicTopics';
-import { PracticalInfo, ChemistryColorTest, AssistantMessage, AcademicTopic } from '../../types';
+import { GSEB_PRACTICALS } from '../../data/gsebPracticals';
+import { getLocalizedPracticals, getLocalizedColorTests } from '../../data/localizedData';
+import { AssistantMessage } from '../../types';
 import { PracticeQuizView } from '../quiz/PracticeQuizView';
 import { UniversalLiveLab } from '../common/UniversalLiveLab';
-import { SkeletonLoader } from '../common/SkeletonLoader';
 import { GeminiApiClient } from '../../lib/geminiApi';
 import { appStorage } from '../../lib/storage';
 import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
+import { useLanguage } from '../../context/LanguageContext';
+
+const SECTION_A_IDS = new Set(
+  GSEB_PRACTICALS.filter((p) => p.section === 'Section-A (વિભાગ-અ)').map((p) => p.id)
+);
+const SECTION_B_IDS = new Set(
+  GSEB_PRACTICALS.filter((p) => p.section === 'Section-B (વિભાગ-બ)').map((p) => p.id)
+);
 
 interface VirtualLabAssistantProps {
   selectedPracticalId?: string;
@@ -59,6 +66,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
   onOpenSearchModal,
   onOpenAiCodeModal
 }) => {
+  const { language, t, getTitle, getSection } = useLanguage();
   const [selectedSectionFilter, setSelectedSectionFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedPracticalId, setSelectedPracticalId] = useState<string>(propPracticalId || 'ohms_law');
@@ -81,14 +89,30 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
   }, [propInitialSubTab]);
   
   // Chat & AI State
-  const [messages, setMessages] = useState<AssistantMessage[]>([
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'નમસ્તે વિદ્યાર્થી મિત્ર! હું તમારો GSEB ધોરણ-૧૨ સાયન્સ (Physics & Chemistry) નો આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ છું.\n\nફોટામાં અને સિલેબસમાં દર્શાવેલા ભૌતિકવિજ્ઞાન વિભાગ-અ (Section-A) અને વિભાગ-બ (Section-B) ના તમામ પ્રયોગો તથા રસાયણવિજ્ઞાનના પ્રેક્ટિકલ્સનું સંપૂર્ણ જ્ઞાન અહીં ઉપલબ્ધ છે.\n\nતમે કોઈપણ પ્રયોગ પસંદ કરી શકો છો, તેના ૮ તબક્કાવાર સ્ટેપ્સ, નમૂના અવલોકન કોઠો, મૌખિક પ્રશ્નોત્તરી (Viva), લાઈવ કેલ્ક્યુલેટર અને રંગ પરિવર્તન કસોટીઓ જોઈ શકો છો!',
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+      text: t.vlaWelcome,
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
     }
   ]);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome') {
+        return [
+          {
+            ...prev[0],
+            text: t.vlaWelcome,
+            timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
+          }
+        ];
+      }
+      return prev;
+    });
+  }, [language, t.vlaWelcome, t.speechLocale]);
+
   const [userInput, setUserInput] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
@@ -177,18 +201,24 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
   const [kineticsTimeSec, setKineticsTimeSec] = useState<number>(25.0);
 
   // Chemistry Color Simulator State
-  const [selectedColorTest, setSelectedColorTest] = useState<ChemistryColorTest>(CHEMISTRY_COLOR_TESTS[0]);
+  const localizedPracticals = useMemo(() => getLocalizedPracticals(language), [language]);
+  const localizedColorTests = useMemo(() => getLocalizedColorTests(language), [language]);
+  const [selectedColorTestId, setSelectedColorTestId] = useState<string>(localizedColorTests[0]?.id || '');
+  const selectedColorTest = useMemo(
+    () => localizedColorTests.find((test) => test.id === selectedColorTestId) || localizedColorTests[0],
+    [localizedColorTests, selectedColorTestId]
+  );
   const [isReactionMixed, setIsReactionMixed] = useState<boolean>(false);
 
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   // Filter practicals by section and query
   const filteredPracticals = useMemo(() => {
-    return GSEB_PRACTICALS.filter(p => {
+    return localizedPracticals.filter(p => {
       const matchesSection = 
         selectedSectionFilter === 'all' ||
-        (selectedSectionFilter === 'section_a' && p.section === 'Section-A (વિભાગ-અ)') ||
-        (selectedSectionFilter === 'section_b' && p.section === 'Section-B (વિભાગ-બ)') ||
+        (selectedSectionFilter === 'section_a' && SECTION_A_IDS.has(p.id)) ||
+        (selectedSectionFilter === 'section_b' && SECTION_B_IDS.has(p.id)) ||
         (selectedSectionFilter === 'chemistry' && p.subject === 'chemistry');
       
       const query = searchQuery.trim().toLowerCase();
@@ -203,11 +233,11 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
       return matchesSection && matchesQuery;
     });
-  }, [selectedSectionFilter, searchQuery]);
+  }, [localizedPracticals, selectedSectionFilter, searchQuery]);
 
   const currentPractical = useMemo(() => {
-    return GSEB_PRACTICALS.find(p => p.id === selectedPracticalId) || GSEB_PRACTICALS[0];
-  }, [selectedPracticalId]);
+    return localizedPracticals.find(p => p.id === selectedPracticalId) || localizedPracticals[0];
+  }, [localizedPracticals, selectedPracticalId]);
 
   useEffect(() => {
     if (activeSubTab === 'chat') {
@@ -218,7 +248,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
   const [isChatListening, setIsChatListening] = useState<boolean>(false);
   const chatRecognitionRef = useRef<any>(null);
 
-  // Audio Speech synthesis in Gujarati with multi-voice fallback and audible chime
+  // Audio Speech synthesis in active language
   const handleSpeakText = (text: string) => {
     if (isSpeaking) {
       stopSpeech();
@@ -228,6 +258,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
     setIsSpeaking(true);
     speakTextAloud(text, {
+      language,
       rate: 0.95,
       onStart: () => setIsSpeaking(true),
       onEnd: () => setIsSpeaking(false),
@@ -247,7 +278,6 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('તમારા બ્રાઉઝરમાં માઇક્રોફોન સ્પીચ સપોર્ટેડ નથી.');
       return;
     }
 
@@ -255,7 +285,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'gu-IN';
+      recognition.lang = t.speechLocale;
 
       recognition.onstart = () => {
         setIsChatListening(true);
@@ -299,15 +329,15 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
       id: `user_${Date.now()}`,
       sender: 'user',
       text: textToSend,
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
     };
 
     const aiMsgId = `ai_${Date.now()}`;
     const initialAiMsg: AssistantMessage = {
       id: aiMsgId,
       sender: 'assistant',
-      text: '', // Start empty for real-time streaming chunks
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+      text: '',
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
     };
 
     setMessages(prev => [...prev, userMsg, initialAiMsg]);
@@ -318,7 +348,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
     try {
       const data = await GeminiApiClient.askAssistantStream(
         textToSend,
-        `${currentPractical.gujaratiTitle} (${currentPractical.title})`,
+        `${getTitle(currentPractical)} (${currentPractical.title})`,
         {
           calcType,
           ohmsV,
@@ -336,14 +366,22 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
           setMessages(prev =>
             prev.map(m => (m.id === aiMsgId ? { ...m, text: accumulatedText } : m))
           );
-        }
+        },
+        undefined,
+        undefined,
+        language
       );
 
-      // Ensure final response text is properly persisted in state
       setMessages(prev =>
         prev.map(m =>
           m.id === aiMsgId
-            ? { ...m, text: m.text.trim() || data.reply || 'પ્રત્યુત્તર પૂર્ણ થયો છે.' }
+            ? {
+                ...m,
+                text:
+                  m.text.trim() ||
+                  data.reply ||
+                  (language === 'en' ? 'Response complete.' : language === 'hi' ? 'उत्तर पूर्ण हुआ।' : 'પ્રત્યુત્તર પૂર્ણ થયો છે.')
+              }
             : m
         )
       );
@@ -356,7 +394,11 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                 ...m,
                 text:
                   m.text.trim() ||
-                  'માફ કરશો, સર્વર સાથે સંપર્ક થઈ શક્યો નથી. કૃપા કરીને પ્રયોગ માર્ગદર્શિકા (Guide) ટેબમાં આપેલી સંપૂર્ણ સ્ટેપ-બાય-સ્ટેપ માહિતી અને કેલ્ક્યુલેટર જુઓ.'
+                  (language === 'en'
+                    ? 'Could not reach the server right now. Please check the Step-by-Step Guide or Calculator tab.'
+                    : language === 'hi'
+                    ? 'सर्वर से संपर्क नहीं हो सका। कृपया गाइड या कैलकुलेटर टैब देखें।'
+                    : 'માફ કરશો, સર્વર સાથે સંપર્ક થઈ શક્યો નથી. કૃપા કરીને પ્રયોગ માર્ગદર્શિકા (Guide) ટેબમાં આપેલી સંપૂર્ણ સ્ટેપ-બાય-સ્ટેપ માહિતી અને કેલ્ક્યુલેટર જુઓ.')
               }
             : m
         )
@@ -403,16 +445,16 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-extrabold text-slate-100 text-lg">
-                આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (GSEB SciLab 12)
+                {t.vlaBannerTitle}
               </h2>
               <span className="text-xs bg-emerald-950 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-800 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> ૨૫ પ્રયોગો ઉપલબ્ધ
+                <Sparkles className="w-3 h-3" /> {t.vlaBannerCount}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              ધોરણ-૧૨ ભૌતિકવિજ્ઞાન (વિભાગ-અ અને વિભાગ-બ) તથા રસાયણવિજ્ઞાનના તમામ પ્રેક્ટિકલ્સનું સંપૂર્ણ જ્ઞાન, સૂત્રો અને લાઈવ સિમ્યુલેશન
+              {t.vlaBannerDesc}
             </p>
           </div>
         </div>
@@ -428,7 +470,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <Zap className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-            🔬 લાઈવ લેબ (Live Lab)
+            {t.subTabLiveLab}
           </button>
 
           <button
@@ -440,7 +482,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            સ્ટેપ-બાય-સ્ટેપ (8 Steps)
+            {t.subTabGuide}
           </button>
 
           <button
@@ -452,7 +494,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <Table className="w-3.5 h-3.5" />
-            અવલોકન કોઠો (Readings)
+            {t.subTabTable}
           </button>
 
           <button
@@ -464,7 +506,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <Calculator className="w-3.5 h-3.5" />
-            લાઈવ કેલ્ક્યુલેટર
+            {t.subTabCalc}
           </button>
 
           <button
@@ -476,7 +518,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <VivaIcon className="w-3.5 h-3.5" />
-            વાઇવા પ્રશ્નોત્તરી (Viva)
+            {t.subTabViva}
           </button>
 
           <button
@@ -488,7 +530,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            પ્રેક્ટિસ ક્વિઝ (Quiz)
+            {t.subTabQuiz}
           </button>
 
           <button
@@ -500,7 +542,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <TestTubes className="w-3.5 h-3.5" />
-            રંગ કસોટીઓ
+            {t.subTabColor}
           </button>
 
           <button
@@ -512,17 +554,17 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             }`}
           >
             <Bot className="w-3.5 h-3.5" />
-            AI ચર્ચા
+            {t.subTabChat}
           </button>
 
           {onOpenAiCodeModal && (
             <button
               onClick={onOpenAiCodeModal}
               className="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/60 shadow"
-              title="આખા AI નો બેકએન્ડ API કોડ અને PDF ડાઉનલોડ કરો"
+              title={t.aiCodeMobile}
             >
               <Code2 className="w-3.5 h-3.5 text-cyan-400" />
-              AI API કોડ (PDF)
+              {t.aiCodeBtn} (PDF)
             </button>
           )}
         </div>
@@ -535,7 +577,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
           {/* Section Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold text-slate-300 mr-1 flex items-center gap-1">
-              <Filter className="w-3 h-3 text-sky-400" /> વિભાગ ફિલ્ટર:
+              <Filter className="w-3 h-3 text-sky-400" /> {t.filterLabel}
             </span>
             <button
               onClick={() => setSelectedSectionFilter('all')}
@@ -545,7 +587,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              બધા પ્રયોગો ({GSEB_PRACTICALS.length})
+              {t.filterAll} ({GSEB_PRACTICALS.length})
             </button>
             <button
               onClick={() => setSelectedSectionFilter('section_a')}
@@ -556,7 +598,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               }`}
             >
               <Atom className="w-3 h-3 text-sky-400" />
-              ફિઝિક્સ વિભાગ-અ (Section-A)
+              {t.filterSecA}
             </button>
             <button
               onClick={() => setSelectedSectionFilter('section_b')}
@@ -567,7 +609,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               }`}
             >
               <Atom className="w-3 h-3 text-indigo-400" />
-              ફિઝિક્સ વિભાગ-બ (Section-B)
+              {t.filterSecB}
             </button>
             <button
               onClick={() => setSelectedSectionFilter('chemistry')}
@@ -578,7 +620,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               }`}
             >
               <FlaskConical className="w-3 h-3 text-pink-400" />
-              રસાયણવિજ્ઞાન (Chemistry)
+              {t.filterChem}
             </button>
           </div>
 
@@ -588,7 +630,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="ઝડપી શોધ (દા.ત. મીટર બ્રિજ)..."
+                placeholder={t.quickSearchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
@@ -598,10 +640,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <button
                 onClick={onOpenSearchModal}
                 className="px-3 py-1.5 bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition shrink-0"
-                title="સંપૂર્ણ પ્રયોગ શોધક (Search All GSEB Practicals)"
+                title={t.searchBtn}
               >
                 <Search className="w-3.5 h-3.5" />
-                <span>સર્ચ મેનૂ</span>
+                <span>{t.searchMenuBtn}</span>
               </button>
             )}
           </div>
@@ -619,7 +661,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               className={`px-3 py-2 rounded-2xl font-bold shrink-0 transition flex items-center gap-2 border ${
                 selectedPracticalId === p.id
                   ? p.subject === 'physics'
-                    ? p.section === 'Section-B (વિભાગ-બ)'
+                    ? SECTION_B_IDS.has(p.id)
                       ? 'bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-900/40'
                       : 'bg-sky-600 text-white border-sky-400 shadow-lg shadow-sky-900/40'
                     : 'bg-pink-600 text-white border-pink-400 shadow-lg shadow-pink-900/40'
@@ -631,7 +673,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               ) : (
                 <FlaskConical className="w-3.5 h-3.5 text-pink-300 shrink-0" />
               )}
-              <span className="truncate max-w-[240px]">{p.gujaratiTitle}</span>
+              <span className="truncate max-w-[240px]">{getTitle(p)}</span>
             </button>
           ))}
         </div>
@@ -659,35 +701,36 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <div className="flex items-center gap-2">
                 <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                   currentPractical.subject === 'physics'
-                    ? currentPractical.section === 'Section-B (વિભાગ-બ)'
+                    ? SECTION_B_IDS.has(currentPractical.id)
                       ? 'bg-indigo-950 text-indigo-300 border border-indigo-700'
                       : 'bg-sky-950 text-sky-300 border border-sky-700'
                     : 'bg-pink-950 text-pink-300 border border-pink-700'
                 }`}>
-                  {currentPractical.section || (currentPractical.subject === 'physics' ? 'ભૌતિકવિજ્ઞાન' : 'રસાયણવિજ્ઞાન')}
+                  {getSection(currentPractical)}
                 </span>
-                <span className="text-xs text-slate-400 font-mono">GSEB ધોરણ-૧૨ સાયન્સ</span>
+                <span className="text-xs text-slate-400 font-mono">{t.boardClassBadge}</span>
               </div>
               <h3 className="text-xl font-extrabold text-slate-100 mt-1">
-                {currentPractical.gujaratiTitle}
+                {getTitle(currentPractical)}
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">{currentPractical.title}</p>
+              {language === 'gu' && (
+                <p className="text-xs text-slate-400 mt-0.5">{currentPractical.title}</p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setActiveSubTab('live_lab')}
-                className="p-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/40"
-                title="આ પ્રયોગની લાઈવ લેબ શરૂ કરો"
+                className="p-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/40 cursor-pointer"
+                title={t.subTabLiveLab}
               >
                 <Zap className="w-4 h-4 text-amber-300 animate-pulse" />
-                <span>લાઈવ લેબ (Live Lab)</span>
+                <span>{t.subTabLiveLab}</span>
               </button>
 
               <button
                 onClick={() => {
                   appStorage.toggleBookmark(currentPractical.id);
-                  // Trigger state update
                   setCopiedId('bookmarked');
                   setTimeout(() => setCopiedId(null), 1500);
                 }}
@@ -696,56 +739,81 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     ? 'bg-amber-950/80 text-amber-300 border-amber-600 shadow-md shadow-amber-950/30'
                     : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
                 }`}
-                title={appStorage.isBookmarked(currentPractical.id) ? 'બુકમાર્ક હટાવો' : 'બુકમાર્ક કરો'}
+                title={appStorage.isBookmarked(currentPractical.id) ? t.guideBookmarkSaved : t.guideBookmarkSave}
               >
                 {appStorage.isBookmarked(currentPractical.id) ? (
                   <BookmarkCheck className="w-4 h-4 text-amber-400" />
                 ) : (
                   <Bookmark className="w-4 h-4" />
                 )}
-                <span>{appStorage.isBookmarked(currentPractical.id) ? 'સેવ થયેલ' : 'સેવ કરો'}</span>
+                <span>{appStorage.isBookmarked(currentPractical.id) ? t.guideBookmarkSaved : t.guideBookmarkSave}</span>
               </button>
 
               <button
                 onClick={() => setActiveSubTab('quiz')}
-                className="p-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-amber-950/30"
-                title="આ પ્રયોગની પ્રેક્ટિસ ક્વિઝ આપો"
+                className="p-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-amber-950/30 cursor-pointer"
+                title={t.guideQuizBtn}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>પ્રેક્ટિસ ક્વિઝ</span>
+                <span>{t.guideQuizBtn}</span>
               </button>
 
               <button
                 onClick={() => openCalculatorForPractical(currentPractical.id)}
-                className="p-2.5 bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                className="p-2.5 bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Calculator className="w-4 h-4" />
-                <span>કેલ્ક્યુલેટર</span>
+                <span>{t.guideCalcBtn}</span>
               </button>
 
               <button
-                onClick={() => handleSpeakText(`${currentPractical.gujaratiTitle}. હેતુ: ${currentPractical.aim}. સિદ્ધાંત: ${currentPractical.theory}`)}
-                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 ${
+                onClick={() => handleSpeakText(`${getTitle(currentPractical)}. ${currentPractical.aim}. ${currentPractical.theory}`)}
+                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   isSpeaking
                     ? 'bg-rose-950 text-rose-300 border-rose-800 animate-pulse'
                     : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                 }`}
-                title="ગુજરાતી અવાજમાં સાંભળો"
+                title={t.guideListenBtn}
               >
                 {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                <span>{isSpeaking ? 'વાચન રોકો' : 'સાંભળો'}</span>
+                <span>{isSpeaking ? t.guideStopListenBtn : t.guideListenBtn}</span>
               </button>
 
               <button
                 onClick={() => handleCopy('practical_full', JSON.stringify(currentPractical, null, 2))}
-                className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-                title="વિગતો કોપી કરો"
+                className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                title={t.guideCopyBtn}
               >
                 {copiedId === 'practical_full' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedId === 'practical_full' ? 'કોપી થઈ!' : 'કોપી'}</span>
+                <span>{copiedId === 'practical_full' ? t.guideCopiedBtn : t.guideCopyBtn}</span>
               </button>
             </div>
           </div>
+
+          {t.translateExplainBtn && (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-indigo-950/40 border border-indigo-700/50 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-300">
+                {language === 'en'
+                  ? 'Need this entire practical (Aim, Apparatus, Theory, Formula, Procedure & Viva) explained clearly in English?'
+                  : 'क्या आप इस पूरे प्रयोग (उद्देश्य, उपकरण, सिद्धांत, सूत्र, विधि और वाइवा) को हिन्दी में विस्तार से समझना चाहते हैं?'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSubTab('chat');
+                  handleSendMessage(
+                    language === 'en'
+                      ? `Explain the complete practical "${currentPractical.title}" in English: 1. Aim, 2. Apparatus & Chemicals, 3. Theory & Formula, 4. Step-by-step Procedure, 5. Key Precautions, and 6. Top 3 Viva Questions & Answers.`
+                      : `इस पूरे प्रयोग "${getTitle(currentPractical)} (${currentPractical.title})" को सरल हिन्दी में विस्तार से समझाइए: 1. उद्देश्य, 2. आवश्यक उपकरण, 3. सिद्धांत और सूत्र, 4. प्रयोग विधि के मुख्य चरण, 5. सावधानियाँ और 6. 3 महत्वपूर्ण वाइवा प्रश्न और उत्तर।`
+                  );
+                }}
+                className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 shadow transition cursor-pointer"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                <span>{t.translateExplainBtn}</span>
+              </button>
+            </div>
+          )}
 
           {/* 8 Structured Practical Steps */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -754,12 +822,12 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
               <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-sky-950 border border-sky-800 flex items-center justify-center text-xs">
-                  ૧-૨
+                  {language === 'gu' ? '૧-૨' : '1-2'}
                 </span>
-                <span>પ્રયોગનું નામ અને હેતુ (Aim):</span>
+                <span>{t.step12Title}</span>
               </div>
               <div className="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-200 leading-relaxed space-y-1.5">
-                <strong className="text-slate-100 block font-semibold">{currentPractical.gujaratiTitle}</strong>
+                <strong className="text-slate-100 block font-semibold">{getTitle(currentPractical)}</strong>
                 <p>{currentPractical.aim}</p>
               </div>
             </div>
@@ -768,12 +836,12 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
               <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-indigo-950 border border-indigo-800 flex items-center justify-center text-xs">
-                  ૩
+                  3
                 </span>
-                <span>જરૂરી સાધનો અને રસાયણો (Apparatus & Chemicals):</span>
+                <span>{t.step3Title}</span>
               </div>
               <div className="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-300 space-y-2">
-                <div className="font-semibold text-slate-200">સાધનો (Apparatus):</div>
+                <div className="font-semibold text-slate-200">{t.apparatusHeading}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {currentPractical.apparatus.map((item, idx) => (
                     <span key={idx} className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px]">
@@ -784,7 +852,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
                 {currentPractical.chemicals && currentPractical.chemicals.length > 0 && (
                   <>
-                    <div className="font-semibold text-pink-300 mt-2">રસાયણો (Chemicals):</div>
+                    <div className="font-semibold text-pink-300 mt-2">{t.chemicalsHeading}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {currentPractical.chemicals.map((chem, idx) => (
                         <span key={idx} className="bg-pink-950/60 text-pink-300 px-2 py-0.5 rounded-lg border border-pink-800 text-[11px]">
@@ -801,9 +869,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3 md:col-span-2">
               <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-amber-950 border border-amber-800 flex items-center justify-center text-xs">
-                  ૪
+                  4
                 </span>
-                <span>સિદ્ધાંત અને સૂત્રો (Theory & Formulas):</span>
+                <span>{t.step4Title}</span>
               </div>
               <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3 text-xs text-slate-300 leading-relaxed">
                 <p>{currentPractical.theory}</p>
@@ -817,9 +885,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3 md:col-span-2">
               <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-xs">
-                  ૫
+                  5
                 </span>
-                <span>સ્ટેપ-બાય-સ્ટેપ પ્રાયોગિક પદ્ધતિ (Step-by-step Procedure):</span>
+                <span>{t.step5Title}</span>
               </div>
               <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2 text-xs text-slate-200">
                 {currentPractical.procedure.map((step, idx) => (
@@ -837,9 +905,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
               <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-teal-950 border border-teal-800 flex items-center justify-center text-xs">
-                  ૬-૭
+                  6-7
                 </span>
-                <span>અવલોકન કોઠો અને ગણતરી (Calculations):</span>
+                <span>{t.step67Title}</span>
               </div>
               <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
                 {currentPractical.calculationSample ? (
@@ -848,7 +916,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   </div>
                 ) : (
                   <p className="text-slate-300">
-                    આ પ્રયોગ માટે લાઈવ રીડિંગ્સ દાખલ કરી આપમેળે ચોક્કસ પરિણામ મેળવવા માટે કેલ્ક્યુલેટર ખોલો:
+                    {t.step67CalcFallback}
                   </p>
                 )}
                 <div className="flex gap-2">
@@ -857,14 +925,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-teal-300 font-bold rounded-xl flex items-center justify-center gap-1.5 transition text-xs border border-slate-700"
                   >
                     <Table className="w-3.5 h-3.5" />
-                    અવલોકન કોઠો જુઓ
+                    {t.viewObsTableBtn}
                   </button>
                   <button
                     onClick={() => openCalculatorForPractical(currentPractical.id)}
                     className="flex-1 py-2 px-3 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 transition text-xs shadow-lg"
                   >
                     <Calculator className="w-3.5 h-3.5" />
-                    લાઈવ કેલ્ક્યુલેટર
+                    {t.liveCalcBtn}
                   </button>
                 </div>
               </div>
@@ -874,9 +942,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
               <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
                 <span className="w-6 h-6 rounded-lg bg-rose-950 border border-rose-800 flex items-center justify-center text-xs">
-                  ૮
+                  8
                 </span>
-                <span>સાવચેતીઓ (Precautions):</span>
+                <span>{t.step8Title}</span>
               </div>
               <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2 text-xs text-slate-300">
                 {currentPractical.precautions.map((prec, idx) => (
@@ -901,10 +969,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div>
               <h3 className="font-extrabold text-lg text-teal-400 flex items-center gap-2">
                 <Table className="w-5 h-5" />
-                પ્રાયોગિક અવલોકન કોઠો અને નમૂના રીડિંગ્સ (Observation Table)
+                {t.obsTableTitle}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {currentPractical.gujaratiTitle} — પ્રમાણભૂત GSEB જર્નલ ફોર્મેટ
+                {getTitle(currentPractical)} — {t.obsTableSub}
               </p>
             </div>
             <button
@@ -912,7 +980,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               className="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
             >
               <Calculator className="w-3.5 h-3.5" />
-              આ પ્રયોગનું લાઈવ કેલ્ક્યુલેટર
+              {t.liveCalcBtn}
             </button>
           </div>
 
@@ -945,7 +1013,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
               {currentPractical.calculationSample && (
                 <div className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-2">
-                  <span className="text-xs font-bold text-teal-400">પરિણામ અને સરેરાશ ગણતરી (Result):</span>
+                  <span className="text-xs font-bold text-teal-400">{t.obsResultHeading}</span>
                   <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 text-xs font-mono text-emerald-300">
                     {currentPractical.calculationSample}
                   </div>
@@ -956,14 +1024,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-8 text-center space-y-3">
               <Table className="w-8 h-8 text-slate-600 mx-auto" />
               <p className="text-xs text-slate-400">
-                આ પ્રયોગ માટે લાઈવ કેલ્ક્યુલેટર ટેબમાં સાધનોના રીડિંગ્સ દાખલ કરી સ્વચાલિત ગણતરી કરી શકો છો.
+                {t.step67CalcFallback}
               </p>
               <button
                 onClick={() => openCalculatorForPractical(currentPractical.id)}
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1.5 transition"
               >
                 <Calculator className="w-3.5 h-3.5" />
-                કેલ્ક્યુલેટર ખોલો
+                {t.liveCalcBtn}
               </button>
             </div>
           )}
@@ -979,10 +1047,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div>
               <h3 className="font-extrabold text-lg text-indigo-400 flex items-center gap-2">
                 <Calculator className="w-5 h-5" />
-                ઇન્ટરેક્ટિવ પ્રાયોગિક રીડિંગ કેલ્ક્યુલેટર (Live Lab Calculator)
+                {t.calcMainTitle}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                તમારા સાધનોના રીડિંગ્સ દાખલ કરો અને આપમેળે ચોક્કસ ગણતરી અને પરિણામ મેળવો
+                {t.calcMainSub}
               </p>
             </div>
 
@@ -994,7 +1062,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'ohms' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                ઓહ્મનો નિયમ
+                {language === 'en' ? "Ohm's Law" : language === 'hi' ? 'ओम का नियम' : 'ઓહ્મનો નિયમ'}
               </button>
               <button
                 onClick={() => setCalcType('meter_bridge')}
@@ -1002,7 +1070,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'meter_bridge' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                મીટર બ્રિજ
+                {language === 'en' ? 'Meter Bridge' : language === 'hi' ? 'मीटर ब्रिज' : 'મીટર બ્રિજ'}
               </button>
               <button
                 onClick={() => setCalcType('meter_bridge_series_parallel')}
@@ -1010,7 +1078,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'meter_bridge_series_parallel' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                શ્રેણી/સમાંતર બ્રિજ
+                {language === 'en' ? 'Series / Parallel' : language === 'hi' ? 'श्रेणी / समांतर ब्रिज' : 'શ્રેણી/સમાંતર બ્રિજ'}
               </button>
               <button
                 onClick={() => setCalcType('galvanometer_resistance')}
@@ -1018,7 +1086,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'galvanometer_resistance' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                ગેલ્વેનોમીટર G & k
+                {language === 'en' ? 'Galvanometer G & k' : language === 'hi' ? 'गैल्वेनोमीटर G & k' : 'ગેલ્વેનોમીટર G & k'}
               </button>
               <button
                 onClick={() => setCalcType('galvanometer_to_voltmeter')}
@@ -1026,7 +1094,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'galvanometer_to_voltmeter' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                વોલ્ટમીટર રૂપાંતરણ
+                {language === 'en' ? 'Voltmeter Conversion' : language === 'hi' ? 'वोल्टमीटर रूपांतरण' : 'વોલ્ટમીટર રૂપાંતરણ'}
               </button>
               <button
                 onClick={() => setCalcType('potentiometer_emf')}
@@ -1034,7 +1102,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'potentiometer_emf' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                પોટેન્શિયોમીટર E1/E2
+                {language === 'en' ? 'Potentiometer E1/E2' : language === 'hi' ? 'पोटेंशियोमीटर E1/E2' : 'પોટેન્શિયોમીટર E1/E2'}
               </button>
               <button
                 onClick={() => setCalcType('potentiometer_internal_res')}
@@ -1042,7 +1110,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'potentiometer_internal_res' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                આંતરિક અવરોધ r
+                {language === 'en' ? 'Internal Resistance r' : language === 'hi' ? 'आंतरिक प्रतिरोध r' : 'આંતરિક અવરોધ r'}
               </button>
               <button
                 onClick={() => setCalcType('sonometer_frequency')}
@@ -1050,7 +1118,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'sonometer_frequency' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                સોનોમીટર f
+                {language === 'en' ? 'Sonometer f' : language === 'hi' ? 'सोनोमीटर f' : 'સોનોમીટર f'}
               </button>
               <button
                 onClick={() => setCalcType('prism_deviation')}
@@ -1058,7 +1126,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'prism_deviation' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                પ્રિઝમ μ
+                {language === 'en' ? 'Prism μ' : language === 'hi' ? 'प्रिज्म μ' : 'પ્રિઝમ μ'}
               </button>
               <button
                 onClick={() => setCalcType('convex_lens_focal_length')}
@@ -1066,7 +1134,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'convex_lens_focal_length' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                લેન્સ/અરીસો f
+                {language === 'en' ? 'Lens / Mirror f' : language === 'hi' ? 'लेंस / दर्पण f' : 'લેન્સ/અરીસો f'}
               </button>
               <button
                 onClick={() => setCalcType('glass_slab_refractive_index')}
@@ -1074,7 +1142,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'glass_slab_refractive_index' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                કાચ સ્લેબ μ
+                {language === 'en' ? 'Glass Slab μ' : language === 'hi' ? 'कांच स्लैब μ' : 'કાચ સ્લેબ μ'}
               </button>
               <button
                 onClick={() => setCalcType('pn_junction_diode')}
@@ -1082,7 +1150,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'pn_junction_diode' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                ડાયોડ rd
+                {language === 'en' ? 'Diode rd' : language === 'hi' ? 'डायोड rd' : 'ડાયોડ rd'}
               </button>
               <button
                 onClick={() => setCalcType('titration')}
@@ -1098,7 +1166,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'redox_titration' ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                KMnO4 રેડોક્ષ
+                {language === 'en' ? 'KMnO4 Redox' : language === 'hi' ? 'KMnO4 रेडॉक्स' : 'KMnO4 રેડોક્ષ'}
               </button>
               <button
                 onClick={() => setCalcType('chemical_kinetics')}
@@ -1106,7 +1174,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   calcType === 'chemical_kinetics' ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                ગતિકી વેગ
+                {language === 'en' ? 'Reaction Rate' : language === 'hi' ? 'अभिक्रिया वेग' : 'ગતિકી વેગ'}
               </button>
             </div>
           </div>
@@ -1117,14 +1185,24 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             {/* Input Controls Container */}
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-4">
               <h4 className="font-bold text-sm text-slate-200 border-b border-slate-800 pb-2">
-                સાધનોના રીડિંગ્સ / અવલોકનો દાખલ કરો:
+                {language === 'en'
+                  ? 'Enter Apparatus Readings / Observations:'
+                  : language === 'hi'
+                  ? 'उपकरण के रीडिंग / प्रेक्षण दर्ज करें:'
+                  : 'સાધનોના રીડિંગ્સ / અવલોકનો દાખલ કરો:'}
               </h4>
 
               {/* 1. Ohm's Law */}
               {calcType === 'ohms' && (
                 <div className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">વોલ્ટમીટર રીડિંગ (વોલ્ટેજ V in Volts):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en'
+                        ? 'Voltmeter Reading (Voltage V in Volts):'
+                        : language === 'hi'
+                        ? 'वोल्टमीटर रीडिंग (वोल्टेज V, वोल्ट में):'
+                        : 'વોલ્ટમીટર રીડિંગ (વોલ્ટેજ V in Volts):'}
+                    </label>
                     <div className="flex items-center gap-3">
                       <input
                         type="range"
@@ -1142,7 +1220,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 mb-1">એમીટર રીડિંગ (પ્રવાહ I in Amperes):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en'
+                        ? 'Ammeter Reading (Current I in Amperes):'
+                        : language === 'hi'
+                        ? 'अमीटर रीडिंग (विद्युत धारा I, एम्पियर में):'
+                        : 'એમીટર રીડિંગ (પ્રવાહ I in Amperes):'}
+                    </label>
                     <div className="flex items-center gap-3">
                       <input
                         type="range"
@@ -1160,7 +1244,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 mb-1">તારની લંબાઈ (Wire Length L in cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en'
+                        ? 'Wire Length (L in cm):'
+                        : language === 'hi'
+                        ? 'तार की लंबाई (L, सेमी में):'
+                        : 'તારની લંબાઈ (Wire Length L in cm):'}
+                    </label>
                     <input
                       type="number"
                       value={ohmsWireLength}
@@ -1175,7 +1265,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'meter_bridge' && (
                 <div className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">રેઝિસ્ટન્સ બોક્સમાંથી કાઢેલ અવરોધ (R in Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en'
+                        ? 'Known Resistance from Box (R in Ω):'
+                        : language === 'hi'
+                        ? 'प्रतिरोध बॉक्स से ज्ञात प्रतिरोध (R, Ω में):'
+                        : 'રેઝિસ્ટન્સ બોક્સમાંથી કાઢેલ અવરોધ (R in Ω):'}
+                    </label>
                     <div className="flex items-center gap-3">
                       <input
                         type="range"
@@ -1193,7 +1289,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 mb-1">સંતુલન લંબાઈ (Balancing Length l in cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en'
+                        ? 'Balancing Length (l in cm):'
+                        : language === 'hi'
+                        ? 'संतुलन लंबाई (l, सेमी में):'
+                        : 'સંતુલન લંબાઈ (Balancing Length l in cm):'}
+                    </label>
                     <div className="flex items-center gap-3">
                       <input
                         type="range"
@@ -1216,7 +1318,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'meter_bridge_series_parallel' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">પ્રથમ અવરોધ R1 (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'First Resistance R1 (Ω):' : language === 'hi' ? 'प्रथम प्रतिरोध R1 (Ω):' : 'પ્રથમ અવરોધ R1 (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={mbR1}
@@ -1225,7 +1329,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">બીજો અવરોધ R2 (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Second Resistance R2 (Ω):' : language === 'hi' ? 'दूसरा प्रतिरोध R2 (Ω):' : 'બીજો અવરોધ R2 (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={mbR2}
@@ -1240,7 +1346,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'galvanometer_resistance' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">હાઈ રેઝિસ્ટન્સ R (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'High Resistance R (Ω):' : language === 'hi' ? 'उच्च प्रतिरोध R (Ω):' : 'હાઈ રેઝિસ્ટન્સ R (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={galvR}
@@ -1249,7 +1357,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">શંટ અવરોધ S (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Shunt Resistance S (Ω):' : language === 'hi' ? 'शंट प्रतिरोध S (Ω):' : 'શંટ અવરોધ S (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={galvS}
@@ -1258,7 +1368,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">પૂર્ણ આવર્તન કાપા (θ in div):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Deflection Divisions (θ in div):' : language === 'hi' ? 'विक्षेप भाग (θ, div में):' : 'પૂર્ણ આવર્તન કાપા (θ in div):'}
+                    </label>
                     <input
                       type="number"
                       value={galvTheta}
@@ -1273,7 +1385,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'galvanometer_to_voltmeter' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">ઇચ્છિત વોલ્ટેજ અવધિ V (Volt):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Desired Voltage Range V (Volt):' : language === 'hi' ? 'वांछित वोल्टेज परास V (Volt):' : 'ઇચ્છિત વોલ્ટેજ અવધિ V (Volt):'}
+                    </label>
                     <input
                       type="number"
                       value={gVoltV}
@@ -1282,7 +1396,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">ગેલ્વેનોમીટર અવરોધ G (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Galvanometer Resistance G (Ω):' : language === 'hi' ? 'गैल्वेनोमीटर प्रतिरोध G (Ω):' : 'ગેલ્વેનોમીટર અવરોધ G (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={gVoltG}
@@ -1291,7 +1407,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">પૂર્ણ સ્કેલ પ્રવાહ Ig (Ampere):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Full Scale Current Ig (Ampere):' : language === 'hi' ? 'पूर्ण स्केल धारा Ig (Ampere):' : 'પૂર્ણ સ્કેલ પ્રવાહ Ig (Ampere):'}
+                    </label>
                     <input
                       type="number"
                       step="0.0001"
@@ -1307,7 +1425,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'potentiometer_emf' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">લેક્લાન્સે કોષ (E1) માટે તટસ્થ લંબાઈ l₁ (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Balancing Length for Leclanche Cell (l₁ in cm):' : language === 'hi' ? 'लेक्लांशी सेल (E1) के लिए संतुलन लंबाई l₁ (cm):' : 'લેક્લાન્સે કોષ (E1) માટે તટસ્થ લંબાઈ l₁ (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={potL1}
@@ -1316,7 +1436,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">ડેનિયલ કોષ (E2) માટે તટસ્થ લંબાઈ l₂ (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Balancing Length for Daniell Cell (l₂ in cm):' : language === 'hi' ? 'डेनियल सेल (E2) के लिए संतुलन लंबाई l₂ (cm):' : 'ડેનિયલ કોષ (E2) માટે તટસ્થ લંબાઈ l₂ (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={potL2}
@@ -1331,7 +1453,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'potentiometer_internal_res' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">ખુલ્લા પરિપથની તટસ્થ લંબાઈ l₁ (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Open Circuit Balancing Length l₁ (cm):' : language === 'hi' ? 'खुले परिपथ की संतुलन लंबाई l₁ (cm):' : 'ખુલ્લા પરિપથની તટસ્થ લંબાઈ l₁ (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={potIntL1}
@@ -1340,7 +1464,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">શંટ અવરોધ R જોડેલ લંબાઈ l₂ (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Shunt Connected Balancing Length l₂ (cm):' : language === 'hi' ? 'शंट प्रतिरोध R जुड़े परिपथ की लंबाई l₂ (cm):' : 'શંટ અવરોધ R જોડેલ લંબાઈ l₂ (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={potIntL2}
@@ -1349,7 +1475,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">શંટ અવરોધ R (Ω):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Shunt Resistance R (Ω):' : language === 'hi' ? 'शंट प्रतिरोध R (Ω):' : 'શંટ અવરોધ R (Ω):'}
+                    </label>
                     <input
                       type="number"
                       value={potIntR}
@@ -1364,7 +1492,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'sonometer_frequency' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">લટકાવેલ દળ M (kg):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Suspended Mass M (kg):' : language === 'hi' ? 'लटकाया गया द्रव्यमान M (kg):' : 'લટકાવેલ દળ M (kg):'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -1374,7 +1504,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">અનુનાદી લંબાઈ l (meter):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Resonating Length l (meter):' : language === 'hi' ? 'अनुनादी लंबाई l (meter):' : 'અનુનાદી લંબાઈ l (meter):'}
+                    </label>
                     <input
                       type="number"
                       step="0.01"
@@ -1390,7 +1522,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'prism_deviation' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">પ્રિઝમ કોણ (A in degrees):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Angle of Prism (A in degrees):' : language === 'hi' ? 'प्रिज्म कोण (A, डिग्री में):' : 'પ્રિઝમ કોણ (A in degrees):'}
+                    </label>
                     <input
                       type="number"
                       value={prismAngleA}
@@ -1399,7 +1533,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">લઘુત્તમ વિચલનકોણ (Dm in degrees):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Angle of Minimum Deviation (Dm in degrees):' : language === 'hi' ? 'न्यूनतम विचलन कोण (Dm, डिग्री में):' : 'લઘુત્તમ વિચલનકોણ (Dm in degrees):'}
+                    </label>
                     <input
                       type="number"
                       step="0.5"
@@ -1415,7 +1551,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'convex_lens_focal_length' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">વસ્તુ અંતર u (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Object Distance u (cm):' : language === 'hi' ? 'वस्तु दूरी u (cm):' : 'વસ્તુ અંતર u (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={lensU}
@@ -1424,7 +1562,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">પ્રતિબિંબ અંતર v (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Image Distance v (cm):' : language === 'hi' ? 'प्रतिबिंब दूरी v (cm):' : 'પ્રતિબિંબ અંતર v (cm):'}
+                    </label>
                     <input
                       type="number"
                       value={lensV}
@@ -1439,7 +1579,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'glass_slab_refractive_index' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">તળિયાના ક્રોસનું રીડિંગ R1 (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Bottom Cross Mark Reading R1 (cm):' : language === 'hi' ? 'नीचे के क्रॉस निशान का पाठ्यांक R1 (cm):' : 'તળિયાના ક્રોસનું રીડિંગ R1 (cm):'}
+                    </label>
                     <input
                       type="number"
                       step="0.001"
@@ -1449,7 +1591,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">સ્લેબ મૂક્યા પછી આભાસી રીડિંગ R2 (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Apparent Reading with Glass Slab R2 (cm):' : language === 'hi' ? 'स्लैब रखने के बाद आभासी पाठ्यांक R2 (cm):' : 'સ્લેબ મૂક્યા પછી આભાસી રીડિંગ R2 (cm):'}
+                    </label>
                     <input
                       type="number"
                       step="0.001"
@@ -1459,7 +1603,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">સ્લેબની ઉપલી સપાટી રીડિંગ R3 (cm):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Top Surface Lycopodium Reading R3 (cm):' : language === 'hi' ? 'स्लैब की ऊपरी सतह का पाठ्यांक R3 (cm):' : 'સ્લેબની ઉપલી સપાટી રીડિંગ R3 (cm):'}
+                    </label>
                     <input
                       type="number"
                       step="0.001"
@@ -1475,7 +1621,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'pn_junction_diode' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">વોલ્ટેજ ફેરફાર ΔV (Volt):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Voltage Change ΔV (Volt):' : language === 'hi' ? 'वोल्टेज परिवर्तन ΔV (Volt):' : 'વોલ્ટેજ ફેરફાર ΔV (Volt):'}
+                    </label>
                     <input
                       type="number"
                       step="0.05"
@@ -1485,7 +1633,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">પ્રવાહ ફેરફાર ΔI (milliampere - mA):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Current Change ΔI (milliampere - mA):' : language === 'hi' ? 'धारा परिवर्तन ΔI (मिलीएम्पियर - mA):' : 'પ્રવાહ ફેરફાર ΔI (milliampere - mA):'}
+                    </label>
                     <input
                       type="number"
                       step="1"
@@ -1501,7 +1651,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'titration' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">પ્રમાણિત NaOH મોલારિટી M₂ (M):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Standard NaOH Molarity M₂ (M):' : language === 'hi' ? 'मानक NaOH मोलरता M₂ (M):' : 'પ્રમાણિત NaOH મોલારિટી M₂ (M):'}
+                    </label>
                     <input
                       type="number"
                       step="0.01"
@@ -1511,7 +1663,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">વપરાયેલ NaOH નું કદ V₂ (ml):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Volume of NaOH Used V₂ (ml):' : language === 'hi' ? 'प्रयुक्त NaOH का आयतन V₂ (ml):' : 'વપરાયેલ NaOH નું કદ V₂ (ml):'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -1521,7 +1675,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">અજ્ઞાત HCl નું કદ V₁ (ml):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Unknown HCl Pipette Volume V₁ (ml):' : language === 'hi' ? 'अज्ञात HCl का आयतन V₁ (ml):' : 'અજ્ઞાત HCl નું કદ V₁ (ml):'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -1537,7 +1693,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'redox_titration' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">મોહર ક્ષાર મોલારિટી M (M):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? "Mohr's Salt Molarity M (M):" : language === 'hi' ? 'मोहर लवण मोलरता M (M):' : 'મોહર ક્ષાર મોલારિટી M (M):'}
+                    </label>
                     <input
                       type="number"
                       step="0.01"
@@ -1547,7 +1705,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">મોહર ક્ષાર કદ V (ml):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? "Mohr's Salt Volume V (ml):" : language === 'hi' ? 'मोहर लवण आयतन V (ml):' : 'મોહર ક્ષાર કદ V (ml):'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -1557,7 +1717,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">KMnO₄ વપરાયેલ કદ (ml):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'KMnO₄ Burette Volume Used (ml):' : language === 'hi' ? 'प्रयुक्त KMnO₄ का आयतन (ml):' : 'KMnO₄ વપરાયેલ કદ (ml):'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -1573,7 +1735,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {calcType === 'chemical_kinetics' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 mb-1">ક્રોસ અદ્રશ્ય થવાનો સમય t (Seconds):</label>
+                    <label className="block text-slate-300 mb-1">
+                      {language === 'en' ? 'Time for Cross Mark to Disappear t (Seconds):' : language === 'hi' ? 'क्रॉस निशान अदृश्य होने का समय t (Seconds):' : 'ક્રોસ અદ્રશ્ય થવાનો સમય t (Seconds):'}
+                    </label>
                     <input
                       type="number"
                       value={kineticsTimeSec}
@@ -1587,13 +1751,23 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <button
                 onClick={() => {
                   confetti({ particleCount: 30, spread: 45, origin: { y: 0.8 } });
-                  handleSendMessage(`મેં કેલ્ક્યુલેટરમાં રીડિંગ દાખલ કર્યું છે (${calcType}). શું તમે આની વિગતવાર ગણતરી અને ચકાસણી સમજાવી શકો?`);
+                  handleSendMessage(
+                    language === 'en'
+                      ? `I entered experimental readings in the calculator (${calcType}). Can you explain the detailed step-by-step calculation and verify the result?`
+                      : language === 'hi'
+                      ? `मैंने कैलकुलेटर में प्रयोग के रीडिंग दर्ज किए हैं (${calcType})। कृपया इसकी विस्तृत चरणबद्ध गणना और सत्यापन समझाइए।`
+                      : `મેં કેલ્ક્યુલેટરમાં રીડિંગ દાખલ કર્યું છે (${calcType}). શું તમે આની વિગતવાર ગણતરી અને ચકાસણી સમજાવી શકો?`
+                  );
                   setActiveSubTab('chat');
                 }}
                 className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition border border-slate-700"
               >
                 <Bot className="w-3.5 h-3.5" />
-                આ રીડિંગ વિશે AI આસિસ્ટન્ટને પૂછો
+                {language === 'en'
+                  ? 'Ask AI Assistant About This Reading'
+                  : language === 'hi'
+                  ? 'इस रीडिंग के बारे में AI सहायक से पूछें'
+                  : 'આ રીડિંગ વિશે AI આસિસ્ટન્ટને પૂછો'}
               </button>
             </div>
 
@@ -1602,28 +1776,46 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-400" />
-                  આપમેળે ગણતરી પરિણામ (Automated Result)
+                  {language === 'en'
+                    ? 'Automated Calculation Result'
+                    : language === 'hi'
+                    ? 'स्वचालित गणना परिणाम (Automated Result)'
+                    : 'આપમેળે ગણતરી પરિણામ (Automated Result)'}
                 </span>
                 <span className="text-[10px] bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-800 font-bold">
-                  ૧૦૦% ચોક્કસ
+                  {language === 'en' ? '100% Accurate' : language === 'hi' ? '100% सटीक' : '૧૦૦% ચોક્કસ'}
                 </span>
               </div>
 
               {/* 1. Ohm's Law Result */}
               {calcType === 'ohms' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">R = V / I</strong> | <strong className="text-sky-300 font-mono">r = R / L</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">R = V / I</strong> | <strong className="text-sky-300 font-mono">r = R / L</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">R = {ohmsV.toFixed(2)} V / {ohmsI.toFixed(2)} A =</span>
                     <div className="text-3xl font-extrabold text-emerald-400">
                       {ohmsI > 0 ? (ohmsV / ohmsI).toFixed(3) : 0} Ω
                     </div>
                     <div className="text-xs text-slate-400 mt-1">
-                      એકમ લંબાઈ દીઠ અવરોધ r = {ohmsI > 0 ? ((ohmsV / ohmsI) / (ohmsWireLength || 100)).toFixed(4) : 0} Ω/cm
+                      {language === 'en'
+                        ? 'Resistance per unit length r ='
+                        : language === 'hi'
+                        ? 'प्रति इकाई लंबाई प्रतिरोध r ='
+                        : 'એકમ લંબાઈ દીઠ અવરોધ r ='}{' '}
+                      {ohmsI > 0 ? ((ohmsV / ohmsI) / (ohmsWireLength || 100)).toFixed(4) : 0} Ω/cm
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    આપેલા અજ્ઞાત તારનો અવરોધ <strong className="text-emerald-400">{ohmsI > 0 ? (ohmsV / ohmsI).toFixed(3) : 0} Ω</strong> મળે છે.
+                    {language === 'en' ? (
+                      <>The resistance of the given unknown wire is <strong className="text-emerald-400">{ohmsI > 0 ? (ohmsV / ohmsI).toFixed(3) : 0} Ω</strong>.</>
+                    ) : language === 'hi' ? (
+                      <>दिए गए अज्ञात तार का प्रतिरोध <strong className="text-emerald-400">{ohmsI > 0 ? (ohmsV / ohmsI).toFixed(3) : 0} Ω</strong> प्राप्त होता है।</>
+                    ) : (
+                      <>આપેલા અજ્ઞાત તારનો અવરોધ <strong className="text-emerald-400">{ohmsI > 0 ? (ohmsV / ohmsI).toFixed(3) : 0} Ω</strong> મળે છે.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -1631,7 +1823,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 2. Meter Bridge Result */}
               {calcType === 'meter_bridge' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">S = R · (100 - l) / l</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">S = R · (100 - l) / l</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">S = {mbR.toFixed(1)} · (100 - {mbL.toFixed(1)}) / {mbL.toFixed(1)} =</span>
                     <div className="text-3xl font-extrabold text-sky-400">
@@ -1639,7 +1834,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    અજ્ઞાત અવરોધ તાર S = <strong className="text-sky-400">{mbL > 0 && mbL < 100 ? (mbR * ((100 - mbL) / mbL)).toFixed(3) : 0} Ω</strong> છે.
+                    {language === 'en' ? (
+                      <>Unknown resistance wire S = <strong className="text-sky-400">{mbL > 0 && mbL < 100 ? (mbR * ((100 - mbL) / mbL)).toFixed(3) : 0} Ω</strong>.</>
+                    ) : language === 'hi' ? (
+                      <>अज्ञात प्रतिरोध तार S = <strong className="text-sky-400">{mbL > 0 && mbL < 100 ? (mbR * ((100 - mbL) / mbL)).toFixed(3) : 0} Ω</strong> है।</>
+                    ) : (
+                      <>અજ્ઞાત અવરોધ તાર S = <strong className="text-sky-400">{mbL > 0 && mbL < 100 ? (mbR * ((100 - mbL) / mbL)).toFixed(3) : 0} Ω</strong> છે.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -1649,11 +1850,15 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                 <div className="space-y-3">
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 font-mono space-y-2 text-xs">
                     <div className="flex justify-between border-b border-slate-800 pb-2">
-                      <span className="text-slate-400">શ્રેણી સમતુલ્ય Rs = R1 + R2:</span>
+                      <span className="text-slate-400">
+                        {language === 'en' ? 'Series Equivalent Rs = R1 + R2:' : language === 'hi' ? 'श्रेणी तुल्य Rs = R1 + R2:' : 'શ્રેણી સમતુલ્ય Rs = R1 + R2:'}
+                      </span>
                       <strong className="text-sky-300 text-sm">{(mbR1 + mbR2).toFixed(2)} Ω</strong>
                     </div>
                     <div className="flex justify-between pt-1">
-                      <span className="text-slate-400">સમાંતર સમતુલ્ય Rp = (R1·R2)/(R1+R2):</span>
+                      <span className="text-slate-400">
+                        {language === 'en' ? 'Parallel Equivalent Rp = (R1·R2)/(R1+R2):' : language === 'hi' ? 'समांतर तुल्य Rp = (R1·R2)/(R1+R2):' : 'સમાંતર સમતુલ્ય Rp = (R1·R2)/(R1+R2):'}
+                      </span>
                       <strong className="text-emerald-300 text-sm">{mbR1 + mbR2 > 0 ? ((mbR1 * mbR2) / (mbR1 + mbR2)).toFixed(3) : 0} Ω</strong>
                     </div>
                   </div>
@@ -1663,14 +1868,21 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 4. Galvanometer G & k Result */}
               {calcType === 'galvanometer_resistance' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">G = (R·S)/(R-S)</strong> | <strong className="text-sky-300 font-mono">k = E/((R+G)θ)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">G = (R·S)/(R-S)</strong> | <strong className="text-sky-300 font-mono">k = E/((R+G)θ)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 font-mono space-y-2 text-xs">
                     <div className="flex justify-between border-b border-slate-800 pb-2">
-                      <span className="text-slate-400">ગેલ્વેનોમીટર અવરોધ G:</span>
+                      <span className="text-slate-400">
+                        {language === 'en' ? 'Galvanometer Resistance G:' : language === 'hi' ? 'गैल्वेनोमीटर प्रतिरोध G:' : 'ગેલ્વેનોમીટર અવરોધ G:'}
+                      </span>
                       <strong className="text-sky-400 text-base">{galvR > galvS ? ((galvR * galvS) / (galvR - galvS)).toFixed(2) : 0} Ω</strong>
                     </div>
                     <div className="flex justify-between pt-1">
-                      <span className="text-slate-400">ફિગર ઓફ મેરીટ k:</span>
+                      <span className="text-slate-400">
+                        {language === 'en' ? 'Figure of Merit k:' : language === 'hi' ? 'फिगर ऑफ मेरिट k:' : 'ફિગર ઓફ મેરીટ k:'}
+                      </span>
                       <strong className="text-amber-400 text-base">{galvTheta > 0 ? (galvE / ((galvR + ((galvR * galvS) / (galvR - galvS || 1))) * galvTheta)).toExponential(3) : 0} A/div</strong>
                     </div>
                   </div>
@@ -1680,9 +1892,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 5. Galvanometer to Voltmeter Result */}
               {calcType === 'galvanometer_to_voltmeter' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">Rs = (V / Ig) - G</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">Rs = (V / Ig) - G</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
-                    <span className="text-xs text-slate-400">જરૂરી શ્રેણી અવરોધ Rs =</span>
+                    <span className="text-xs text-slate-400">
+                      {language === 'en' ? 'Required Series Resistance Rs =' : language === 'hi' ? 'आवश्यक श्रेणी प्रतिरोध Rs =' : 'જરૂરી શ્રેણી અવરોધ Rs ='}
+                    </span>
                     <div className="text-3xl font-extrabold text-sky-400">
                       {gVoltIg > 0 ? Math.max(0, (gVoltV / gVoltIg) - gVoltG).toFixed(1) : 0} Ω
                     </div>
@@ -1693,7 +1910,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 7. Potentiometer EMF Result */}
               {calcType === 'potentiometer_emf' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">E₁ / E₂ = l₁ / l₂</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">E₁ / E₂ = l₁ / l₂</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">E₁ / E₂ = {potL1} cm / {potL2} cm =</span>
                     <div className="text-3xl font-extrabold text-amber-400">
@@ -1701,7 +1921,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    લેક્લાન્સે કોષ અને ડેનિયલ કોષના emf નો ગુણોત્તર <strong className="text-amber-400">{potL2 > 0 ? (potL1 / potL2).toFixed(3) : 0}</strong> છે.
+                    {language === 'en' ? (
+                      <>The EMF ratio of the Leclanche cell to the Daniell cell is <strong className="text-amber-400">{potL2 > 0 ? (potL1 / potL2).toFixed(3) : 0}</strong>.</>
+                    ) : language === 'hi' ? (
+                      <>लेक्लांशी सेल और डेनियल सेल के विद्युत वाहक बल (EMF) का अनुपात <strong className="text-amber-400">{potL2 > 0 ? (potL1 / potL2).toFixed(3) : 0}</strong> है।</>
+                    ) : (
+                      <>લેક્લાન્સે કોષ અને ડેનિયલ કોષના emf નો ગુણોત્તર <strong className="text-amber-400">{potL2 > 0 ? (potL1 / potL2).toFixed(3) : 0}</strong> છે.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -1709,9 +1935,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 8. Potentiometer Internal Resistance Result */}
               {calcType === 'potentiometer_internal_res' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">r = R · (l₁ - l₂) / l₂</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">r = R · (l₁ - l₂) / l₂</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
-                    <span className="text-xs text-slate-400">આંતરિક અવરોધ r =</span>
+                    <span className="text-xs text-slate-400">
+                      {language === 'en' ? 'Internal Resistance r =' : language === 'hi' ? 'आंतरिक प्रतिरोध r =' : 'આંતરિક અવરોધ r ='}
+                    </span>
                     <div className="text-3xl font-extrabold text-teal-400">
                       {potIntL2 > 0 ? Math.max(0, potIntR * ((potIntL1 - potIntL2) / potIntL2)).toFixed(3) : 0} Ω
                     </div>
@@ -1722,9 +1953,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 9. Sonometer Result */}
               {calcType === 'sonometer_frequency' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">f = (1 / 4l) · √(T / m)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">f = (1 / 4l) · √(T / m)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
-                    <span className="text-xs text-slate-400">AC મેઈન્સ આવૃત્તિ f =</span>
+                    <span className="text-xs text-slate-400">
+                      {language === 'en' ? 'AC Mains Frequency f =' : language === 'hi' ? 'AC मेन्स आवृत्ति f =' : 'AC મેઈન્સ આવૃત્તિ f ='}
+                    </span>
                     <div className="text-3xl font-extrabold text-sky-400">
                       {sonoLengthM > 0 ? ((1 / (4 * sonoLengthM)) * Math.sqrt((sonoMassKg * 9.8) / sonoLinearDensity)).toFixed(1) : 0} Hz
                     </div>
@@ -1735,7 +1971,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 10. Prism Deviation Result */}
               {calcType === 'prism_deviation' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-indigo-300 font-mono">μ = sin((A+Dm)/2) / sin(A/2)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-indigo-300 font-mono">μ = sin((A+Dm)/2) / sin(A/2)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">μ = sin(({prismAngleA}+{prismDm})/2) / sin({prismAngleA}/2) =</span>
                     <div className="text-3xl font-extrabold text-indigo-400">
@@ -1743,7 +1982,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    કાચના પ્રિઝમના દ્રવ્યનો વક્રીભવનાંક <strong className="text-indigo-400">μ = {(Math.sin(((prismAngleA + prismDm) * Math.PI) / 360) / Math.sin((prismAngleA * Math.PI) / 360)).toFixed(4)}</strong> છે.
+                    {language === 'en' ? (
+                      <>The refractive index of the glass prism material is <strong className="text-indigo-400">μ = {(Math.sin(((prismAngleA + prismDm) * Math.PI) / 360) / Math.sin((prismAngleA * Math.PI) / 360)).toFixed(4)}</strong>.</>
+                    ) : language === 'hi' ? (
+                      <>कांच के प्रिज्म के पदार्थ का अपवर्तनांक <strong className="text-indigo-400">μ = {(Math.sin(((prismAngleA + prismDm) * Math.PI) / 360) / Math.sin((prismAngleA * Math.PI) / 360)).toFixed(4)}</strong> है।</>
+                    ) : (
+                      <>કાચના પ્રિઝમના દ્રવ્યનો વક્રીભવનાંક <strong className="text-indigo-400">μ = {(Math.sin(((prismAngleA + prismDm) * Math.PI) / 360) / Math.sin((prismAngleA * Math.PI) / 360)).toFixed(4)}</strong> છે.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -1751,7 +1996,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 11. Lens Focal Length Result */}
               {calcType === 'convex_lens_focal_length' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-sky-300 font-mono">f = (u · v) / (u + v)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-sky-300 font-mono">f = (u · v) / (u + v)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">f = ({lensU} × {lensV}) / ({lensU} + {lensV}) =</span>
                     <div className="text-3xl font-extrabold text-sky-400">
@@ -1764,7 +2012,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 15. Glass Slab Result */}
               {calcType === 'glass_slab_refractive_index' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-indigo-300 font-mono">μ = (R₃ - R₁) / (R₃ - R₂)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-indigo-300 font-mono">μ = (R₃ - R₁) / (R₃ - R₂)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">μ = ({slabR3} - {slabR1}) / ({slabR3} - {slabR2}) =</span>
                     <div className="text-3xl font-extrabold text-indigo-400">
@@ -1777,7 +2028,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 17. Diode Dynamic Resistance Result */}
               {calcType === 'pn_junction_diode' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-indigo-300 font-mono">rd = ΔV / ΔI</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-indigo-300 font-mono">rd = ΔV / ΔI</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">rd = {diodeDeltaV} V / ({diodeDeltaImA} × 10⁻³ A) =</span>
                     <div className="text-3xl font-extrabold text-indigo-400">
@@ -1790,14 +2044,18 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 19. Titration Result */}
               {calcType === 'titration' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-pink-300 font-mono">M₁ = (M₂ · V₂) / V₁</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-pink-300 font-mono">M₁ = (M₂ · V₂) / V₁</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">M₁ = ({titrM2} × {titrV2}) / {titrV1} =</span>
                     <div className="text-3xl font-extrabold text-pink-400">
                       {titrV1 > 0 ? ((titrM2 * titrV2) / titrV1).toFixed(4) : 0} M
                     </div>
                     <div className="text-xs text-slate-400 mt-1">
-                      સાંદ્રતા = {titrV1 > 0 ? (((titrM2 * titrV2) / titrV1) * 36.5).toFixed(2) : 0} g/L
+                      {language === 'en' ? 'Strength =' : language === 'hi' ? 'सांद्रता =' : 'સાંદ્રતા ='}{' '}
+                      {titrV1 > 0 ? (((titrM2 * titrV2) / titrV1) * 36.5).toFixed(2) : 0} g/L
                     </div>
                   </div>
                 </div>
@@ -1806,14 +2064,20 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 20. Redox Result */}
               {calcType === 'redox_titration' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-pink-300 font-mono">M(KMnO4) = (M·V·2)/(10·V_KMnO4)</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-pink-300 font-mono">M(KMnO4) = (M·V·2)/(10·V_KMnO4)</strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
-                    <span className="text-xs text-slate-400">KMnO₄ મોલારિટી =</span>
+                    <span className="text-xs text-slate-400">
+                      {language === 'en' ? 'KMnO₄ Molarity =' : language === 'hi' ? 'KMnO₄ मोलरता =' : 'KMnO₄ મોલારિટી ='}
+                    </span>
                     <div className="text-3xl font-extrabold text-pink-400">
                       {redoxKMnO4V > 0 ? ((redoxMohrM * redoxMohrV * 2) / (10 * redoxKMnO4V)).toFixed(4) : 0} M
                     </div>
                     <div className="text-xs text-slate-400 mt-1">
-                      KMnO₄ સાંદ્રતા = {redoxKMnO4V > 0 ? (((redoxMohrM * redoxMohrV * 2) / (10 * redoxKMnO4V)) * 158).toFixed(2) : 0} g/L
+                      {language === 'en' ? 'KMnO₄ Strength =' : language === 'hi' ? 'KMnO₄ सांद्रता =' : 'KMnO₄ સાંદ્રતા ='}{' '}
+                      {redoxKMnO4V > 0 ? (((redoxMohrM * redoxMohrV * 2) / (10 * redoxKMnO4V)) * 158).toFixed(2) : 0} g/L
                     </div>
                   </div>
                 </div>
@@ -1822,7 +2086,12 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               {/* 25. Chemical Kinetics Result */}
               {calcType === 'chemical_kinetics' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-400">સૂત્ર: <strong className="text-pink-300 font-mono">પ્રક્રિયા વેગ Rate ∝ 1 / t</strong></div>
+                  <div className="text-xs text-slate-400">
+                    {language === 'en' ? 'Formula:' : language === 'hi' ? 'सूत्र:' : 'સૂત્ર:'}{' '}
+                    <strong className="text-pink-300 font-mono">
+                      {language === 'en' ? 'Reaction Rate ∝ 1 / t' : language === 'hi' ? 'अभिक्रिया वेग Rate ∝ 1 / t' : 'પ્રક્રિયા વેગ Rate ∝ 1 / t'}
+                    </strong>
+                  </div>
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center font-mono space-y-1">
                     <span className="text-xs text-slate-400">1 / {kineticsTimeSec} sec =</span>
                     <div className="text-3xl font-extrabold text-pink-400">
@@ -1846,18 +2115,27 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div>
               <h3 className="font-extrabold text-lg text-amber-400 flex items-center gap-2">
                 <GraduationCap className="w-5 h-5" />
-                પ્રેક્ટિકલ વાઇવા અને મૌખિક પ્રશ્નોત્તરી (Viva-Voce & FAQs)
+                {t.subTabViva}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {currentPractical.gujaratiTitle} — બોર્ડ પરીક્ષામાં પૂછાતા મહત્વપૂર્ણ પ્રશ્નો અને ઉત્તરો
+                {getTitle(currentPractical)} — {t.boardClassBadge}
               </p>
             </div>
             <button
-              onClick={() => handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં પૂછાઈ શકે તેવા વધુ ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`)}
-              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
+              onClick={() => {
+                setActiveSubTab('chat');
+                handleSendMessage(
+                  language === 'en'
+                    ? `Provide 5 most important board exam Viva-Voce questions and concise answers for "${currentPractical.title}" in English.`
+                    : language === 'hi'
+                    ? `बोर्ड प्रैक्टिकल परीक्षा के लिए "${getTitle(currentPractical)}" के 5 सबसे महत्वपूर्ण वाइवा प्रश्न और उत्तर हिन्दी में बताइए।`
+                    : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં પૂછાઈ શકે તેવા વધુ ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`
+                );
+              }}
+              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
             >
               <Bot className="w-3.5 h-3.5" />
-              વધુ વાઇવા પ્રશ્નો પૂછો
+              {t.quizAskAiBtn}
             </button>
           </div>
 
@@ -1874,7 +2152,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     </h4>
                   </div>
                   <div className="ml-8 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                    <span className="text-emerald-400 font-bold mr-1.5">જવાબ:</span>
+                    <span className="text-emerald-400 font-bold mr-1.5">Ans:</span>
                     {viva.a}
                   </div>
                 </div>
@@ -1883,17 +2161,23 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               <div className="bg-slate-950 rounded-2xl border border-slate-800 p-8 text-center space-y-3">
                 <GraduationCap className="w-8 h-8 text-slate-600 mx-auto" />
                 <p className="text-xs text-slate-400">
-                  આ પ્રયોગ માટે AI આસિસ્ટન્ટને પૂછીને ત્વરિત વાઇવા પ્રશ્નો મેળવી શકો છો.
+                  {t.vlaChatSub}
                 </p>
                 <button
                   onClick={() => {
-                    handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પરીક્ષાના વાઇવા પ્રશ્નો અને જવાબો આપો.`);
+                    handleSendMessage(
+                      language === 'en'
+                        ? `Give board exam Viva questions and answers for "${currentPractical.title}" in English.`
+                        : language === 'hi'
+                        ? `"${getTitle(currentPractical)}" के लिए बोर्ड परीक्षा के वाइवा प्रश्न और उत्तर हिन्दी में दें।`
+                        : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પરીક્ષાના વાઇવા પ્રશ્નો અને જવાબો આપો.`
+                    );
                     setActiveSubTab('chat');
                   }}
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1.5 transition"
                 >
                   <Bot className="w-3.5 h-3.5" />
-                  AI વાઇવા પ્રશ્નો મેળવો
+                  {t.quizAskAiBtn}
                 </button>
               </div>
             )}
@@ -1910,10 +2194,18 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div>
               <h3 className="font-extrabold text-lg text-pink-400 flex items-center gap-2">
                 <TestTubes className="w-5 h-5" />
-                રસાયણવિજ્ઞાન રંગ પરિવર્તન સિમ્યુલેટર (Color Reaction Simulator)
+                {language === 'en'
+                  ? 'Chemistry Color Reaction Simulator'
+                  : language === 'hi'
+                  ? 'रसायन विज्ञान रंग परिवर्तन सिम्युलेटर (Color Reaction Simulator)'
+                  : 'રસાયણવિજ્ઞાન રંગ પરિવર્તન સિમ્યુલેટર (Color Reaction Simulator)'}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                રાસાયણિક પ્રક્રિયકો ઉમેરો અને થતો ચોક્કસ રંગ ફેરફાર અને અવક્ષેપ લાઈવ જુઓ
+                {language === 'en'
+                  ? 'Add chemical reagents and observe exact live color transitions and precipitate formation'
+                  : language === 'hi'
+                  ? 'रासायनिक अभिकर्मक मिलाएँ और सटीक रंग परिवर्तन तथा अवक्षेप बनते हुए लाइव देखें'
+                  : 'રાસાયણિક પ્રક્રિયકો ઉમેરો અને થતો ચોક્કસ રંગ ફેરફાર અને અવક્ષેપ લાઈવ જુઓ'}
               </p>
             </div>
           </div>
@@ -1922,13 +2214,19 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             
             {/* Color Reaction Selection */}
             <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
-              <h4 className="font-bold text-xs text-slate-300">રાસાયણિક કસોટી પસંદ કરો:</h4>
+              <h4 className="font-bold text-xs text-slate-300">
+                {language === 'en'
+                  ? 'Select a Chemical Test:'
+                  : language === 'hi'
+                  ? 'रासायनिक परीक्षण चुनें:'
+                  : 'રાસાયણિક કસોટી પસંદ કરો:'}
+              </h4>
               <div className="space-y-2">
-                {CHEMISTRY_COLOR_TESTS.map((test) => (
+                {localizedColorTests.map((test) => (
                   <button
                     key={test.id}
                     onClick={() => {
-                      setSelectedColorTest(test);
+                      setSelectedColorTestId(test.id);
                       setIsReactionMixed(false);
                     }}
                     className={`w-full text-left p-3 rounded-xl text-xs font-semibold transition border flex items-center justify-between ${
@@ -1939,7 +2237,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   >
                     <div>
                       <div className="font-bold">{test.gujaratiName}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{test.name}</div>
+                      {language === 'gu' && (
+                        <div className="text-[11px] text-slate-400 mt-0.5">{test.name}</div>
+                      )}
                     </div>
                     <div 
                       className="w-4 h-4 rounded-full border border-white/20 shrink-0" 
@@ -1967,7 +2267,8 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
 
               <div className="text-center space-y-1">
                 <div className="text-xs font-bold text-slate-200">
-                  સ્થિતિ: {isReactionMixed ? selectedColorTest.finalColor : selectedColorTest.initialColor}
+                  {language === 'en' ? 'State:' : language === 'hi' ? 'स्थिति:' : 'સ્થિતિ:'}{' '}
+                  {isReactionMixed ? selectedColorTest.finalColor : selectedColorTest.initialColor}
                 </div>
                 <div className="text-[11px] text-slate-400 max-w-xs">
                   {selectedColorTest.resultDescription}
@@ -1983,14 +2284,18 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   className="px-4 py-2 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition"
                 >
                   <TestTubes className="w-3.5 h-3.5" />
-                  પ્રક્રિયક ઉમેરો (Mix)
+                  {language === 'en'
+                    ? 'Add Reagent (Mix)'
+                    : language === 'hi'
+                    ? 'अभिकर्मक मिलाएँ (Mix)'
+                    : 'પ્રક્રિયક ઉમેરો (Mix)'}
                 </button>
                 <button
                   onClick={() => setIsReactionMixed(false)}
                   className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs flex items-center gap-1.5 border border-slate-700 transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  રીસેટ
+                  {language === 'en' ? 'Reset' : language === 'hi' ? 'रीसेट' : 'રીસેટ'}
                 </button>
               </div>
 
@@ -2036,13 +2341,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-sm text-slate-100">AI પ્રેક્ટિકલ લેબ ગુરુ</h3>
+                  <h3 className="font-bold text-sm text-slate-100">{t.vlaChatTitle}</h3>
                   <span className="flex items-center gap-1 text-[10px] bg-emerald-950/80 border border-emerald-800/80 text-emerald-400 font-semibold px-2 py-0.5 rounded-full">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    તરત જવાબ મોડ સક્રિય
+                    {t.vlaChatStatus}
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-400">GSEB ધોરણ-૧૨ ભૌતિક & રસાયણ વિજ્ઞાન ઇન્સ્ટન્ટ આસિસ્ટન્ટ</span>
+                <span className="text-[10px] text-slate-400">{t.vlaChatSub}</span>
               </div>
             </div>
 
@@ -2056,10 +2361,9 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
-                  title="ન્યૂનતમ વિલંબ સાથે સેકંડથી પણ ઓછા સમયમાં જવાબ"
                 >
                   <Zap className="w-3 h-3 text-amber-400 fill-amber-400" />
-                  સુપર ફાસ્ટ (ઇન્સ્ટન્ટ)
+                  {t.vlaSpeedTurbo}
                 </button>
                 <button
                   onClick={() => setAiSpeedMode('detailed')}
@@ -2068,30 +2372,29 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                       ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
-                  title="સંપૂર્ણ વિગતવાર ૮-તબક્કાવાર સમજૂતી"
                 >
                   <BookOpen className="w-3 h-3 text-sky-400" />
-                  વિગતવાર
+                  {t.vlaSpeedDetailed}
                 </button>
               </div>
 
               <button
                 onClick={() => setMessages([messages[0]])}
                 className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1 p-1.5 rounded-lg hover:bg-slate-800 border border-transparent hover:border-slate-700"
-                title="ચેટ રીસેટ કરો"
+                title={t.vlaChatClear}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                સાફ કરો
+                {t.vlaChatClear}
               </button>
 
               {onOpenAiCodeModal && (
                 <button
                   onClick={onOpenAiCodeModal}
                   className="text-xs bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-cyan-700/60 transition shadow-sm font-semibold"
-                  title="આખા AI નો બેકએન્ડ API કોડ અને PDF ડાઉનલોડ કરો"
+                  title={t.aiCodeMobile}
                 >
                   <Code2 className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="hidden sm:inline">AI API કોડ</span> PDF
+                  <span className="hidden sm:inline">{t.aiCodeBtn}</span> PDF
                 </button>
               )}
             </div>
@@ -2129,7 +2432,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                     {msg.sender === 'assistant' && !msg.text.trim() && isCurrentlyStreaming ? (
                       <div className="flex items-center gap-2 py-1 text-amber-400 font-medium">
                         <Zap className="w-4 h-4 animate-bounce fill-amber-400" />
-                        <span>AI લાઈવ ટાઈપ કરી રહ્યું છે...</span>
+                        <span>{t.aiThinkingText}</span>
                       </div>
                     ) : (
                       <div className="break-words space-y-2">
@@ -2149,7 +2452,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                         {msg.sender === 'assistant' && (
                           <span className="text-emerald-400 font-semibold flex items-center gap-0.5">
                             <Zap className="w-2.5 h-2.5" />
-                            GSEB AI
+                            SciLab AI
                           </span>
                         )}
                         <span>{msg.timestamp}</span>
@@ -2160,17 +2463,17 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                           <button
                             onClick={() => handleCopy(msg.id, msg.text)}
                             className="hover:text-slate-200 flex items-center gap-1 transition p-1 rounded hover:bg-slate-800"
-                            title="જવાબ કોપી કરો"
+                            title={t.guideCopyBtn}
                           >
                             {copiedId === msg.id ? (
                               <>
                                 <Check className="w-3 h-3 text-emerald-400" />
-                                <span className="text-emerald-400">કોપી થયું!</span>
+                                <span className="text-emerald-400">{t.guideCopiedBtn}</span>
                               </>
                             ) : (
                               <>
                                 <Copy className="w-3 h-3 text-slate-400" />
-                                <span>કોપી</span>
+                                <span>{t.guideCopyBtn}</span>
                               </>
                             )}
                           </button>
@@ -2182,17 +2485,17 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                                 ? 'bg-amber-950/80 text-amber-300 border-amber-600 animate-pulse font-bold' 
                                 : 'bg-slate-900 hover:bg-slate-800 text-sky-400 border-slate-800 hover:text-sky-300 font-medium'
                             }`}
-                            title={isSpeaking ? 'અવાજ બંધ કરો' : 'આ જવાબ અવાજમાં સાંભળો'}
+                            title={isSpeaking ? t.guideStopListenBtn : t.guideListenBtn}
                           >
                             {isSpeaking ? (
                               <>
                                 <VolumeX className="w-3 h-3 text-amber-400" />
-                                <span>રોકો</span>
+                                <span>{t.guideStopListenBtn}</span>
                               </>
                             ) : (
                               <>
                                 <Volume2 className="w-3 h-3 text-sky-400" />
-                                <span>🔊 સાંભળો</span>
+                                <span>🔊 {t.guideListenBtn}</span>
                               </>
                             )}
                           </button>
@@ -2207,7 +2510,7 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             {isLoading && !messages.some(m => m.sender === 'assistant' && !m.text) && (
               <div className="flex gap-2 items-center text-xs text-amber-300 bg-slate-950/80 p-3 rounded-2xl w-fit border border-amber-500/30">
                 <Zap className="w-3.5 h-3.5 text-amber-400 animate-spin" />
-                <span>ત્વરિત ગણતરી અને ઉત્તર તૈયાર થઈ રહ્યો છે...</span>
+                <span>{t.aiThinkingText}</span>
               </div>
             )}
 
@@ -2219,41 +2522,81 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
             <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
               <span className="flex items-center gap-1 font-medium text-slate-300">
                 <Sparkles className="w-3 h-3 text-amber-400" />
-                તરત પ્રશ્ન પૂછવા ક્લિક કરો:
+                {t.vlaChatQuickLabel}
               </span>
-              <span className="text-[10px] text-slate-500">પ્રયોગ: {currentPractical.gujaratiTitle}</span>
+              <span className="text-[10px] text-slate-500">{getTitle(currentPractical)}</span>
             </div>
 
             <div className="flex gap-1.5 overflow-x-auto pb-1 text-[11px] scrollbar-thin">
               <button
-                onClick={() => handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે સાવચેતીઓ અને સામાન્ય ભૂલો શું છે?`)}
+                onClick={() =>
+                  handleSendMessage(
+                    language === 'en'
+                      ? `What are the key precautions and common mistakes for "${currentPractical.title}"?`
+                      : language === 'hi'
+                      ? `इस प्रयोग (${getTitle(currentPractical)}) के लिए मुख्य सावधानियाँ और सामान्य गलतियाँ क्या हैं?`
+                      : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે સાવચેતીઓ અને સામાન્ય ભૂલો શું છે?`
+                  )
+                }
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl shrink-0 transition flex items-center gap-1"
               >
-                ⚠️ સાવચેતીઓ અને ભૂલો
+                {language === 'en' ? '⚠️ Precautions & Errors' : language === 'hi' ? '⚠️ सावधानियाँ व गलतियाँ' : '⚠️ સાવચેતીઓ અને ભૂલો'}
               </button>
               <button
-                onClick={() => handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) નો આલેખ (Graph) અને તેનો ઢાળ (Slope) કેવી રીતે શોધવો?`)}
+                onClick={() =>
+                  handleSendMessage(
+                    language === 'en'
+                      ? `How do we plot the graph and calculate its slope for "${currentPractical.title}"?`
+                      : language === 'hi'
+                      ? `इस प्रयोग (${getTitle(currentPractical)}) का ग्राफ और ढाल (Slope) कैसे निकालते हैं?`
+                      : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) નો આલેખ (Graph) અને તેનો ઢાળ (Slope) કેવી રીતે શોધવો?`
+                  )
+                }
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl shrink-0 transition flex items-center gap-1"
               >
-                📈 આલેખ અને ઢાળ પદ્ધતિ
+                {language === 'en' ? '📈 Graph & Slope' : language === 'hi' ? '📈 ग्राफ और ढाल' : '📈 આલેખ અને ઢાળ પદ્ધતિ'}
               </button>
               <button
-                onClick={() => handleSendMessage(`બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે મોસ્ટ આઈએમપી ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`)}
+                onClick={() =>
+                  handleSendMessage(
+                    language === 'en'
+                      ? `Give top 5 board exam Viva-Voce questions & answers for "${currentPractical.title}".`
+                      : language === 'hi'
+                      ? `बोर्ड परीक्षा के लिए "${getTitle(currentPractical)}" के 5 सबसे महत्वपूर्ण वाइवा प्रश्न और उत्तर दें।`
+                      : `બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે મોસ્ટ આઈએમપી ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`
+                  )
+                }
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl shrink-0 transition flex items-center gap-1"
               >
-                🎓 વાઇવા મોસ્ટ IMP
+                {language === 'en' ? '🎓 Top 5 Viva Q&A' : language === 'hi' ? '🎓 वाइवा IMP प्रश्न' : '🎓 વાઇવા મોસ્ટ IMP'}
               </button>
               <button
-                onClick={() => handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) ના મુખ્ય સૂત્રો, લઘુત્તમ માપ શક્તિ (Least Count) અને એકમો સમજાવો.`)}
+                onClick={() =>
+                  handleSendMessage(
+                    language === 'en'
+                      ? `Explain key formulas, least count, and SI units for "${currentPractical.title}".`
+                      : language === 'hi'
+                      ? `"${getTitle(currentPractical)}" के मुख्य सूत्र, अल्पतमांक (Least Count) और मात्रक समझाइए।`
+                      : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) ના મુખ્ય સૂત્રો, લઘુત્તમ માપ શક્તિ (Least Count) અને એકમો સમજાવો.`
+                  )
+                }
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl shrink-0 transition flex items-center gap-1"
               >
-                📐 મુખ્ય સૂત્રો & એકમ
+                {language === 'en' ? '📐 Formulas & Units' : language === 'hi' ? '📐 सूत्र व मात्रक' : '📐 મુખ્ય સૂત્રો & એકમ'}
               </button>
               <button
-                onClick={() => handleSendMessage(`આ પ્રયોગ (${currentPractical.gujaratiTitle}) નો નમૂના અવલોકન કોઠો અને ગણતરીની વિગત આપો.`)}
+                onClick={() =>
+                  handleSendMessage(
+                    language === 'en'
+                      ? `Show a sample observation table and calculation for "${currentPractical.title}".`
+                      : language === 'hi'
+                      ? `"${getTitle(currentPractical)}" की नमूना प्रेक्षण तालिका और गणना दिखाइए।`
+                      : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) નો નમૂના અવલોકન કોઠો અને ગણતરીની વિગત આપો.`
+                  )
+                }
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl shrink-0 transition flex items-center gap-1"
               >
-                📊 અવલોકન કોઠો રીડિંગ્સ
+                {language === 'en' ? '📊 Sample Readings' : language === 'hi' ? '📊 प्रेक्षण तालिका' : '📊 અવલોકન કોઠો રીડિંગ્સ'}
               </button>
             </div>
           </div>
@@ -2267,13 +2610,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                   ? 'bg-rose-600 animate-bounce shadow-rose-950/60'
                   : 'bg-slate-800 hover:bg-slate-700 text-sky-400 hover:text-sky-300 border border-slate-700'
               }`}
-              title={isChatListening ? 'માઇક્રોફોન બંધ કરો' : 'બોલીને પ્રશ્ન પૂછો (Voice Command)'}
+              title={isChatListening ? t.aiStopSpeakBtn : t.aiSpeakBtn}
             >
               {isChatListening ? <MicOff className="w-4 h-4 text-white" /> : <Mic className="w-4 h-4 text-sky-400" />}
             </button>
             <input
               type="text"
-              placeholder={isChatListening ? "હું સાંભળી રહ્યો છું, પ્રશ્ન બોલો..." : "તરત પ્રશ્ન પૂછો અથવા બોલવા માટે માઇક દબાવો..."}
+              placeholder={isChatListening ? t.vlaChatListening : t.vlaChatPlaceholder}
               value={userInput}
               onChange={(e) => setUserInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
@@ -2283,10 +2626,10 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               onClick={() => handleSendMessage()}
               disabled={isLoading || !userInput.trim()}
               className="px-4 py-3 bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-400 hover:to-emerald-500 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-2xl transition shadow-lg flex items-center gap-1.5 shrink-0 cursor-pointer"
-              title="તરત જવાબ મેળવો"
+              title={t.vlaChatAskBtn}
             >
               <Zap className="w-4 h-4 fill-slate-950" />
-              <span>પૂછો</span>
+              <span>{t.vlaChatAskBtn}</span>
             </button>
           </div>
         </div>

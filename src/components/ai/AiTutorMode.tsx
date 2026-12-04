@@ -32,6 +32,7 @@ import confetti from 'canvas-confetti';
 import { GeminiApiClient } from '../../lib/geminiApi';
 import { speakTextAloud, stopSpeech, isSpeakingAloud, unlockAudioPipeline } from '../../lib/speechAudio';
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
+import { useLanguage, getChapterOptions, getQuickGreetings } from '../../context/LanguageContext';
 
 interface ChatMessage {
   id: string;
@@ -49,63 +50,20 @@ interface AiTutorModeProps {
 
 const CONNECTED_APP_URL = 'https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b';
 
-const CHAPTER_OPTIONS = [
-  'વિકિરણ અને દ્રવ્યની દ્વૈત પ્રકૃતિ (Dual Nature)',
-  'પરમાણુઓ અને હાઇડ્રોજન વર્ણપટ (Atoms)',
-  'ન્યુક્લિયસ અને રેડિયોએક્ટિવ ક્ષય (Nuclei)',
-  'સેમિકન્ડક્ટર અને લોજિક ગેટ્સ (Semiconductors)',
-  'ગતિવિજ્ઞાન & ભૌતિકવિજ્ઞાન (Kinematics & Physics)',
-  'ઓહ્મનો નિયમ & પરિપથ (Ohm\'s Law & Circuits)',
-  'મીટર બ્રિજ & ગેલ્વેનોમીટર (Meter Bridge)',
-  'પોટેન્શિયોમીટર (Potentiometer EMF)',
-  'પ્રિઝમ & ઓપ્ટિક્સ (Prism & Optics)',
-  'એસિડ-બેઇઝ ટાઇટ્રેશન (Acid-Base Titration)',
-  'રેડોક્સ ટાઇટ્રેશન (KMnO4 & Mohr\'s Salt)',
-  'અકાર્બનિક ક્ષાર પૃથક્કરણ (Salt Analysis)',
-  'કાર્બનિક ક્રિયાશીલ સમૂહ (Functional Groups)'
-];
-
-const QUICK_GREETINGS = [
-  {
-    label: '🎙️ વિડીયો ડેમો: ઓહ્મનો નિયમ & V-I આલેખ',
-    text: 'ઓહ્મનો નિયમ સમજાવો અને V-I આલેખ પરથી અવરોધ કેવી રીતે શોધાય?'
-  },
-  {
-    label: 'નમસ્તે બેટા (શરૂઆત)',
-    text: 'નમસ્તે બેટા. ચોક્કસ, આપણે અભ્યાસ શરૂ કરીએ. તમારો પ્રશ્ન પૂછો, હું તમને સમજાવવા માટે તૈયાર છું.'
-  },
-  {
-    label: 'ફોટોઇલેક્ટ્રિક અસર',
-    text: 'વિકિરણ અને દ્રવ્યની દ્વૈત પ્રકૃતિના પ્રયોગ વિશે સમજાવો. સ્ટોપિંગ પોટેન્શિયલ અને પ્લાન્કનો અચળાંક કેવી રીતે શોધાય?'
-  },
-  {
-    label: 'પરમાણુઓ & સ્પેક્ટ્રમ',
-    text: 'પરમાણુઓના પ્રયોગ અને હાઇડ્રોજન સ્પેક્ટ્રમ વિશે સમજાવો.'
-  },
-  {
-    label: 'ન્યુક્લિયસ & ક્ષય',
-    text: 'ન્યુક્લિયસ અને રેડિયોએક્ટિવ ક્ષયના પ્રયોગ વિશે સમજાવો.'
-  },
-  {
-    label: 'સેમિકન્ડક્ટર & ગેટ્સ',
-    text: 'સેમિકન્ડક્ટર ડાયોડ અને લોજિક ગેટ્સના પ્રયોગ વિશે સમજાવો.'
-  },
-  {
-    label: 'ટાઇટ્રેશન રંગ પૂછો',
-    text: 'એસિડ-બેઇઝ ટાઇટ્રેશનમાં અંતિમ બિંદુએ રંગહીનમાંથી આછો ગુલાબી રંગ કેમ થાય છે?'
-  }
-];
-
 export const AiTutorMode: React.FC<AiTutorModeProps> = ({
   onNavigateToPractical,
   className = ''
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const { language, t } = useLanguage();
+  const chapterOptions = getChapterOptions(language);
+  const quickGreetings = getQuickGreetings(language);
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'ai',
-      text: 'નમસ્તે બેટા. ચોક્કસ, આપણે અભ્યાસ શરૂ કરીએ. તમારો પ્રશ્ન પૂછો, હું તમને સમજાવવા માટે તૈયાર છું. જો કોઈ ચોપડી કે દાખલામાં ડાઉટ હોય, તો નીચે કેમેરા કે ગેલેરી બટન દબાવીને તેનો ફોટો પણ પાડી શકો છો!',
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+      text: t.aiWelcomeText,
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
     }
   ]);
 
@@ -115,19 +73,36 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
   const [isListening, setIsListening] = useState<boolean>(false);
   const [interimSpeech, setInterimSpeech] = useState<string>('');
   const [micNotice, setMicNotice] = useState<string | null>(null);
-  const [activeChapter, setActiveChapter] = useState<string>(CHAPTER_OPTIONS[0]);
+  const [activeChapterIndex, setActiveChapterIndex] = useState<number>(0);
+  const activeChapter = chapterOptions[activeChapterIndex] || chapterOptions[0];
   const [isChapterDropdownOpen, setIsChapterDropdownOpen] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [autoVoiceResponse, setAutoVoiceResponse] = useState<boolean>(true);
   const [currentlySpeakingId, setCurrentlySpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [tutorSpeechPitch] = useState<number>(0.88); // Calm male tutor pitch from video
-  const [tutorSpeechRate] = useState<number>(0.90); // Calm steady teacher speed from video
+  const [tutorSpeechPitch] = useState<number>(0.88);
+  const [tutorSpeechRate] = useState<number>(0.90);
 
   const recognitionRef = useRef<any>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Sync welcome greeting when user switches language before starting conversation
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome') {
+        return [
+          {
+            ...prev[0],
+            text: t.aiWelcomeText,
+            timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' }),
+          },
+        ];
+      }
+      return prev;
+    });
+  }, [language, t.aiWelcomeText, t.speechLocale]);
 
   // Auto-scroll chat when messages update
   useEffect(() => {
@@ -149,7 +124,14 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('કૃપા કરીને ફક્ત ફોટો (ઈમેજ) ફાઇલ પસંદ કરો.');
+      setMicNotice(
+        language === 'en'
+          ? 'Please select an image file only.'
+          : language === 'hi'
+          ? 'कृपया केवल फोटो (इमेज) फाइल चुनें।'
+          : 'કૃપા કરીને ફક્ત ફોટો (ઈમેજ) ફાઇલ પસંદ કરો.'
+      );
+      setTimeout(() => setMicNotice(null), 4000);
       return;
     }
 
@@ -191,7 +173,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
 
         // Auto prefill hint if input is empty
         if (!inputText.trim()) {
-          setInputText('કૃપા કરીને આ ચોપડીના ફોટામાં દર્શાવેલ પ્રશ્નનો સંપૂર્ણ ઉકેલ આપો.');
+          setInputText(
+            language === 'en'
+              ? 'Please solve the question shown in this textbook photo step by step.'
+              : language === 'hi'
+              ? 'कृपया इस किताब के फोटो में दिए गए प्रश्न का पूरा हल समझाइए।'
+              : 'કૃપા કરીને આ ચોપડીના ફોટામાં દર્શાવેલ પ્રશ્નનો સંપૂર્ણ ઉકેલ આપો.'
+          );
         }
       };
       img.src = result;
@@ -239,7 +227,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setMicNotice('તમારા બ્રાઉઝરમાં માઇક્રોફોન સ્પીચ સપોર્ટેડ નથી. તમે નીચે પ્રશ્ન લખી શકો છો અથવા ફોટો પાડી શકો છો.');
+      setMicNotice(
+        language === 'en'
+          ? 'Speech recognition is not supported in this browser. You can type your question or upload a photo.'
+          : language === 'hi'
+          ? 'आपके ब्राउज़र में माइक स्पीच समर्थित नहीं है। आप नीचे प्रश्न लिख सकते हैं या फोटो भेज सकते हैं।'
+          : 'તમારા બ્રાઉઝરમાં માઇક્રોફોન સ્પીચ સપોર્ટેડ નથી. તમે નીચે પ્રશ્ન લખી શકો છો અથવા ફોટો પાડી શકો છો.'
+      );
       setTimeout(() => setMicNotice(null), 5000);
       return;
     }
@@ -252,7 +246,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'gu-IN';
+      recognition.lang = t.speechLocale;
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -290,9 +284,21 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
         setIsListening(false);
         setInterimSpeech('');
         if (event.error === 'not-allowed') {
-          setMicNotice('કૃપા કરીને બ્રાઉઝર સેટિંગ્સમાંથી માઇક્રોફોનની મંજૂરી (Microphone Permission) આપો.');
+          setMicNotice(
+            language === 'en'
+              ? 'Please grant Microphone Permission in your browser settings.'
+              : language === 'hi'
+              ? 'कृपया ब्राउज़र सेटिंग्स से माइक्रोफ़ोन की अनुमति (Microphone Permission) दें।'
+              : 'કૃપા કરીને બ્રાઉઝર સેટિંગ્સમાંથી માઇક્રોફોનની મંજૂરી (Microphone Permission) આપો.'
+          );
         } else if (event.error === 'no-speech') {
-          setMicNotice('કોઈ અવાજ પકડાયો નથી. કૃપા કરીને માઇક ફરી દબાવીને બોલો.');
+          setMicNotice(
+            language === 'en'
+              ? 'No speech was detected. Please tap the mic again and speak clearly.'
+              : language === 'hi'
+              ? 'कोई आवाज़ सुनाई नहीं दी। कृपया माइक फिर से दबाकर बोलें।'
+              : 'કોઈ અવાજ પકડાયો નથી. કૃપા કરીને માઇક ફરી દબાવીને બોલો.'
+          );
         }
         setTimeout(() => setMicNotice(null), 4000);
       };
@@ -332,6 +338,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
 
     setCurrentlySpeakingId(messageId);
     speakTextAloud(text, {
+      language,
       pitch: tutorSpeechPitch,
       rate: tutorSpeechRate,
       onStart: () => setCurrentlySpeakingId(messageId),
@@ -360,8 +367,14 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
     const userMessage: ChatMessage = {
       id: `msg_user_${Date.now()}`,
       sender: 'user',
-      text: textToSend || 'ચોપડી/ડાઉટનો ફોટો સોલ્વ કરો',
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' }),
+      text:
+        textToSend ||
+        (language === 'en'
+          ? 'Solve textbook photo doubt'
+          : language === 'hi'
+          ? 'किताब के फोटो का प्रश्न हल करें'
+          : 'ચોપડી/ડાઉટનો ફોટો સોલ્વ કરો'),
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' }),
       isVoiceInput: fromVoice,
       image: imageToSend || undefined
     };
@@ -374,14 +387,20 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
       id: aiMessageId,
       sender: 'ai',
       text: '',
-      timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+      timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
     };
 
     setMessages(prev => [...prev, placeholderAiMessage]);
 
     try {
       let fullAccumulated = '';
-      const cleanQuestion = textToSend || 'કૃપા કરીને આ ફોટામાં દર્શાવેલ ચોપડીનો પ્રશ્ન અથવા ડાઉટ ઉકેલો.';
+      const cleanQuestion =
+        textToSend ||
+        (language === 'en'
+          ? 'Please solve and explain the science question or diagram shown in this photo.'
+          : language === 'hi'
+          ? 'कृपया इस फोटो में दिखाए गए विज्ञान के प्रश्न या चित्र को विस्तार से हल करें।'
+          : 'કૃપા કરીને આ ફોટામાં દર્શાવેલ ચોપડીનો પ્રશ્ન અથવા ડાઉટ ઉકેલો.');
       const recentHistory = messages
         .filter(m => m.id !== 'welcome' && m.text.trim().length > 0)
         .slice(-6)
@@ -397,7 +416,8 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
           setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text: accumulated } : m));
         },
         imageToSend || undefined,
-        recentHistory
+        recentHistory,
+        language
       );
 
       const finalText = fullAccumulated || response.reply;
@@ -408,6 +428,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
       if (autoVoiceResponse && finalText) {
         setCurrentlySpeakingId(aiMessageId);
         speakTextAloud(finalText, {
+          language,
           pitch: tutorSpeechPitch,
           rate: tutorSpeechRate,
           onStart: () => setCurrentlySpeakingId(aiMessageId),
@@ -416,13 +437,19 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
         });
       }
     } catch {
-      const fallbackText = 'નમસ્તે બેટા. પ્રશ્નનો જવાબ મેળવવામાં ક્ષણિક તકલીફ થઈ. કૃપા કરીને પ્રશ્ન ફરીથી પૂછો, હું મદદ કરવા અહીં જ છું.';
+      const fallbackText =
+        language === 'en'
+          ? 'There was a momentary delay reaching the server. Please ask your question again—I am right here to help.'
+          : language === 'hi'
+          ? 'उत्तर प्राप्त करने में क्षणिक कठिनाई हुई। कृपया अपना प्रश्न फिर से पूछें।'
+          : 'નમસ્તે બેટા. પ્રશ્નનો જવાબ મેળવવામાં ક્ષણિક તકલીફ થઈ. કૃપા કરીને પ્રશ્ન ફરીથી પૂછો, હું મદદ કરવા અહીં જ છું.';
       setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text: fallbackText } : m));
       setIsLoading(false);
 
       if (autoVoiceResponse) {
         setCurrentlySpeakingId(aiMessageId);
         speakTextAloud(fallbackText, {
+          language,
           pitch: tutorSpeechPitch,
           rate: tutorSpeechRate,
           onStart: () => setCurrentlySpeakingId(aiMessageId),
@@ -448,8 +475,8 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
       {
         id: 'welcome',
         sender: 'ai',
-        text: 'નમસ્તે બેટા. ચોક્કસ, આપણે અભ્યાસ શરૂ કરીએ. તમારો પ્રશ્ન પૂછો, હું તમને સમજાવવા માટે તૈયાર છું. જો કોઈ ચોપડી કે દાખલામાં ડાઉટ હોય, તો નીચે કેમેરા કે ગેલેરી બટન દબાવીને તેનો ફોટો પણ પાડી શકો છો!',
-        timestamp: new Date().toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+        text: t.aiWelcomeText,
+        timestamp: new Date().toLocaleTimeString(t.speechLocale, { hour: '2-digit', minute: '2-digit' })
       }
     ]);
   };
@@ -491,7 +518,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
             <div className="flex items-center gap-2 bg-gradient-to-r from-emerald-950 to-teal-950 border border-emerald-500/40 px-3.5 py-1.5 rounded-full shadow-lg shadow-emerald-950/60">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping inline-block" />
               <span className="text-xs sm:text-sm font-black text-emerald-300">
-                લાઈવ AI ગુરુ
+                {t.aiGuruBadge}
               </span>
               <span className="bg-emerald-500 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-md">
                 LIVE
@@ -504,18 +531,18 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-indigo-300 hover:text-indigo-200 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm"
-              title="કનેક્ટ કરેલી સ્ટડી AI એપ્લિકેશન ખોલો"
+              title={t.partnerAppMobile}
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>પાર્ટનર સ્ટડી AI એપ</span>
+              <span>{t.partnerAppBtn}</span>
             </a>
           </div>
 
           {/* Right Badges & Controls */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-sm">
-              <span>ઉમેદવાર:</span>
-              <span className="font-extrabold text-amber-200">જીગર (JIGAR)</span>
+              <span>{t.aiCandidateLabel}</span>
+              <span className="font-extrabold text-amber-200">Patel Jigar</span>
             </span>
 
             {/* Auto Spoken Voice Toggle */}
@@ -530,17 +557,17 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                   ? 'bg-sky-950 text-sky-300 border-sky-600 shadow-sm'
                   : 'bg-slate-900 text-slate-500 border-slate-800'
               }`}
-              title="અવાજમાં જવાબ બોલવાનું ચાલુ/બંધ કરો"
+              title={t.aiVoiceOn}
             >
               {autoVoiceResponse ? (
                 <>
                   <Volume2 className="w-3.5 h-3.5 text-sky-400" />
-                  <span>અવાજ: ચાલુ</span>
+                  <span>{t.aiVoiceOn}</span>
                 </>
               ) : (
                 <>
                   <VolumeX className="w-3.5 h-3.5 text-slate-500" />
-                  <span>અવાજ: બંધ</span>
+                  <span>{t.aiVoiceOff}</span>
                 </>
               )}
             </button>
@@ -549,7 +576,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
             <button
               onClick={handleClearChat}
               className="p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-xl transition"
-              title="વાતચીત ફરીથી શરૂ કરો"
+              title={
+                language === 'en'
+                  ? 'Restart conversation'
+                  : language === 'hi'
+                  ? 'वार्तालाप पुनः आरंभ करें'
+                  : 'વાતચીત ફરીથી શરૂ કરો'
+              }
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -605,7 +638,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                 ? 'bg-gradient-to-b from-purple-900 to-slate-950 border-2 border-purple-400 text-purple-300 shadow-purple-500/50'
                 : 'bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-slate-700 text-cyan-400 hover:border-cyan-500/60 shadow-slate-950'
             }`}
-            title="બોલવા અથવા રોકવા માટે અહીં દબાવો"
+            title={
+              language === 'en'
+                ? 'Tap to speak or stop'
+                : language === 'hi'
+                ? 'बोलने या रोकने के लिए यहाँ दबाएँ'
+                : 'બોલવા અથવા રોકવા માટે અહીં દબાવો'
+            }
           >
             {/* Center Icon */}
             {orbState === 'LISTENING' ? (
@@ -655,13 +694,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
         <div className="mt-2 text-center">
           <p className="text-xs sm:text-sm font-bold text-slate-200 flex items-center justify-center gap-2">
             {orbState === 'LISTENING' && (
-              <span className="text-cyan-400">🎙️ હું સાંભળી રહ્યો છું, તમારો પ્રશ્ન બોલો...</span>
+              <span className="text-cyan-400">{t.aiListeningText}</span>
             )}
             {orbState === 'SPEAKING' && (
-              <span className="text-purple-300">✨ સ્ટડી AI ગુરુ અવાજમાં જવાબ આપી રહ્યા છે...</span>
+              <span className="text-purple-300">{t.aiSpeakingText}</span>
             )}
             {orbState === 'ONLINE' && (
-              <span className="text-slate-400">✨ હું લાઈવ છું! પ્રશ્ન બોલો, ટાઈપ કરો અથવા ચોપડીનો ફોટો પાડો.</span>
+              <span className="text-slate-400">{t.aiOnlineText}</span>
             )}
           </p>
 
@@ -672,22 +711,22 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
               className="bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-2 shadow-sm"
             >
               <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
-              <span>સક્રિય પ્રકરણ: <span className="text-cyan-300 font-extrabold">{activeChapter}</span></span>
+              <span>{t.aiActiveChapterLabel} <span className="text-cyan-300 font-extrabold">{activeChapter}</span></span>
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
 
             {/* Chapter Selection Dropdown */}
             {isChapterDropdownOpen && (
               <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 w-80 bg-slate-900 border border-slate-700 rounded-2xl p-2 shadow-2xl z-30 space-y-1 text-left text-xs">
-                {CHAPTER_OPTIONS.map((ch, i) => (
+                {chapterOptions.map((ch, i) => (
                   <button
                     key={i}
                     onClick={() => {
-                      setActiveChapter(ch);
+                      setActiveChapterIndex(i);
                       setIsChapterDropdownOpen(false);
                     }}
                     className={`w-full text-left p-2 rounded-xl transition ${
-                      activeChapter === ch 
+                      activeChapterIndex === i 
                         ? 'bg-cyan-950 text-cyan-300 font-bold border border-cyan-800' 
                         : 'text-slate-300 hover:bg-slate-800'
                     }`}
@@ -708,14 +747,14 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
           className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold shrink-0 transition flex items-center gap-1.5 shadow-md shadow-amber-950/40 hover:scale-105"
         >
           <Camera className="w-3.5 h-3.5" />
-          <span>📷 ચોપડીનો ફોટો પાડીને પૂછો</span>
+          <span>{t.aiPhotoAskBtn}</span>
         </button>
 
         <span className="text-[11px] font-bold text-slate-400 shrink-0 flex items-center gap-1">
           <Zap className="w-3 h-3 text-amber-400" />
-          ઝડપી પૂછો:
+          {t.aiQuickAskLabel}
         </span>
-        {QUICK_GREETINGS.map((qg, idx) => (
+        {quickGreetings.map((qg, idx) => (
           <button
             key={idx}
             onClick={() => handleSendQuery(qg.text, false)}
@@ -756,12 +795,12 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                     <span className="font-bold flex items-center gap-1">
                       {isUser ? (
                         <>
-                          <span>તમારો પ્રશ્ન</span>
-                          {msg.isVoiceInput && <span className="bg-white/20 px-1.5 py-0.2 rounded font-mono">🎙️ વોઇસ</span>}
-                          {msg.image && <span className="bg-amber-400/30 text-amber-200 px-1.5 py-0.2 rounded font-mono">📷 ફોટો</span>}
+                          <span>{t.aiYourQuestion}</span>
+                          {msg.isVoiceInput && <span className="bg-white/20 px-1.5 py-0.2 rounded font-mono">{t.aiVoiceTag}</span>}
+                          {msg.image && <span className="bg-amber-400/30 text-amber-200 px-1.5 py-0.2 rounded font-mono">{t.aiPhotoTag}</span>}
                         </>
                       ) : (
-                        <span className="text-cyan-300 font-bold">✨ લાઈવ AI ગુરુ</span>
+                        <span className="text-cyan-300 font-bold">✨ {t.aiGuruBadge}</span>
                       )}
                     </span>
                     <span>{msg.timestamp}</span>
@@ -789,7 +828,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                     ) : (
                       <div className="flex items-center gap-2 text-cyan-400 py-1">
                         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping inline-block" />
-                        <span>AI ગુરુ ફોટો/પ્રશ્ન તપાસીને જવાબ તૈયાર કરી રહ્યા છે...</span>
+                        <span>{t.aiThinkingText}</span>
                       </div>
                     )}
                   </div>
@@ -805,17 +844,17 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                               ? 'bg-purple-950 text-purple-300 border border-purple-600 animate-pulse shadow-md shadow-purple-950'
                               : 'bg-slate-950 hover:bg-slate-800 text-cyan-400 hover:text-cyan-300 border border-slate-800'
                           }`}
-                          title={isSpeakingThis ? 'અવાજ બંધ કરો' : 'આ અવાજમાં મોટેથી સાંભળો'}
+                          title={isSpeakingThis ? t.aiStopAudioBtn : t.aiListenAloudBtn}
                         >
                           {isSpeakingThis ? (
                             <>
                               <VolumeX className="w-3.5 h-3.5 text-purple-400" />
-                              <span>રોકો</span>
+                              <span>{t.aiStopAudioBtn}</span>
                             </>
                           ) : (
                             <>
                               <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
-                              <span>🔊 આ અવાજમાં સાંભળો</span>
+                              <span>{t.aiListenAloudBtn}</span>
                             </>
                           )}
                         </button>
@@ -833,7 +872,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                       <button
                         onClick={() => handleCopy(msg.id, msg.text)}
                         className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition"
-                        title="કૉપિ કરો"
+                        title={copiedId === msg.id ? t.guideCopiedBtn : t.guideCopyBtn}
                       >
                         {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
@@ -855,14 +894,20 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                 <img src={selectedImage} alt="Preview" className="w-full h-full object-cover" />
               </div>
               <div className="text-xs">
-                <p className="font-bold text-cyan-300 line-clamp-1">ચોપડી/ડાઉટનો ફોટો જોડાયેલ છે</p>
+                <p className="font-bold text-cyan-300 line-clamp-1">
+                  {language === 'en'
+                    ? 'Textbook / doubt photo attached'
+                    : language === 'hi'
+                    ? 'किताब / प्रश्न की फोटो संलग्न है'
+                    : 'ચોપડી/ડાઉટનો ફોટો જોડાયેલ છે'}
+                </p>
                 <p className="text-[10px] text-slate-400">{imageFileName || 'image.jpg'}</p>
               </div>
             </div>
             <button
               onClick={handleRemoveSelectedImage}
               className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 transition"
-              title="ફોટો હટાવો"
+              title={language === 'en' ? 'Remove photo' : language === 'hi' ? 'फोटो हटाएँ' : 'ફોટો હટાવો'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -878,13 +923,18 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                 <div className="w-6 h-6 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center font-bold">
                   <Mic className="w-3.5 h-3.5 animate-pulse" />
                 </div>
-                <span>હું સાંભળી રહ્યો છું: <span className="font-bold text-white">"{interimSpeech || 'પ્રશ્ન બોલો...'}"</span></span>
+                <span>
+                  {language === 'en' ? 'Listening:' : language === 'hi' ? 'मैं सुन रहा हूँ:' : 'હું સાંભળી રહ્યો છું:'}{' '}
+                  <span className="font-bold text-white">
+                    "{interimSpeech || (language === 'en' ? 'Speak your question...' : language === 'hi' ? 'अपना प्रश्न बोलें...' : 'પ્રશ્ન બોલો...')}"
+                  </span>
+                </span>
               </div>
               <button
                 onClick={stopListening}
                 className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-lg text-xs"
               >
-                થોભો
+                {language === 'en' ? 'Stop' : language === 'hi' ? 'रुकें' : 'થોભો'}
               </button>
             </div>
           )}
@@ -892,7 +942,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full min-w-0">
             {/* Voice & Photo Action Buttons */}
             <div className="flex items-center gap-2 shrink-0">
-              {/* 1. બોલવાનો ઓપ્શન (Voice Command Button) */}
+              {/* 1. Voice Command Button */}
               <button
                 onClick={toggleVoiceListening}
                 className={`px-3 py-2.5 sm:p-3 rounded-2xl text-white font-bold transition flex items-center justify-center gap-1.5 shrink-0 shadow-xl ${
@@ -900,17 +950,29 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                     ? 'bg-cyan-500 text-slate-950 animate-bounce shadow-cyan-950'
                     : 'bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-cyan-950/50 hover:scale-105 active:scale-95'
                 }`}
-                title={isListening ? 'માઇક્રોફોન બંધ કરો' : 'બોલીને પૂછો (Voice Command)'}
+                title={
+                  isListening
+                    ? language === 'en'
+                      ? 'Stop microphone'
+                      : language === 'hi'
+                      ? 'माइक्रोफ़ोन बंद करें'
+                      : 'માઇક્રોફોન બંધ કરો'
+                    : language === 'en'
+                    ? 'Ask by voice (Voice Command)'
+                    : language === 'hi'
+                    ? 'बोलकर पूछें (Voice Command)'
+                    : 'બોલીને પૂછો (Voice Command)'
+                }
               >
                 {isListening ? (
                   <>
                     <MicOff className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950" />
-                    <span className="text-xs font-black text-slate-950">બોલવાનું રોકો</span>
+                    <span className="text-xs font-black text-slate-950">{t.aiStopSpeakBtn}</span>
                   </>
                 ) : (
                   <>
                     <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-white animate-pulse" />
-                    <span className="text-xs font-black">બોલીને પૂછો</span>
+                    <span className="text-xs font-black">{t.aiSpeakBtn}</span>
                   </>
                 )}
               </button>
@@ -919,20 +981,20 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
               <button
                 onClick={() => cameraInputRef.current?.click()}
                 className="px-3 py-2.5 sm:p-3 bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 border border-slate-800 hover:border-amber-500/50 rounded-2xl transition shrink-0 shadow-sm flex items-center gap-1.5 text-xs font-bold"
-                title="કેમેરાથી ચોપડીનો ફોટો પાડો (Take Camera Photo)"
+                title={t.aiPhotoAskBtn}
               >
                 <Camera className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="sm:hidden">ફોટો</span>
+                <span className="sm:hidden">{t.aiPhotoBtnShort}</span>
               </button>
 
               {/* Gallery Button */}
               <button
                 onClick={() => galleryInputRef.current?.click()}
                 className="px-3 py-2.5 sm:p-3 bg-slate-900 hover:bg-slate-800 text-sky-400 hover:text-sky-300 border border-slate-800 hover:border-sky-500/50 rounded-2xl transition shrink-0 shadow-sm flex items-center gap-1.5 text-xs font-bold"
-                title="ગેલેરીમાંથી ફોટો પસંદ કરો (Pick from Gallery)"
+                title={t.aiGalleryBtnShort}
               >
                 <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="sm:hidden">ગેલેરી</span>
+                <span className="sm:hidden">{t.aiGalleryBtnShort}</span>
               </button>
             </div>
 
@@ -940,7 +1002,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
             <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
               <input
                 type="text"
-                placeholder={selectedImage ? "ફોટા સાથે પ્રશ્ન લખો..." : "અહીં તમારો પ્રશ્ન લખો..."}
+                placeholder={selectedImage ? t.aiInputPhotoPlaceholder : t.aiInputPlaceholder}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendQuery()}
@@ -952,17 +1014,29 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
                 onClick={() => handleSendQuery()}
                 disabled={isLoading || (!inputText.trim() && !selectedImage)}
                 className="px-4 py-3 bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 disabled:opacity-55 text-white font-extrabold text-xs sm:text-sm rounded-2xl transition shadow-lg shadow-indigo-950/40 flex items-center gap-1.5 shrink-0 cursor-pointer"
-                title="પ્રશ્ન મોકલો"
+                title={t.aiSendBtn}
               >
                 <Send className="w-4 h-4" />
-                <span>મોકલો</span>
+                <span>{t.aiSendBtn}</span>
               </button>
             </div>
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 flex-wrap gap-1">
-            <span>💡 સુવિધાઓ: 🎙️ માઇક બોલો | ✍️ લખાણ લખો | 📷 કેમેરા/ગેલેરી ફોટો ડાઉટ સોલ્વ.</span>
-            <span className="text-cyan-400 font-semibold">ગુરુજી અવાજ મોડ સક્રિય</span>
+            <span>
+              {language === 'en'
+                ? '💡 Features: 🎙️ Voice Input | ✍️ Type Question | 📷 Camera / Gallery Photo Doubt Solver'
+                : language === 'hi'
+                ? '💡 सुविधाएँ: 🎙️ बोलकर पूछें | ✍️ लिखकर पूछें | 📷 कैमरा/गैलरी फोटो प्रश्न समाधान'
+                : '💡 સુવિધાઓ: 🎙️ માઇક બોલો | ✍️ લખાણ લખો | 📷 કેમેરા/ગેલેરી ફોટો ડાઉટ સોલ્વ.'}
+            </span>
+            <span className="text-cyan-400 font-semibold">
+              {language === 'en'
+                ? 'AI Tutor Voice Mode Active'
+                : language === 'hi'
+                ? 'AI गुरु आवाज़ मोड सक्रिय'
+                : 'ગુરુજી અવાજ મોડ સક્રિય'}
+            </span>
           </div>
         </div>
       </div>

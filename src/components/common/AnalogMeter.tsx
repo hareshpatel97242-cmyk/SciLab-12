@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface AnalogMeterProps {
   type: 'ammeter' | 'voltmeter' | 'galvanometer';
@@ -22,6 +23,8 @@ export const AnalogMeter: React.FC<AnalogMeterProps> = ({
   gujaratiLabel,
   isCircuitClosed = true,
 }) => {
+  const { language } = useLanguage();
+  const rangeLabel = language === 'en' ? 'Range:' : language === 'hi' ? 'परास:' : 'રેન્જ:';
   // Angle range: -60 deg (min) to +60 deg (max) for standard 120-degree gauge dial
   // For Galvanometer: 0 is in the middle (-60 to +60, 0 at 0 deg)
   const isCenterZero = type === 'galvanometer';
@@ -165,7 +168,7 @@ export const AnalogMeter: React.FC<AnalogMeterProps> = ({
             {gujaratiLabel}
           </span>
           <span className="text-[9px] text-slate-400">
-            રેન્જ: 0 - {maxValue} {unit}
+            {rangeLabel} {minValue} - {maxValue} {unit}
           </span>
         </div>
         <div className="bg-slate-950 px-2 py-0.5 rounded border border-slate-700/80 font-mono text-emerald-400 font-bold text-xs tracking-wider shadow-inner">

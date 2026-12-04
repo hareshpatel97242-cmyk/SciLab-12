@@ -4,7 +4,13 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-registerSW({ immediate: true });
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  try {
+    registerSW({ immediate: true });
+  } catch (err) {
+    console.warn('Service worker registration skipped:', err);
+  }
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

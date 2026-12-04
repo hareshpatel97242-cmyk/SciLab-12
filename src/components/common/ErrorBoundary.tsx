@@ -52,6 +52,43 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         return this.props.fallback;
       }
 
+      let lang: 'gu' | 'en' | 'hi' = 'gu';
+      try {
+        const stored = localStorage.getItem('scilab12_app_language');
+        if (stored === 'en' || stored === 'hi' || stored === 'gu') {
+          lang = stored;
+        }
+      } catch {
+        // ignore storage access issues
+      }
+
+      const ui = lang === 'en'
+        ? {
+            title: 'Unexpected System Error (UI Exception)',
+            desc: 'This section could not be loaded due to an unexpected error. You can reload the page to try again.',
+            detailsLabel: 'Error Details:',
+            hideDetails: 'Hide Details',
+            showDetails: 'View Details',
+            reload: 'Reload Page',
+          }
+        : lang === 'hi'
+        ? {
+            title: 'सिस्टम में त्रुटि आई है (UI Exception)',
+            desc: 'किसी अप्रत्याशित समस्या के कारण यह अनुभाग लोड नहीं हो सका। आप रीलोड करके पुनः प्रयास कर सकते हैं।',
+            detailsLabel: 'त्रुटि विवरण:',
+            hideDetails: 'विवरण छिपाएँ',
+            showDetails: 'विवरण देखें',
+            reload: 'पुनः लोड करें (Reload)',
+          }
+        : {
+            title: 'સિસ્ટમમાં ક્ષતિ આવી છે (UI Exception)',
+            desc: 'કોઈ અણધારી તકલીફને કારણે આ વિભાગ લોડ થઈ શક્યો નથી. તમે રિફ્રેશ કરીને ફરીથી પ્રયાસ કરી શકો છો.',
+            detailsLabel: 'Error Details:',
+            hideDetails: 'વિગતો છુપાવો',
+            showDetails: 'વિગતો જુઓ',
+            reload: 'ફરીથી શરૂ કરો (Reload)',
+          };
+
       return (
         <div className="min-h-[400px] flex items-center justify-center p-6 bg-slate-950/90 text-slate-100 rounded-3xl border border-rose-900/50 shadow-2xl m-4">
           <div className="max-w-md w-full text-center space-y-4">
@@ -61,22 +98,22 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
             <div className="space-y-1.5">
               <h2 className="text-xl font-extrabold text-slate-100">
-                સિસ્ટમમાં ક્ષતિ આવી છે (UI Exception)
+                {ui.title}
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                કોઈ અણધારી તકલીફને કારણે આ વિભાગ લોડ થઈ શક્યો નથી. તમે રિફ્રેશ કરીને ફરીથી પ્રયાસ કરી શકો છો.
+                {ui.desc}
               </p>
             </div>
 
             {this.state.error && (
               <div className="text-left bg-slate-900 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-300 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-rose-400">
-                  <span>Error Details:</span>
+                  <span>{ui.detailsLabel}</span>
                   <button
                     onClick={() => this.setState((prev) => ({ showDetails: !prev.showDetails }))}
                     className="underline text-slate-400 hover:text-slate-200"
                   >
-                    {this.state.showDetails ? 'વિગતો છુપાવો' : 'વિગતો જુઓ'}
+                    {this.state.showDetails ? ui.hideDetails : ui.showDetails}
                   </button>
                 </div>
                 <p className="font-mono text-[11px] text-rose-300 break-words">
@@ -96,7 +133,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 className="px-5 py-2.5 bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600 text-white text-xs font-bold rounded-2xl shadow-lg shadow-sky-950/50 transition flex items-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>ફરીથી શરૂ કરો (Reload)</span>
+                <span>{ui.reload}</span>
               </button>
             </div>
           </div>

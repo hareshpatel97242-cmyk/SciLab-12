@@ -44,7 +44,7 @@ export type ExperimentId = PhysicsExperimentId | ChemistryExperimentId;
 export interface PracticalInfo {
   id: ExperimentId;
   subject: LabSubject;
-  section?: 'Section-A (વિભાગ-અ)' | 'Section-B (વિભાગ-બ)' | 'Inorganic (અકાર્બનિક)' | 'Volumetric (કદમાપક)' | 'Organic (કાર્બનિક)';
+  section?: string;
   title: string;
   gujaratiTitle: string;
   aim: string;
@@ -192,7 +192,7 @@ export interface StudentVoiceNote {
   timestamp: string;
   category: VoiceNoteCategory;
   transcript: string;
-  language: 'gu-IN' | 'en-IN';
+  language: 'gu-IN' | 'en-IN' | 'hi-IN';
   audioDurationSec?: number;
   audioBlobUrl?: string;
   readingsSummary?: string;
