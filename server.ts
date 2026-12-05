@@ -614,8 +614,10 @@ app.get("/api/agent/tools", (_req, res) => {
 
 // Open Agentic Web: Execute structured science tool
 app.post("/api/agent/execute", (req, res) => {
-  const { toolName, arguments: args = {} } = req.body || {};
-  const lang = resolveLanguage(req.body?.language || args?.language || "en");
+  const body = req.body || {};
+  const toolName = body.toolName || body.tool;
+  const args = body.arguments || body.args || {};
+  const lang = resolveLanguage(body.language || args?.language || "en");
 
   if (toolName === "list_practicals") {
     const subject = args.subject;

@@ -316,9 +316,15 @@ function AppContent() {
               setActiveTab('ai_mode');
             } else if (tab === 'physics') {
               setActiveSubject('physics');
+              if (CHEMISTRY_EXP_IDS.has(activeExperiment)) {
+                setActiveExperiment('ohms_law');
+              }
               setActiveTab('physics');
             } else if (tab === 'chemistry') {
               setActiveSubject('chemistry');
+              if (!CHEMISTRY_EXP_IDS.has(activeExperiment)) {
+                setActiveExperiment('titration_acid_base');
+              }
               setActiveTab('chemistry');
             } else if (tab === 'journal') {
               setActiveTab('journal');
@@ -381,6 +387,9 @@ function AppContent() {
           <button
             onClick={() => {
               setActiveSubject('physics');
+              if (CHEMISTRY_EXP_IDS.has(activeExperiment)) {
+                setActiveExperiment('ohms_law');
+              }
               setActiveTab('physics');
             }}
             className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
@@ -393,6 +402,9 @@ function AppContent() {
           <button
             onClick={() => {
               setActiveSubject('chemistry');
+              if (!CHEMISTRY_EXP_IDS.has(activeExperiment)) {
+                setActiveExperiment('titration_acid_base');
+              }
               setActiveTab('chemistry');
             }}
             className={`flex flex-col items-center gap-1 text-[10px] font-bold ${

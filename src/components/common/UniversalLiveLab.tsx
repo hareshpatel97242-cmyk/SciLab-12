@@ -64,7 +64,7 @@ export const UniversalLiveLab: React.FC<UniversalLiveLabProps> = ({
     return <MeterBridgeLab />;
   }
   if (practicalId === 'titration_acid_base' || practicalId === 'redox_titration_mohr' || practicalId === 'redox_titration_oxalic') {
-    return <TitrationLab />;
+    return <TitrationLab practicalId={practicalId} />;
   }
   if (
     practicalId === 'p12_dual_nature' ||

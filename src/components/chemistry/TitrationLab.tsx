@@ -18,10 +18,330 @@ import confetti from 'canvas-confetti';
 import { TitrationObservation } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 
-export const TitrationLab: React.FC = () => {
+export type TitrationPracticalId =
+  | 'titration_acid_base'
+  | 'redox_titration_mohr'
+  | 'redox_titration_oxalic';
+
+interface TitrationLabProps {
+  practicalId?: string;
+}
+
+export const TitrationLab: React.FC<TitrationLabProps> = ({ practicalId = 'titration_acid_base' }) => {
   const { language } = useLanguage();
   const tr = (gu: string, en: string, hi: string) =>
     language === 'en' ? en : language === 'hi' ? hi : gu;
+
+  const mode: TitrationPracticalId =
+    practicalId === 'redox_titration_mohr' || practicalId === 'redox_titration_oxalic'
+      ? practicalId
+      : 'titration_acid_base';
+
+  const isRedox = mode !== 'titration_acid_base';
+
+  const modeConfig = (() => {
+    if (mode === 'redox_titration_mohr') {
+      return {
+        title: tr(
+          'રેડોક્ષ અનુમાપન (KMnO₄ vs મોહર ક્ષાર)',
+          "Redox Volumetric Titration (KMnO₄ vs Mohr's Salt)",
+          'रेडॉक्स अनुमापन (KMnO₄ बनाम मोहर लवण)'
+        ),
+        badge: tr('KMnO₄ vs 0.05 M મોહર ક્ષાર', "KMnO₄ vs 0.05 M Mohr's Salt", 'KMnO₄ बनाम 0.05 M मोहर लवण'),
+        subtitle: tr(
+          'સ્વયં સૂચક: KMnO₄ | માધ્યમ: મંદ H₂SO₄ | રંગ પરિવર્તન: રંગહીન → કાયમી આછો ગુલાબી',
+          'Self-Indicator: KMnO₄ | Medium: dil. H₂SO₄ | Color Change: Colorless → Permanent Faint Pink',
+          'स्व-सूचक: KMnO₄ | माध्यम: तनु H₂SO₄ | रंग परिवर्तन: रंगहीन → स्थायी हल्का गुलाबी'
+        ),
+        pipetteShort: '10 ml Mohr',
+        flaskSampleLabel: tr('10 ml 0.05 M મોહર ક્ષાર', "10 ml 0.05 M Mohr's Salt", '10 ml 0.05 M मोहर लवण'),
+        step1Title: tr('પગલું ૧: મોહર ક્ષાર લો', "Step 1: Pipette Mohr's Salt", 'चरण 1: मोहर लवण लें'),
+        step1Desc: tr(
+          'પીપેટ વડે ચોક્કસ 10 ml 0.05 M મોહર ક્ષાર (FAS) દ્રાવણ કોનિકલ ફ્લાસ્કમાં ઉમેરો.',
+          "Pipette exactly 10 ml of 0.05 M Mohr's Salt (FAS) solution into the conical flask.",
+          'पिपेट से ठीक 10 ml 0.05 M मोहर लवण (FAS) विलयन कोनिकल फ्लास्क में डालें।'
+        ),
+        step1BtnAdded: tr('✓ 10 ml મોહર ક્ષાર ઉમેરાયો', "✓ 10 ml Mohr's Salt Added", '✓ 10 ml मोहर लवण डाला गया'),
+        step1BtnIdle: tr('પીપેટ વડે 10 ml મોહર ક્ષાર ઉમેરો', "Add 10 ml Mohr's Salt via Pipette", 'पिपेट से 10 ml मोहर लवण डालें'),
+        step2Title: tr('પગલું ૨: મંદ H₂SO₄ ઉમેરો', 'Step 2: Add dil. H₂SO₄', 'चरण 2: तनु H₂SO₄ डालें'),
+        step2Desc: tr(
+          '૧ ટેસ્ટ ટ્યુબ મંદ H₂SO₄ ઉમેરો. અહીં KMnO₄ પોતે જ સ્વયં સૂચક (Self-indicator) છે.',
+          'Add 1 test tube of dilute H₂SO₄. No external indicator is needed — KMnO₄ is a self-indicator.',
+          '1 टेस्ट ट्यूब तनु H₂SO₄ डालें। यहाँ KMnO₄ स्वयं एक स्व-सूचक (Self-indicator) है।'
+        ),
+        step2BtnAdded: tr('✓ મંદ H₂SO₄ ઉમેરાયો (Self-Indicator)', '✓ dil. H₂SO₄ Added (Self-Indicator)', '✓ तनु H₂SO₄ डाला गया (स्व-सूचक)'),
+        step2BtnLoading: tr('મંદ H₂SO₄ ઉમેરાય છે...', 'Adding dil. H₂SO₄...', 'तनु H₂SO₄ डाला जा रहा है...'),
+        step2BtnIdle: tr('મંદ H₂SO₄ ઉમેરો (અમ્લીય માધ્યમ)', 'Add dil. H₂SO₄ (Acidic Medium)', 'तनु H₂SO₄ डालें (अम्लीय माध्यम)'),
+        step2InfoLabel: tr('માધ્યમ અને સૂચક:', 'Medium & Indicator:', 'माध्यम एवं सूचक:'),
+        step2InfoAdded: tr('મંદ H₂SO₄ + KMnO₄ સ્વયં સૂચક', 'dil. H₂SO₄ + KMnO₄ Self-Indicator', 'तनु H₂SO₄ + KMnO₄ स्व-सूचक'),
+        step3Title: tr('પગલું ૩: બ્યુરેટ વાલ્વ નિયંત્રણ (KMnO₄)', 'Step 3: Burette Stopcock (KMnO₄)', 'चरण 3: ब्यूरेट वाल्व नियंत्रण (KMnO₄)'),
+        step3Desc: tr(
+          'વાલ્વ ખોલી બુંદ-બુંદ અજ્ઞાત KMnO₄ ઉમેરો અને ફ્લાસ્ક હલાવતા રહો.',
+          'Open stopcock to add KMnO₄ drop-by-drop and swirl the flask continuously.',
+          'वाल्व खोलकर बूंद-बूंद KMnO₄ डालें और फ्लास्क लगातार हिलाते रहें।'
+        ),
+        buretteSolution: tr('અજ્ઞાત KMnO₄ દ્રાવણ (જાંબલી)', 'Unknown KMnO₄ (Deep Purple)', 'अज्ञात KMnO₄ विलयन (बैंगनी)'),
+        buretteShortName: 'KMnO₄',
+        tableSubtitle: tr('બ્યુરેટ રીડિંગ્સ અને વપરાયેલ KMnO₄ નું કદ', 'Burette readings and volume of KMnO₄ used', 'ब्यूरेट रीडिंग और प्रयुक्त KMnO₄ का आयतन'),
+        tableVolHeader: tr('વપરાયેલ KMnO₄ V (ml)', 'KMnO₄ Used V (ml)', 'प्रयुक्त KMnO₄ V (ml)'),
+        emptyTableHint: tr(
+          'હજુ સુધી કોઈ ટ્રાયલ નોંધાયેલ નથી. મોહર ક્ષાર અને મંદ H₂SO₄ ઉમેરી KMnO₄ વડે ટાઇટ્રેશન કરી રીડિંગ નોંધો.',
+          "No trials recorded yet. Add Mohr's Salt & dil. H₂SO₄, titrate with KMnO₄ to end-point, and record.",
+          'अभी तक कोई परीक्षण दर्ज नहीं है। मोहर लवण और तनु H₂SO₄ डालकर KMnO₄ से अनुमापन करें।'
+        ),
+        buretteFillColor: 'rgba(147, 51, 234, 0.72)',
+        buretteDropColor: '#c026d3',
+        buretteStrokeColor: '#a855f7',
+        meniscusLabel: tr('મેનિસ્કસ રીડિંગ (ઉપલી સપાટી - KMnO₄)', 'Meniscus Reading (Upper Meniscus)', 'मेनिस्कस रीडिंग (ऊपरी सतह - KMnO₄)'),
+        expectedHint: tr('અપેક્ષિત કદ: ~10.0 ml KMnO₄', 'Expected Volume: ~10.0 ml KMnO₄', 'अपेक्षित आयतन: ~10.0 ml KMnO₄'),
+        unknownDesc: tr('અજ્ઞાત KMnO₄ ની મોલારિટી (M)', 'Molarity of Unknown KMnO₄ (M)', 'अज्ञात KMnO₄ की मोलरता (M)'),
+        formulaHeading: tr('રેડોક્ષ મોલારિટી સૂત્ર:', 'Redox Molarity Formula:', 'रेडॉक्स मोलरता सूत्र:'),
+        formulaExpr: 'M(KMnO₄) = (M(Mohr) · V(Mohr)) / (5 · V(KMnO₄))',
+        knownVolLabel: tr('V₁ (મોહર ક્ષાર કદ):', "V₁ (Mohr's Salt Vol):", 'V₁ (मोहर लवण आयतन):'),
+        knownMolLabel: tr('M₁ (મોહર ક્ષાર મોલારિટી):', "M₁ (Mohr's Salt Molarity):", 'M₁ (मोहर लवण मोलरता):'),
+        knownMolValue: '0.05 M',
+        buretteVolLabel: tr('V₂ (વપરાયેલ KMnO₄):', 'V₂ (KMnO₄ Used):', 'V₂ (प्रयुक्त KMnO₄):'),
+        unknownMolLabel: tr('M₂ (KMnO₄ ની મોલારિટી):', 'M₂ (Molarity of KMnO₄):', 'M₂ (KMnO₄ की मोलरता):'),
+        computeUnknownMolarity: (v2: number) => (v2 > 0 ? (0.05 * 10.0) / (5 * v2) : 0),
+        defaultResultMolarity: '0.010',
+        resultPrefix: tr(
+          '✓ પરિણામ: આપેલા અજ્ઞાત KMnO₄ દ્રાવણની મોલારિટી = ',
+          '✓ Result: Molarity of the given KMnO₄ solution is ',
+          '✓ परिणाम: दिए गए अज्ञात KMnO₄ विलयन की मोलरता = '
+        ),
+        theoryTitle: tr(
+          'રેડોક્ષ પૃથક્કરણ: KMnO₄ વિરુદ્ધ મોહર ક્ષાર',
+          "Redox Titration: KMnO₄ vs Mohr's Salt",
+          'रेडॉक्स अनुमापन: KMnO₄ बनाम मोहर लवण'
+        ),
+        aimText: tr(
+          'પ્રમાણિત 0.05 M ફેરસ એમોનિયમ સલ્ફેટ (મોહર ક્ષાર) ના દ્રાવણ સામે અનુમાપન કરી અજ્ઞાત KMnO₄ દ્રાવણની મોલારિટી અને સાંદ્રતા (g/L) નક્કી કરવી.',
+          "To determine the molarity and strength (g/L) of a given unknown KMnO₄ solution by titrating it against standard 0.05 M Ferrous Ammonium Sulphate (Mohr's Salt).",
+          '0.05 M मानक फेरस अमोनियम सल्फेट (मोहर लवण) के विलयन के साथ अनुमापन करके अज्ञात KMnO₄ विलयन की मोलरता (M) ज्ञात करना।'
+        ),
+        reactionText: tr(
+          '2KMnO₄ + 3H₂SO₄ + 10FeSO₄ → K₂SO₄ + 2MnSO₄ + 5Fe₂(SO₄)₃ + 8H₂O',
+          '2KMnO₄ + 3H₂SO₄ + 10FeSO₄ → K₂SO₄ + 2MnSO₄ + 5Fe₂(SO₄)₃ + 8H₂O',
+          '2KMnO₄ + 3H₂SO₄ + 10FeSO₄ → K₂SO₄ + 2MnSO₄ + 5Fe₂(SO₄)₃ + 8H₂O'
+        ),
+        chemicalsText: tr(
+          '- અજ્ઞાત KMnO₄ દ્રાવણ, 0.05 M મોહર ક્ષાર, મંદ H₂SO₄ (સ્વયં સૂચક).',
+          "- Unknown KMnO₄ solution, 0.05 M Mohr's Salt solution, dilute H₂SO₄ (Self-indicator).",
+          '- अज्ञात KMnO₄ विलयन, 0.05 M मोहर लवण विलयन, तनु H₂SO₄ (स्व-सूचक)।'
+        ),
+        colorRule1: tr(
+          '- એસિડિક માધ્યમમાં MnO₄⁻ આયન Fe²⁺ નું ઓક્સિડેશન કરી પોતે રંગહીન Mn²⁺ માં ફેરવાય છે.',
+          '- In acidic medium, purple MnO₄⁻ oxidizes Fe²⁺ to Fe³⁺ and reduces to colorless Mn²⁺.',
+          '- अम्लीय माध्यम में बैंगनी MnO₄⁻ आयन Fe²⁺ को ऑक्सीकृत कर स्वयं रंगहीन Mn²⁺ में बदल जाता है।'
+        ),
+        colorRule2: tr(
+          '- બધા જ Fe²⁺ વપરાઈ ગયા બાદ KMnO₄ નું એક વધારાનું ટીપું કાયમી ',
+          '- Once all Fe²⁺ is oxidized, one extra drop of KMnO₄ gives a permanent ',
+          '- सभी Fe²⁺ के ऑक्सीकरण के बाद KMnO₄ की एक अतिरिक्त बूंद स्थायी '
+        )
+      };
+    }
+
+    if (mode === 'redox_titration_oxalic') {
+      return {
+        title: tr(
+          'રેડોક્ષ અનુમાપન (KMnO₄ vs ઓક્ઝેલિક એસિડ)',
+          'Redox Volumetric Titration (KMnO₄ vs Oxalic Acid)',
+          'रेडॉक्स अनुमापन (KMnO₄ बनाम ऑक्सैलिक अम्ल)'
+        ),
+        badge: tr('KMnO₄ vs 0.05 M ઓક્ઝેલિક એસિડ (60°C)', 'KMnO₄ vs 0.05 M Oxalic Acid (60°C)', 'KMnO₄ बनाम 0.05 M ऑक्सैलिक अम्ल (60°C)'),
+        subtitle: tr(
+          'સ્વયં સૂચક: KMnO₄ | માધ્યમ: મંદ H₂SO₄ + 60°C તાપમાન | રંગ પરિવર્તન: રંગહીન → કાયમી આછો ગુલાબી',
+          'Self-Indicator: KMnO₄ | Medium: dil. H₂SO₄ + 60°C Warm | Color Change: Colorless → Permanent Faint Pink',
+          'स्व-सूचक: KMnO₄ | माध्यम: तनु H₂SO₄ + 60°C गर्म | रंग परिवर्तन: रंगहीन → स्थायी हल्का गुलाबी'
+        ),
+        pipetteShort: '10 ml Oxalic',
+        flaskSampleLabel: tr('10 ml 0.05 M ઓક્ઝેલિક એસિડ', '10 ml 0.05 M Oxalic Acid', '10 ml 0.05 M ऑक्सैलिक अम्ल'),
+        step1Title: tr('પગલું ૧: ઓક્ઝેલિક એસિડ લો', 'Step 1: Pipette Oxalic Acid', 'चरण 1: ऑक्सैलिक अम्ल लें'),
+        step1Desc: tr(
+          'પીપેટ વડે ચોક્કસ 10 ml 0.05 M ઓક્ઝેલિક એસિડ કોનિકલ ફ્લાસ્કમાં ઉમેરો.',
+          'Pipette exactly 10 ml of 0.05 M Oxalic Acid into the conical flask.',
+          'पिपेट से ठीक 10 ml 0.05 M ऑक्सैलिक अम्ल कोनिकल फ्लास्क में डालें।'
+        ),
+        step1BtnAdded: tr('✓ 10 ml ઓક્ઝેલિક એસિડ ઉમેરાયો', '✓ 10 ml Oxalic Acid Added', '✓ 10 ml ऑक्सैलिक अम्ल डाला गया'),
+        step1BtnIdle: tr('પીપેટ વડે 10 ml ઓક્ઝેલિક એસિડ ઉમેરો', 'Add 10 ml Oxalic Acid via Pipette', 'पिपेट से 10 ml ऑक्सैलिक अम्ल डालें'),
+        step2Title: tr('પગલું ૨: મંદ H₂SO₄ + 60°C ગરમ કરો', 'Step 2: Add dil. H₂SO₄ & Warm (60°C)', 'चरण 2: तनु H₂SO₄ डालें व 60°C गर्म करें'),
+        step2Desc: tr(
+          'મંદ H₂SO₄ ઉમેરી ફ્લાસ્કને 60°C સુધી ગરમ કરો જેથી KMnO₄ સાથેની પ્રક્રિયા ઝડપી બને.',
+          'Add dilute H₂SO₄ and warm to ~60°C to speed up reaction rate (KMnO₄ acts as self-indicator).',
+          'तनु H₂SO₄ डालें और ~60°C तक गर्म करें ताकि KMnO₄ के साथ अभिक्रिया तेज हो।'
+        ),
+        step2BtnAdded: tr('✓ મંદ H₂SO₄ ઉમેરાયો અને 60°C ગરમ થયું', '✓ dil. H₂SO₄ Added & Warmed (60°C)', '✓ तनु H₂SO₄ डाला और 60°C गर्म किया'),
+        step2BtnLoading: tr('H₂SO₄ ઉમેરી 60°C ગરમ થાય છે...', 'Adding H₂SO₄ & Warming...', 'H₂SO₄ डालकर गर्म किया जा रहा है...'),
+        step2BtnIdle: tr('મંદ H₂SO₄ ઉમેરો અને 60°C ગરમ કરો', 'Add dil. H₂SO₄ & Warm Flask', 'तनु H₂SO₄ डालें व गर्म करें'),
+        step2InfoLabel: tr('માધ્યમ અને તાપમાન:', 'Medium & Temp:', 'माध्यम एवं तापमान:'),
+        step2InfoAdded: tr('મંદ H₂SO₄ + 60°C (સ્વયં સૂચક)', 'dil. H₂SO₄ + 60°C (Self-Indicator)', 'तनु H₂SO₄ + 60°C (स्व-सूचक)'),
+        step3Title: tr('પગલું ૩: બ્યુરેટ વાલ્વ નિયંત્રણ (KMnO₄)', 'Step 3: Burette Stopcock (KMnO₄)', 'चरण 3: ब्यूरेट वाल्व नियंत्रण (KMnO₄)'),
+        step3Desc: tr(
+          'ગરમ ફ્લાસ્કમાં બુંદ-બુંદ અજ્ઞાત KMnO₄ ઉમેરો અને સતત હલાવતા રહો.',
+          'Add KMnO₄ drop-by-drop into the warm flask and swirl until permanent light pink.',
+          'गर्म फ्लास्क में बूंद-बूंद KMnO₄ डालें और स्थायी हल्का गुलाबी रंग आने तक हिलाएं।'
+        ),
+        buretteSolution: tr('અજ્ઞાત KMnO₄ દ્રાવણ (જાંબલી)', 'Unknown KMnO₄ (Deep Purple)', 'अज्ञात KMnO₄ विलयन (बैंगनी)'),
+        buretteShortName: 'KMnO₄',
+        tableSubtitle: tr('બ્યુરેટ રીડિંગ્સ અને વપરાયેલ KMnO₄ નું કદ', 'Burette readings and volume of KMnO₄ used', 'ब्यूरेट रीडिंग और प्रयुक्त KMnO₄ का आयतन'),
+        tableVolHeader: tr('વપરાયેલ KMnO₄ V (ml)', 'KMnO₄ Used V (ml)', 'प्रयुक्त KMnO₄ V (ml)'),
+        emptyTableHint: tr(
+          'હજુ સુધી કોઈ ટ્રાયલ નોંધાયેલ નથી. ઓક્ઝેલિક એસિડ અને મંદ H₂SO₄ ઉમેરી KMnO₄ વડે ટાઇટ્રેશન કરો.',
+          'No trials recorded yet. Add Oxalic Acid & dil. H₂SO₄, warm to 60°C, and titrate with KMnO₄.',
+          'अभी तक कोई परीक्षण दर्ज नहीं है। ऑक्सैलिक अम्ल व तनु H₂SO₄ डालकर KMnO₄ से अनुमापन करें।'
+        ),
+        buretteFillColor: 'rgba(147, 51, 234, 0.72)',
+        buretteDropColor: '#c026d3',
+        buretteStrokeColor: '#a855f7',
+        meniscusLabel: tr('મેનિસ્કસ રીડિંગ (ઉપલી સપાટી - KMnO₄)', 'Meniscus Reading (Upper Meniscus)', 'मेनिस्कस रीडिंग (ऊपरी सतह - KMnO₄)'),
+        expectedHint: tr('અપેક્ષિત કદ: ~10.0 ml KMnO₄', 'Expected Volume: ~10.0 ml KMnO₄', 'अपेक्षित आयतन: ~10.0 ml KMnO₄'),
+        unknownDesc: tr('અજ્ઞાત KMnO₄ ની મોલારિટી (M)', 'Molarity of Unknown KMnO₄ (M)', 'अज्ञात KMnO₄ की मोलरता (M)'),
+        formulaHeading: tr('રેડોક્ષ મોલારિટી સૂત્ર:', 'Redox Molarity Formula:', 'रेडॉक्स मोलरता सूत्र:'),
+        formulaExpr: 'M(KMnO₄) = (M(Oxalic) · V(Oxalic) · 2) / (5 · V(KMnO₄))',
+        knownVolLabel: tr('V₁ (ઓક્ઝેલિક એસિડ કદ):', 'V₁ (Oxalic Acid Vol):', 'V₁ (ऑक्सैलिक अम्ल आयतन):'),
+        knownMolLabel: tr('M₁ (ઓક્ઝેલિક મોલારિટી):', 'M₁ (Oxalic Molarity):', 'M₁ (ऑक्सैलिक मोलरता):'),
+        knownMolValue: '0.05 M',
+        buretteVolLabel: tr('V₂ (વપરાયેલ KMnO₄):', 'V₂ (KMnO₄ Used):', 'V₂ (प्रयुक्त KMnO₄):'),
+        unknownMolLabel: tr('M₂ (KMnO₄ ની મોલારિટી):', 'M₂ (Molarity of KMnO₄):', 'M₂ (KMnO₄ की मोलरता):'),
+        computeUnknownMolarity: (v2: number) => (v2 > 0 ? (0.05 * 10.0 * 2) / (5 * v2) : 0),
+        defaultResultMolarity: '0.020',
+        resultPrefix: tr(
+          '✓ પરિણામ: આપેલા અજ્ઞાત KMnO₄ દ્રાવણની મોલારિટી = ',
+          '✓ Result: Molarity of the given KMnO₄ solution is ',
+          '✓ परिणाम: दिए गए अज्ञात KMnO₄ विलयन की मोलरता = '
+        ),
+        theoryTitle: tr(
+          'રેડોક્ષ પૃથક્કરણ: KMnO₄ વિરુદ્ધ ઓક્ઝેલિક એસિડ',
+          'Redox Titration: KMnO₄ vs Oxalic Acid',
+          'रेडॉक्स अनुमापन: KMnO₄ बनाम ऑक्सैलिक अम्ल'
+        ),
+        aimText: tr(
+          'પ્રમાણિત 0.05 M ઓક્ઝેલિક એસિડના દ્રાવણ સામે અનુમાપન કરી અજ્ઞાત KMnO₄ દ્રાવણની મોલારિટી અને સાંદ્રતા (g/L) નક્કી કરવી.',
+          'To determine the molarity and strength (g/L) of a given unknown KMnO₄ solution by titrating it against standard 0.05 M Oxalic Acid at 60°C.',
+          '0.05 M मानक ऑक्सैलिक अम्ल विलयन के साथ 60°C पर अनुमापन करके अज्ञात KMnO₄ विलयन की मोलरता (M) ज्ञात करना।'
+        ),
+        reactionText: tr(
+          '2KMnO₄ + 3H₂SO₄ + 5(COOH)₂ → K₂SO₄ + 2MnSO₄ + 10CO₂ + 8H₂O',
+          '2KMnO₄ + 3H₂SO₄ + 5(COOH)₂ → K₂SO₄ + 2MnSO₄ + 10CO₂ + 8H₂O',
+          '2KMnO₄ + 3H₂SO₄ + 5(COOH)₂ → K₂SO₄ + 2MnSO₄ + 10CO₂ + 8H₂O'
+        ),
+        chemicalsText: tr(
+          '- અજ્ઞાત KMnO₄ દ્રાવણ, 0.05 M ઓક્ઝેલિક એસિડ, મંદ H₂SO₄, બર્નર (60°C).',
+          '- Unknown KMnO₄ solution, 0.05 M Oxalic Acid solution, dilute H₂SO₄, heating to 60°C.',
+          '- अज्ञात KMnO₄ विलयन, 0.05 M ऑक्सैलिक अम्ल, तनु H₂SO₄, 60°C ताप।'
+        ),
+        colorRule1: tr(
+          '- 60°C તાપમાને એસિડિક માધ્યમમાં MnO₄⁻ આયન ઓક્ઝેલેટનું CO₂ માં ઓક્સિડેશન કરી પોતે રંગહીન Mn²⁺ બને છે.',
+          '- At 60°C in acidic medium, purple MnO₄⁻ oxidizes oxalate to CO₂ and reduces to colorless Mn²⁺.',
+          '- 60°C पर अम्लीय माध्यम में MnO₄⁻ ऑक्सैलेट को CO₂ में ऑक्सीकृत कर स्वयं रंगहीन Mn²⁺ बन जाता है।'
+        ),
+        colorRule2: tr(
+          '- ઓક્ઝેલિક એસિડ પૂર્ણ થતાં જ KMnO₄ નું એક વધારાનું ટીપું કાયમી ',
+          '- Upon complete oxidation of oxalic acid, one extra drop of KMnO₄ yields a permanent ',
+          '- ऑक्सैलिक अम्ल समाप्त होते ही KMnO₄ की एक अतिरिक्त बूंद स्थायी '
+        )
+      };
+    }
+
+    return {
+      title: tr('એસિડ-બેઇઝ અનુમાપન (Acid-Base Titration)', 'Acid-Base Volumetric Titration', 'अम्ल-क्षार अनुमापन (Acid-Base Titration)'),
+      badge: '0.1 M HCl vs 0.1 M NaOH',
+      subtitle: tr(
+        'સૂચક: ફેનોલ્ફથેલીન (Phenolphthalein) | રંગ પરિવર્તન: રંગહીન → આછો ગુલાબી',
+        'Indicator: Phenolphthalein | Color Change: Colorless → Faint Permanent Pink',
+        'सूचक: फिनोलफ्थेलिन (Phenolphthalein) | रंग परिवर्तन: रंगहीन → हल्का गुलाबी'
+      ),
+      pipetteShort: '10 ml HCl',
+      flaskSampleLabel: '10 ml 0.1 M HCl',
+      step1Title: tr('પગલું ૧: એસિડ લો', 'Step 1: Pipette Acid', 'चरण 1: अम्ल लें'),
+      step1Desc: tr(
+        'પીપેટ વડે ચોક્કસ 10 ml 0.1M HCl એસિડ કોનિકલ ફ્લાસ્કમાં ઉમેરો.',
+        'Pipette exactly 10 ml of 0.1M HCl solution into the conical flask.',
+        'पिपेट से ठीक 10 ml 0.1M HCl अम्ल कोनिकल फ्लास्क में डालें।'
+      ),
+      step1BtnAdded: tr('✓ 10 ml HCl ઉમેરાઈ ગયું', '✓ 10 ml HCl Added', '✓ 10 ml HCl डाला गया'),
+      step1BtnIdle: tr('પીપેટ વડે 10 ml HCl ઉમેરો', 'Add 10 ml HCl via Pipette', 'पिपेट से 10 ml HCl डालें'),
+      step2Title: tr('પગલું ૨: સૂચક ઉમેરો', 'Step 2: Add Indicator', 'चरण 2: सूचक डालें'),
+      step2Desc: tr(
+        'ડ્રોપર વડે ૨-૩ ટીપાં ફેનોલ્ફથેલીન (Phenolphthalein) સૂચક ઉમેરો.',
+        'Add 2–3 drops of Phenolphthalein indicator using the dropper.',
+        'ड्रॉपर से 2–3 बूंद फिनोलफ्थेलिन (Phenolphthalein) सूचक डालें।'
+      ),
+      step2BtnAdded: tr('✓ સૂચકના ટીપાં ઉમેરાયા', '✓ Indicator Drops Added', '✓ सूचक की बूंदें डाली गईं'),
+      step2BtnLoading: tr('સૂચક ઉમેરાય છે...', 'Adding Indicator...', 'सूचक डाला जा रहा है...'),
+      step2BtnIdle: tr('ફેનોલ્ફથેલીનના ૨-૩ ટીપાં ઉમેરો', 'Add 2–3 Drops Phenolphthalein', 'फिनोलफ्थेलिन की 2–3 बूंदें डालें'),
+      step2InfoLabel: tr('સૂચક (Indicator):', 'Indicator:', 'सूचक (Indicator):'),
+      step2InfoAdded: '',
+      step3Title: tr('પગલું ૩: બ્યુરેટ વાલ્વ નિયંત્રણ (NaOH)', 'Step 3: Burette Stopcock (NaOH)', 'चरण 3: ब्यूरेट वाल्व नियंत्रण (NaOH)'),
+      step3Desc: tr(
+        'વાલ્વ ખોલી બુંદ-બુંદ 0.1M NaOH ઉમેરો અને ફ્લાસ્ક હલાવતા રહો.',
+        'Open stopcock to add 0.1M NaOH drop-by-drop and swirl the flask.',
+        'वाल्व खोलकर बूंद-बूंद 0.1M NaOH डालें और फ्लास्क हिलाते रहें।'
+      ),
+      buretteSolution: '0.1 M NaOH',
+      buretteShortName: 'NaOH',
+      tableSubtitle: tr('બ્યુરેટ રીડિંગ્સ અને વપરાયેલ NaOH નું કદ', 'Burette readings and volume of NaOH used', 'ब्यूरेट रीडिंग और प्रयुक्त NaOH का आयतन'),
+      tableVolHeader: tr('વપરાયેલ NaOH V (ml)', 'Volume Used V (ml)', 'प्रयुक्त NaOH V (ml)'),
+      emptyTableHint: tr(
+        'હજુ સુધી કોઈ ટ્રાયલ નોંધાયેલ નથી. એસિડ અને સૂચક ઉમેરી ટાઇટ્રેશન કરી રીડિંગ નોંધો.',
+        'No trials recorded yet. Add acid & indicator, titrate to end-point, and record your reading.',
+        'अभी तक कोई परीक्षण दर्ज नहीं है। अम्ल और सूचक डालकर अनुमापन करें और रीडिंग दर्ज करें।'
+      ),
+      buretteFillColor: 'rgba(56, 189, 248, 0.4)',
+      buretteDropColor: '#38bdf8',
+      buretteStrokeColor: '#38bdf8',
+      meniscusLabel: tr('મેનિસ્કસ રીડિંગ (અંતર્ગોળ સપાટી)', 'Meniscus Reading (Lower Concave)', 'मेनिस्कस रीडिंग (अवतल सतह)'),
+      expectedHint: tr('અપેક્ષિત કદ: ~10.0 ml NaOH', 'Expected Volume: ~10.0 ml NaOH', 'अपेक्षित आयतन: ~10.0 ml NaOH'),
+      unknownDesc: tr('અજ્ઞાત HCl ની સાંદ્રતા (M / N)', 'Concentration of Unknown HCl (M / N)', 'अज्ञात HCl की सांद्रता (M / N)'),
+      formulaHeading: tr('તટસ્થીકરણ સૂત્ર:', 'Neutralization Formula:', 'उदासीनीकरण सूत्र:'),
+      formulaExpr: 'M₁ · V₁ (HCl) = M₂ · V₂ (NaOH)',
+      knownVolLabel: tr('V₁ (HCl નું કદ):', 'V₁ (Volume of HCl):', 'V₁ (HCl का आयतन):'),
+      knownMolLabel: tr('M₂ (NaOH ની મોલારિટી):', 'M₂ (Molarity of NaOH):', 'M₂ (NaOH की मोलरता):'),
+      knownMolValue: '0.10 M',
+      buretteVolLabel: tr('V₂ (વપરાયેલ NaOH):', 'V₂ (NaOH Used):', 'V₂ (प्रयुक्त NaOH):'),
+      unknownMolLabel: tr('M₁ (HCl ની મોલારિટી):', 'M₁ (Molarity of HCl):', 'M₁ (HCl की मोलरता):'),
+      computeUnknownMolarity: (v2: number) => (v2 > 0 ? (0.1 * v2) / 10.0 : 0),
+      defaultResultMolarity: '0.100',
+      resultPrefix: tr(
+        '✓ પરિણામ: આપેલા હાઇડ્રોક્લોરિક એસિડ (HCl) ના દ્રાવણની મોલારિટી = ',
+        '✓ Result: The molarity of the given HCl solution is ',
+        '✓ परिणाम: दिए गए हाइड्रोक्लोरिक अम्ल (HCl) विलयन की मोलरता = '
+      ),
+      theoryTitle: tr(
+        'કદમાપક પૃથક્કરણ: એસિડ-બેઇઝ અનુમાપન (Titration)',
+        'Volumetric Analysis: Acid-Base Titration',
+        'आयतनात्मक विश्लेषण: अम्ल-क्षार अनुमापन (Titration)'
+      ),
+      aimText: tr(
+        '0.1 M સોડિયમ હાઇડ્રોક્સાઇડ (NaOH) ના પ્રમાણિત દ્રાવણનો ઉપયોગ કરીને આપેલા અજ્ઞાત હાઇડ્રોક્લોરિક એસિડ (HCl) ના દ્રાવણની મોલારિટી (M) અને સાંદ્રતા (g/L) નક્કી કરવી.',
+        'To determine the molarity (M) and strength (g/L) of a given unknown Hydrochloric Acid (HCl) solution by titrating it against standard 0.1 M Sodium Hydroxide (NaOH) solution.',
+        '0.1 M सोडियम हाइड्रॉक्साइड (NaOH) के मानक विलयन का उपयोग करके दिए गए अज्ञात हाइड्रोक्लोरिक अम्ल (HCl) विलयन की मोलरता (M) और सांद्रता (g/L) ज्ञात करना।'
+      ),
+      reactionText: tr(
+        'HCl + NaOH → NaCl + H₂O (તટસ્થીકરણ પ્રક્રિયા)',
+        'HCl + NaOH → NaCl + H₂O (Neutralization Reaction)',
+        'HCl + NaOH → NaCl + H₂O (उदासीनीकरण अभिक्रिया)'
+      ),
+      chemicalsText: tr(
+        '- 0.1 M NaOH દ્રાવણ, HCl દ્રાવણ, ફેનોલ્ફથેલીન સૂચક.',
+        '- 0.1 M NaOH solution, HCl solution, Phenolphthalein indicator.',
+        '- 0.1 M NaOH विलयन, HCl विलयन, फिनोलफ्थेलिन सूचक।'
+      ),
+      colorRule1: tr(
+        '- ફેનોલ્ફથેલીન એસિડિક માધ્યમમાં રંગહીન હોય છે.',
+        '- Phenolphthalein remains colorless in acidic medium.',
+        '- फिनोलफ्थेलिन अम्लीय माध्यम में रंगहीन रहता है।'
+      ),
+      colorRule2: tr(
+        '- તટસ્થીકરણ પૂર્ણ થતાં જ NaOH નું એક વધારાનું ટીપું દ્રાવણને આલ્કલાઇન બનાવી કાયમી ',
+        '- Upon complete neutralization, one extra drop of NaOH turns the solution slightly alkaline, yielding a permanent ',
+        '- उदासीनीकरण पूर्ण होते ही NaOH की एक अतिरिक्त बूंद विलयन को क्षारीय बनाकर स्थायी '
+      )
+    };
+  })();
+
+  const storageKey = `scilab12_titration_readings_${mode}`;
 
   // Titration Experiment State
   const [step, setStep] = useState<number>(1);
@@ -37,13 +357,13 @@ export const TitrationLab: React.FC = () => {
   const [isSwirling, setIsSwirling] = useState<boolean>(false);
   const [showMeniscusZoom, setShowMeniscusZoom] = useState<boolean>(false);
 
-  // Target Endpoint (around 10.0 ml for 0.1M HCl vs 0.1M NaOH)
+  // Target Endpoint (around 10.0 ml)
   const [endpointVolume, setEndpointVolume] = useState<number>(10.0);
 
-  // Observations
+  // Observations per mode
   const [trials, setTrials] = useState<TitrationObservation[]>(() => {
     try {
-      const saved = localStorage.getItem('scilab12_titration_readings');
+      const saved = localStorage.getItem(storageKey);
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -57,13 +377,31 @@ export const TitrationLab: React.FC = () => {
 
   const flowTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Reload mode-specific observations and reset workbench cleanly when user switches titration practicals
+  useEffect(() => {
+    setFlowRate('off');
+    setBuretteReading(0.0);
+    setHasAcidInFlask(false);
+    setHasIndicatorInFlask(false);
+    setIndicatorDropCount(0);
+    setStep(1);
+    setConfirmClearTrials(false);
+    setEndpointVolume(10.0);
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setTrials(saved ? JSON.parse(saved) : []);
+    } catch {
+      setTrials([]);
+    }
+  }, [mode, storageKey]);
+
   useEffect(() => {
     try {
-      localStorage.setItem('scilab12_titration_readings', JSON.stringify(trials));
+      localStorage.setItem(storageKey, JSON.stringify(trials));
     } catch (e) {
       console.error(e);
     }
-  }, [trials]);
+  }, [trials, storageKey]);
 
   useEffect(() => {
     if (flowRate !== 'off') {
@@ -99,8 +437,8 @@ export const TitrationLab: React.FC = () => {
     }
     if (!hasIndicatorInFlask) {
       return {
-        fillColor: 'rgba(224, 242, 254, 0.45)',
-        description: tr('10 ml HCl દ્રાવણ (રંગહીન)', '10 ml HCl Solution (Colorless)', '10 ml HCl विलयन (रंगहीन)'),
+        fillColor: mode === 'redox_titration_mohr' ? 'rgba(220, 252, 231, 0.45)' : 'rgba(224, 242, 254, 0.45)',
+        description: `${modeConfig.flaskSampleLabel} (${tr('રંગહીન', 'Colorless', 'रंगहीन')})`,
         state: 'acid_no_indicator'
       };
     }
@@ -110,19 +448,25 @@ export const TitrationLab: React.FC = () => {
     if (diff < -0.4) {
       return {
         fillColor: 'rgba(240, 249, 255, 0.45)',
-        description: tr(
-          'એસિડિક માધ્યમ - સંપૂર્ણ રંગહીન (Colorless)',
-          'Acidic Medium - Completely Colorless',
-          'अम्लीय माध्यम - पूर्णतः रंगहीन'
-        ),
+        description: isRedox
+          ? tr(
+              'KMnO₄ રંગહીન Mn²⁺ માં રિડ્યુસ થાય છે - દ્રાવણ રંગહીન',
+              'KMnO₄ reduces to colorless Mn²⁺ - Solution Colorless',
+              'KMnO₄ रंगहीन Mn²⁺ में अपचयित होता है - विलयन रंगहीन'
+            )
+          : tr(
+              'એસિડિક માધ્યમ - સંપૂર્ણ રંગહીન (Colorless)',
+              'Acidic Medium - Completely Colorless',
+              'अम्लीय माध्यम - पूर्णतः रंगहीन'
+            ),
         state: 'acidic'
       };
     } else if (diff >= -0.4 && diff < 0) {
       return {
-        fillColor: isSwirling ? 'rgba(240, 249, 255, 0.5)' : 'rgba(251, 207, 232, 0.5)',
+        fillColor: isSwirling ? 'rgba(240, 249, 255, 0.5)' : isRedox ? 'rgba(233, 213, 255, 0.55)' : 'rgba(251, 207, 232, 0.5)',
         description: tr(
           'અંતિમ બિંદુ નજીક છે! (ટીપાં પડતાં હળવો ગુલાબી રંગ ક્ષણિક દેખાય છે)',
-          'Near End-Point! (Faint pink flashes appear momentarily on drops)',
+          'Near End-Point! (Faint pink flashes disappear upon swirling)',
           'अंतिम बिंदु के निकट! (बूंद गिरने पर हल्का गुलाबी रंग क्षणिक दिखता है)'
         ),
         state: 'near_endpoint'
@@ -130,21 +474,33 @@ export const TitrationLab: React.FC = () => {
     } else if (diff >= 0 && diff <= 0.3) {
       return {
         fillColor: 'rgba(244, 114, 182, 0.75)',
-        description: tr(
-          '✨ તટસ્થીકરણ બિંદુ (End-Point)! આછો સ્થિર ગુલાબી રંગ.',
-          '✨ Neutralization End-Point Reached! Permanent Light Pink.',
-          '✨ उदासीनीकरण अंतिम बिंदु (End-Point)! स्थायी हल्का गुलाबी रंग।'
-        ),
+        description: isRedox
+          ? tr(
+              '✨ રેડોક્ષ અંતબિંદુ (End-Point)! કાયમી આછો ગુલાબી રંગ.',
+              '✨ Redox End-Point Reached! Permanent Light Pink.',
+              '✨ रेडॉक्स अंतिम बिंदु (End-Point)! स्थायी हल्का गुलाबी रंग।'
+            )
+          : tr(
+              '✨ તટસ્થીકરણ બિંદુ (End-Point)! આછો સ્થિર ગુલાબી રંગ.',
+              '✨ Neutralization End-Point Reached! Permanent Light Pink.',
+              '✨ उदासीनीकरण अंतिम बिंदु (End-Point)! स्थायी हल्का गुलाबी रंग।'
+            ),
         state: 'perfect_endpoint'
       };
     } else {
       return {
-        fillColor: 'rgba(219, 39, 119, 0.95)',
-        description: tr(
-          '⚠️ ઓવર-ટાઇટ્રેશન! વધુ પડતો NaOH ઉમેરાયો (ડાર્ક ગુલાબી).',
-          '⚠️ Over-Titrated! Excess NaOH added (Deep Magenta).',
-          '⚠️ ओवर-टाइट्रेशन! अतिरिक्त NaOH जुड़ गया (गहरा गुलाबी)।'
-        ),
+        fillColor: isRedox ? 'rgba(147, 51, 234, 0.92)' : 'rgba(219, 39, 119, 0.95)',
+        description: isRedox
+          ? tr(
+              '⚠️ ઓવર-ટાઇટ્રેશન! વધુ પડતો KMnO₄ ઉમેરાયો (ઘાટો જાંબલી).',
+              '⚠️ Over-Titrated! Excess KMnO₄ added (Deep Purple).',
+              '⚠️ ओवर-टाइट्रेशन! अतिरिक्त KMnO₄ जुड़ गया (गहरा बैंगनी)।'
+            )
+          : tr(
+              '⚠️ ઓવર-ટાઇટ્રેશન! વધુ પડતો NaOH ઉમેરાયો (ડાર્ક ગુલાબી).',
+              '⚠️ Over-Titrated! Excess NaOH added (Deep Magenta).',
+              '⚠️ ओवर-टाइट्रेशन! अतिरिक्त NaOH जुड़ गया (गहरा गुलाबी)।'
+            ),
         state: 'over_titrated'
       };
     }
@@ -169,7 +525,7 @@ export const TitrationLab: React.FC = () => {
   const handleAddIndicator = () => {
     if (!hasAcidInFlask) {
       setToastMsg({
-        text: tr('પહેલા પીપેટ વડે એસિડ ઉમેરો!', 'Add acid using the pipette first!', 'पहले पिपेट से अम्ल डालें!'),
+        text: tr('પહેલા પીપેટ વડે દ્રાવણ ફ્લાસ્કમાં ઉમેરો!', 'Pipette the solution into the flask first!', 'पहले पिपेट से विलयन फ्लास्क में डालें!'),
         isError: true
       });
       setTimeout(() => setToastMsg(null), 3000);
@@ -244,6 +600,8 @@ export const TitrationLab: React.FC = () => {
     return Number(last.toFixed(1));
   })();
 
+  const calculatedMolarity = concordantReading > 0 ? modeConfig.computeUnknownMolarity(concordantReading) : 0;
+
   return (
     <div className="space-y-6 pb-12">
       {toastMsg && (
@@ -262,22 +620,22 @@ export const TitrationLab: React.FC = () => {
       {/* Top Guide / Status Banner */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-pink-950 border border-pink-700/60 flex items-center justify-center text-pink-400 font-bold shrink-0">
+          <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center font-bold shrink-0 ${
+            isRedox ? 'bg-purple-950 border-purple-700/60 text-purple-400' : 'bg-pink-950 border-pink-700/60 text-pink-400'
+          }`}>
             <Droplet className="w-5 h-5" />
           </div>
           <div>
             <h3 className="font-bold text-slate-100 text-base flex flex-wrap items-center gap-2">
-              {tr('એસિડ-બેઇઝ અનુમાપન (Acid-Base Titration)', 'Acid-Base Volumetric Titration', 'अम्ल-क्षार अनुमापन (Acid-Base Titration)')}
-              <span className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full border border-pink-800">
-                0.1 M HCl vs 0.1 M NaOH
+              {modeConfig.title}
+              <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                isRedox ? 'bg-purple-950 text-purple-300 border-purple-800' : 'bg-pink-950 text-pink-300 border-pink-800'
+              }`}>
+                {modeConfig.badge}
               </span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {tr(
-                'સૂચક: ફેનોલ્ફથેલીન (Phenolphthalein) | રંગ પરિવર્તન: રંગહીન → આછો ગુલાબી',
-                'Indicator: Phenolphthalein | Color Change: Colorless → Faint Permanent Pink',
-                'सूचक: फिनोलफ्थेलिन (Phenolphthalein) | रंग परिवर्तन: रंगहीन → हल्का गुलाबी'
-              )}
+              {modeConfig.subtitle}
             </p>
           </div>
         </div>
@@ -337,16 +695,12 @@ export const TitrationLab: React.FC = () => {
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-bold text-xs text-sky-400 flex items-center gap-1.5">
                   <Pipette className="w-3.5 h-3.5" />
-                  {tr('પગલું ૧: એસિડ લો', 'Step 1: Pipette Acid', 'चरण 1: अम्ल लें')}
+                  {modeConfig.step1Title}
                 </span>
                 {hasAcidInFlask && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
               </div>
               <p className="text-[11px] text-slate-300 mb-2">
-                {tr(
-                  'પીપેટ વડે ચોક્કસ 10 ml 0.1M HCl એસિડ કોનિકલ ફ્લાસ્કમાં ઉમેરો.',
-                  'Pipette exactly 10 ml of 0.1M HCl solution into the conical flask.',
-                  'पिपेट से ठीक 10 ml 0.1M HCl अम्ल कोनिकल फ्लास्क में डालें।'
-                )}
+                {modeConfig.step1Desc}
               </p>
               <button
                 id="pipette-action-btn"
@@ -362,14 +716,14 @@ export const TitrationLab: React.FC = () => {
               >
                 <Pipette className="w-3.5 h-3.5" />
                 {hasAcidInFlask
-                  ? tr('✓ 10 ml HCl ઉમેરાઈ ગયું', '✓ 10 ml HCl Added', '✓ 10 ml HCl डाला गया')
+                  ? modeConfig.step1BtnAdded
                   : isPipetting
                   ? tr('પીપેટિંગ ચાલુ છે...', 'Pipetting...', 'पिपेटिंग हो रही है...')
-                  : tr('પીપેટ વડે 10 ml HCl ઉમેરો', 'Add 10 ml HCl via Pipette', 'पिपेट से 10 ml HCl डालें')}
+                  : modeConfig.step1BtnIdle}
               </button>
             </div>
 
-            {/* Step 2: Indicator */}
+            {/* Step 2: Indicator or H2SO4 */}
             <div
               className={`p-3 rounded-2xl border transition-all ${
                 step === 2
@@ -382,16 +736,12 @@ export const TitrationLab: React.FC = () => {
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-bold text-xs text-pink-400 flex items-center gap-1.5">
                   <Droplet className="w-3.5 h-3.5" />
-                  {tr('પગલું ૨: સૂચક ઉમેરો', 'Step 2: Add Indicator', 'चरण 2: सूचक डालें')}
+                  {modeConfig.step2Title}
                 </span>
                 {hasIndicatorInFlask && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
               </div>
               <p className="text-[11px] text-slate-300 mb-2">
-                {tr(
-                  'ડ્રોપર વડે ૨-૩ ટીપાં ફેનોલ્ફથેલીન (Phenolphthalein) સૂચક ઉમેરો.',
-                  'Add 2–3 drops of Phenolphthalein indicator using the dropper.',
-                  'ड्रॉपर से 2–3 बूंद फिनोलफ्थेलिन (Phenolphthalein) सूचक डालें।'
-                )}
+                {modeConfig.step2Desc}
               </p>
               <button
                 id="indicator-action-btn"
@@ -407,10 +757,10 @@ export const TitrationLab: React.FC = () => {
               >
                 <Droplet className="w-3.5 h-3.5" />
                 {hasIndicatorInFlask
-                  ? tr('✓ સૂચકના ટીપાં ઉમેરાયા', '✓ Indicator Drops Added', '✓ सूचक की बूंदें डाली गईं')
+                  ? modeConfig.step2BtnAdded
                   : isDroppingIndicator
-                  ? tr('સૂચક ઉમેરાય છે...', 'Adding Indicator...', 'सूचक डाला जा रहा है...')
-                  : tr('ફેનોલ્ફથેલીનના ૨-૩ ટીપાં ઉમેરો', 'Add 2–3 Drops Phenolphthalein', 'फिनोलफ्थेलिन की 2–3 बूंदें डालें')}
+                  ? modeConfig.step2BtnLoading
+                  : modeConfig.step2BtnIdle}
               </button>
             </div>
 
@@ -425,15 +775,11 @@ export const TitrationLab: React.FC = () => {
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-bold text-xs text-amber-400 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
-                  {tr('પગલું ૩: બ્યુરેટ વાલ્વ નિયંત્રણ (NaOH)', 'Step 3: Burette Stopcock (NaOH)', 'चरण 3: ब्यूरेट वाल्व नियंत्रण (NaOH)')}
+                  {modeConfig.step3Title}
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 mb-2">
-                {tr(
-                  'વાલ્વ ખોલી બુંદ-બુંદ 0.1M NaOH ઉમેરો અને ફ્લાસ્ક હલાવતા રહો.',
-                  'Open stopcock to add 0.1M NaOH drop-by-drop and swirl the flask.',
-                  'वाल्व खोलकर बूंद-बूंद 0.1M NaOH डालें और फ्लास्क हिलाते रहें।'
-                )}
+                {modeConfig.step3Desc}
               </p>
 
               <div className="grid grid-cols-2 gap-2 mb-2">
@@ -503,27 +849,31 @@ export const TitrationLab: React.FC = () => {
 
           {/* Quick Info Box */}
           <div className="bg-slate-900/90 rounded-3xl border border-slate-800 p-4 shadow-xl text-xs space-y-2">
-            <div className="flex justify-between items-center text-slate-300">
+            <div className="flex justify-between items-center text-slate-300 gap-2">
               <span>{tr('કોનિકલ ફ્લાસ્કમાં:', 'In Conical Flask:', 'कोनिकल फ्लास्क में:')}</span>
-              <strong className="text-sky-400">
-                {hasAcidInFlask ? '10 ml 0.1 M HCl' : tr('ખાલી', 'Empty', 'खाली')}
+              <strong className="text-sky-400 text-right">
+                {hasAcidInFlask ? modeConfig.flaskSampleLabel : tr('ખાલી', 'Empty', 'खाली')}
               </strong>
             </div>
-            <div className="flex justify-between items-center text-slate-300">
-              <span>{tr('સૂચક (Indicator):', 'Indicator:', 'सूचक (Indicator):')}</span>
-              <strong className="text-pink-400">
+            <div className="flex justify-between items-center text-slate-300 gap-2">
+              <span>{modeConfig.step2InfoLabel}</span>
+              <strong className="text-pink-400 text-right">
                 {hasIndicatorInFlask
-                  ? tr(
-                      `${indicatorDropCount} ટીપાં Phenolphthalein`,
-                      `${indicatorDropCount} drops Phenolphthalein`,
-                      `${indicatorDropCount} बूंदें Phenolphthalein`
-                    )
+                  ? isRedox
+                    ? modeConfig.step2InfoAdded
+                    : tr(
+                        `${indicatorDropCount} ટીપાં Phenolphthalein`,
+                        `${indicatorDropCount} drops Phenolphthalein`,
+                        `${indicatorDropCount} बूंदें Phenolphthalein`
+                      )
                   : tr('નથી ઉમેર્યું', 'Not Added', 'नहीं डाला गया')}
               </strong>
             </div>
-            <div className="flex justify-between items-center text-slate-300">
+            <div className="flex justify-between items-center text-slate-300 gap-2">
               <span>{tr('બ્યુરેટમાં દ્રાવણ:', 'Burette Solution:', 'ब्यूरेट में विलयन:')}</span>
-              <strong className="text-amber-400">0.1 M NaOH</strong>
+              <strong className={isRedox ? 'text-purple-300 text-right' : 'text-amber-400 text-right'}>
+                {modeConfig.buretteSolution}
+              </strong>
             </div>
             <div className="pt-2 border-t border-slate-800 flex justify-between items-center font-bold gap-2">
               <span className="text-slate-200 shrink-0">{tr('વર્તમાન સ્થિતિ:', 'Current State:', 'वर्तमान स्थिति:')}</span>
@@ -536,7 +886,7 @@ export const TitrationLab: React.FC = () => {
         <div className="lg:col-span-8 bg-slate-950 rounded-3xl border-2 border-slate-800 p-4 md:p-6 shadow-2xl relative overflow-hidden flex flex-col items-center justify-between min-h-[580px]">
           <div className="w-full flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 mb-2 gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse" />
+              <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${isRedox ? 'bg-purple-500' : 'bg-pink-500'}`} />
               <span className="font-bold text-sm text-slate-200">
                 {tr('ટાઇટ્રેશન સ્ટેન્ડ અને બ્યુરેટ (Titration Bench)', 'Titration Stand & Burette Bench', 'टाइट्रेशन स्टैंड और ब्यूरेट बेंच')}
               </span>
@@ -545,7 +895,7 @@ export const TitrationLab: React.FC = () => {
             <div className="flex items-center gap-2">
               <div className="bg-slate-900 px-3 py-1 rounded-xl border border-slate-700 flex items-center gap-2">
                 <span className="text-xs text-slate-400">{tr('બ્યુરેટ રીડિંગ:', 'Burette Reading:', 'ब्यूरेट रीडिंग:')}</span>
-                <span className="font-mono font-bold text-pink-400 text-sm">
+                <span className={`font-mono font-bold text-sm ${isRedox ? 'text-purple-300' : 'text-pink-400'}`}>
                   {buretteReading.toFixed(2)} ml
                 </span>
               </div>
@@ -565,7 +915,7 @@ export const TitrationLab: React.FC = () => {
           {showMeniscusZoom && (
             <div className="absolute top-16 right-6 z-40 bg-slate-900/95 border-2 border-sky-500/80 rounded-2xl p-3 shadow-2xl backdrop-blur flex flex-col items-center">
               <span className="text-[11px] font-bold text-sky-300 mb-1">
-                {tr('મેનિસ્કસ રીડિંગ (અંતર્ગોળ સપાટી)', 'Meniscus Reading (Lower Concave)', 'मेनिस्कस रीडिंग (अवतल सतह)')}
+                {modeConfig.meniscusLabel}
               </span>
               <svg width="120" height="90" viewBox="0 0 120 90" className="bg-slate-950 rounded-xl border border-slate-800">
                 {Array.from({ length: 9 }).map((_, i) => (
@@ -581,11 +931,11 @@ export const TitrationLab: React.FC = () => {
                 ))}
                 <path
                   d="M 25 45 Q 60 55 95 45 L 95 90 L 25 90 Z"
-                  fill="rgba(56, 189, 248, 0.45)"
-                  stroke="#38bdf8"
+                  fill={modeConfig.buretteFillColor}
+                  stroke={modeConfig.buretteStrokeColor}
                   strokeWidth="1.5"
                 />
-                <line x1="10" y1="52" x2="110" y2="52" stroke="#ef4444" strokeWidth="1" strokeDasharray="3 2" />
+                <line x1="10" y1={isRedox ? 45 : 52} x2="110" y2={isRedox ? 45 : 52} stroke="#ef4444" strokeWidth="1" strokeDasharray="3 2" />
               </svg>
               <span className="text-[10px] text-slate-400 mt-1">
                 {tr('રીડિંગ', 'Reading', 'रीडिंग')} = {buretteReading.toFixed(2)} ml
@@ -614,7 +964,7 @@ export const TitrationLab: React.FC = () => {
                   width="17"
                   height={Math.max(0, 240 - (buretteReading / 50) * 220)}
                   rx="1"
-                  fill="rgba(56, 189, 248, 0.4)"
+                  fill={modeConfig.buretteFillColor}
                 />
                 {Array.from({ length: 26 }).map((_, i) => (
                   <line
@@ -647,8 +997,8 @@ export const TitrationLab: React.FC = () => {
 
                 {flowRate !== 'off' && (
                   <g className="animate-pulse">
-                    <circle cx="0" cy="305" r="2.8" fill="#38bdf8" />
-                    <circle cx="0" cy="325" r="2.5" fill="#38bdf8" />
+                    <circle cx="0" cy="305" r="2.8" fill={modeConfig.buretteDropColor} />
+                    <circle cx="0" cy="325" r="2.5" fill={modeConfig.buretteDropColor} />
                   </g>
                 )}
               </g>
@@ -683,17 +1033,23 @@ export const TitrationLab: React.FC = () => {
                   <rect x="0" y="0" width="6" height="90" fill="rgba(255,255,255,0.4)" stroke="#38bdf8" strokeWidth="1.5" rx="2" />
                   <circle cx="3" cy="45" r="10" fill="rgba(56, 189, 248, 0.6)" />
                   <text x="18" y="48" fill="#38bdf8" fontSize="10" fontWeight="bold">
-                    10 ml HCl
+                    {modeConfig.pipetteShort}
                   </text>
                 </g>
               )}
 
               {isDroppingIndicator && (
                 <g className="animate-bounce" transform="translate(235, 270)">
-                  <rect x="0" y="0" width="6" height="50" fill="#f472b6" rx="2" />
-                  <circle cx="3" cy="0" r="8" fill="#ec4899" />
-                  <circle cx="3" cy="58" r="3" fill="#f472b6" />
+                  <rect x="0" y="0" width="6" height="50" fill={isRedox ? '#38bdf8' : '#f472b6'} rx="2" />
+                  <circle cx="3" cy="0" r="8" fill={isRedox ? '#0284c7' : '#ec4899'} />
+                  <circle cx="3" cy="58" r="3" fill={isRedox ? '#38bdf8' : '#f472b6'} />
                 </g>
+              )}
+
+              {mode === 'redox_titration_oxalic' && hasIndicatorInFlask && (
+                <text x="190" y="443" fontSize="9" fill="#fb923c" textAnchor="middle" fontWeight="bold">
+                  {tr('🔥 60°C ગરમ ફ્લાસ્ક', '🔥 60°C Warm Flask', '🔥 60°C गर्म फ्लास्क')}
+                </text>
               )}
             </svg>
           </div>
@@ -711,13 +1067,13 @@ export const TitrationLab: React.FC = () => {
               </span>
             </div>
             <span className="text-[11px] text-slate-400">
-              {tr('અપેક્ષિત કદ: ~10.0 ml NaOH', 'Expected Volume: ~10.0 ml NaOH', 'अपेक्षित आयतन: ~10.0 ml NaOH')}
+              {modeConfig.expectedHint}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Observation Table and Normality Calculation */}
+      {/* Observation Table and Molarity Calculation */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-slate-900 rounded-3xl border border-slate-800 p-5 shadow-xl flex flex-col justify-between">
           <div>
@@ -731,7 +1087,7 @@ export const TitrationLab: React.FC = () => {
                     {tr('અવલોકન કોઠો (Observation Table)', 'Observation Table', 'अवलोकन तालिका (Observation Table)')}
                   </h4>
                   <span className="text-xs text-slate-400">
-                    {tr('બ્યુરેટ રીડિંગ્સ અને વપરાયેલ NaOH નું કદ', 'Burette readings and volume of NaOH used', 'ब्यूरेट रीडिंग और प्रयुक्त NaOH का आयतन')}
+                    {modeConfig.tableSubtitle}
                   </span>
                 </div>
               </div>
@@ -778,7 +1134,7 @@ export const TitrationLab: React.FC = () => {
                     <th className="p-2.5 text-center">{tr('પ્રારંભિક રીડિંગ (ml)', 'Initial Reading (ml)', 'प्रारंभिक रीडिंग (ml)')}</th>
                     <th className="p-2.5 text-center">{tr('અંતિમ રીડિંગ (ml)', 'Final Reading (ml)', 'अंतिम रीडिंग (ml)')}</th>
                     <th className="p-2.5 text-center font-bold text-pink-400">
-                      {tr('વપરાયેલ NaOH V (ml)', 'Volume Used V (ml)', 'प्रयुक्त NaOH V (ml)')}
+                      {modeConfig.tableVolHeader}
                     </th>
                   </tr>
                 </thead>
@@ -786,11 +1142,7 @@ export const TitrationLab: React.FC = () => {
                   {trials.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="p-8 text-center text-slate-500">
-                        {tr(
-                          'હજુ સુધી કોઈ ટ્રાયલ નોંધાયેલ નથી. એસિડ અને સૂચક ઉમેરી ટાઇટ્રેશન કરી રીડિંગ નોંધો.',
-                          'No trials recorded yet. Add acid & indicator, titrate to end-point, and record your reading.',
-                          'अभी तक कोई परीक्षण दर्ज नहीं है। अम्ल और सूचक डालकर अनुमापन करें और रीडिंग दर्ज करें।'
-                        )}
+                        {modeConfig.emptyTableHint}
                       </td>
                     </tr>
                   ) : (
@@ -830,7 +1182,7 @@ export const TitrationLab: React.FC = () => {
                   {tr('ગણતરી (Calculations)', 'Molarity Calculations', 'गणना (Calculations)')}
                 </h4>
                 <span className="text-xs text-slate-400">
-                  {tr('અજ્ઞાત HCl ની સાંદ્રતા (M / N)', 'Concentration of Unknown HCl (M / N)', 'अज्ञात HCl की सांद्रता (M / N)')}
+                  {modeConfig.unknownDesc}
                 </span>
               </div>
             </div>
@@ -838,28 +1190,28 @@ export const TitrationLab: React.FC = () => {
             <div className="space-y-3 text-xs text-slate-300">
               <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-center">
                 <span className="text-amber-400 font-bold block mb-1">
-                  {tr('તટસ્થીકરણ સૂત્ર:', 'Neutralization Formula:', 'उदासीनीकरण सूत्र:')}
+                  {modeConfig.formulaHeading}
                 </span>
-                <span className="text-sm text-pink-300 font-bold">M₁ · V₁ (HCl) = M₂ · V₂ (NaOH)</span>
+                <span className="text-sm text-pink-300 font-bold">{modeConfig.formulaExpr}</span>
               </div>
 
               <div className="space-y-1.5 p-3 bg-slate-950 rounded-2xl border border-slate-800">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">{tr('V₁ (HCl નું કદ):', 'V₁ (Volume of HCl):', 'V₁ (HCl का आयतन):')}</span>
+                  <span className="text-slate-400">{modeConfig.knownVolLabel}</span>
                   <span className="font-mono font-bold text-sky-400">10.0 ml</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">{tr('M₂ (NaOH ની મોલારિટી):', 'M₂ (Molarity of NaOH):', 'M₂ (NaOH की मोलरता):')}</span>
-                  <span className="font-mono font-bold text-amber-400">0.10 M</span>
+                  <span className="text-slate-400">{modeConfig.knownMolLabel}</span>
+                  <span className="font-mono font-bold text-amber-400">{modeConfig.knownMolValue}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">{tr('V₂ (વપરાયેલ NaOH):', 'V₂ (NaOH Used):', 'V₂ (प्रयुक्त NaOH):')}</span>
+                  <span className="text-slate-400">{modeConfig.buretteVolLabel}</span>
                   <span className="font-mono font-bold text-pink-400">{concordantReading.toFixed(1)} ml</span>
                 </div>
                 <div className="pt-2 border-t border-slate-800 flex justify-between font-bold text-sm text-emerald-400">
-                  <span>{tr('M₁ (HCl ની મોલારિટી):', 'M₁ (Molarity of HCl):', 'M₁ (HCl की मोलरता):')}</span>
+                  <span>{modeConfig.unknownMolLabel}</span>
                   <span className="font-mono">
-                    {concordantReading > 0 ? `${((0.10 * concordantReading) / 10.0).toFixed(3)} M` : '--'}
+                    {concordantReading > 0 ? `${calculatedMolarity.toFixed(3)} M` : '--'}
                   </span>
                 </div>
               </div>
@@ -867,9 +1219,9 @@ export const TitrationLab: React.FC = () => {
           </div>
 
           <div className="mt-4 p-3 bg-slate-950 rounded-2xl border border-slate-800 text-[11px] text-slate-400">
-            {tr('✓ પરિણામ: આપેલા હાઇડ્રોક્લોરિક એસિડ (HCl) ના દ્રાવણની મોલારિટી = ', '✓ Result: The molarity of the given HCl solution is ', '✓ परिणाम: दिए गए हाइड्रोक्लोरिक अम्ल (HCl) विलयन की मोलरता = ')}
+            {modeConfig.resultPrefix}
             <strong className="text-emerald-400">
-              {concordantReading > 0 ? ((0.10 * concordantReading) / 10.0).toFixed(3) : '0.100'} M
+              {concordantReading > 0 ? calculatedMolarity.toFixed(3) : modeConfig.defaultResultMolarity} M
             </strong>
             {language === 'gu' ? ' છે.' : language === 'hi' ? ' है।' : '.'}
           </div>
@@ -883,11 +1235,7 @@ export const TitrationLab: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
               <h3 className="font-bold text-lg text-pink-400 flex items-center gap-2">
                 <BookOpen className="w-5 h-5" />
-                {tr(
-                  'કદમાપક પૃથક્કરણ: એસિડ-બેઇઝ અનુમાપન (Titration)',
-                  'Volumetric Analysis: Acid-Base Titration',
-                  'आयतनात्मक विश्लेषण: अम्ल-क्षार अनुमापन (Titration)'
-                )}
+                {modeConfig.theoryTitle}
               </h3>
               <button
                 onClick={() => setShowTheoryModal(false)}
@@ -900,19 +1248,13 @@ export const TitrationLab: React.FC = () => {
             <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
               <div>
                 <h5 className="font-bold text-sky-400 mb-1">{tr('૧. હેતુ (Aim):', '1. Aim:', '1. उद्देश्य (Aim):')}</h5>
-                <p>
-                  {tr(
-                    '0.1 M સોડિયમ હાઇડ્રોક્સાઇડ (NaOH) ના પ્રમાણિત દ્રાવણનો ઉપયોગ કરીને આપેલા અજ્ઞાત હાઇડ્રોક્લોરિક એસિડ (HCl) ના દ્રાવણની મોલારિટી (M) અને સાંદ્રતા (g/L) નક્કી કરવી.',
-                    'To determine the molarity (M) and strength (g/L) of a given unknown Hydrochloric Acid (HCl) solution by titrating it against standard 0.1 M Sodium Hydroxide (NaOH) solution.',
-                    '0.1 M सोडियम हाइड्रॉक्साइड (NaOH) के मानक विलयन का उपयोग करके दिए गए अज्ञात हाइड्रोक्लोरिक अम्ल (HCl) विलयन की मोलरता (M) और सांद्रता (g/L) ज्ञात करना।'
-                  )}
-                </p>
+                <p>{modeConfig.aimText}</p>
               </div>
 
               <div>
                 <h5 className="font-bold text-sky-400 mb-1">{tr('૨. રાસાયણિક પ્રક્રિયા (Chemical Reaction):', '2. Chemical Reaction:', '2. रासायनिक अभिक्रिया (Chemical Reaction):')}</h5>
-                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-center text-pink-300 font-bold">
-                  HCl + NaOH → NaCl + H₂O ({tr('તટસ્થીકરણ પ્રક્રિયા', 'Neutralization Reaction', 'उदासीनीकरण अभिक्रिया')})
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-center text-pink-300 font-bold text-xs sm:text-sm">
+                  {modeConfig.reactionText}
                 </div>
               </div>
 
@@ -925,28 +1267,16 @@ export const TitrationLab: React.FC = () => {
                     '- ब्यूरेट (50 ml), पिपेट (10 ml), कोनिकल फ्लास्क (250 ml), ब्यूरेट स्टैंड, सफेद टाइल।'
                   )}
                   <br />
-                  {tr(
-                    '- 0.1 M NaOH દ્રાવણ, HCl દ્રાવણ, ફેનોલ્ફથેલીન સૂચક.',
-                    '- 0.1 M NaOH solution, HCl solution, Phenolphthalein indicator.',
-                    '- 0.1 M NaOH विलयन, HCl विलयन, फिनोलफ्थेलिन सूचक।'
-                  )}
+                  {modeConfig.chemicalsText}
                 </p>
               </div>
 
               <div>
                 <h5 className="font-bold text-sky-400 mb-1">{tr('૪. રંગ પરિવર્તન (Color Transition at End-Point):', '4. Color Transition at End-Point:', '4. अंतिम बिंदु पर रंग परिवर्तन:')}</h5>
                 <p className="text-xs text-slate-400">
-                  {tr(
-                    '- ફેનોલ્ફથેલીન એસિડિક માધ્યમમાં રંગહીન હોય છે.',
-                    '- Phenolphthalein remains colorless in acidic medium.',
-                    '- फिनोलफ्थेलिन अम्लीय माध्यम में रंगहीन रहता है।'
-                  )}
+                  {modeConfig.colorRule1}
                   <br />
-                  {tr(
-                    '- તટસ્થીકરણ પૂર્ણ થતાં જ NaOH નું એક વધારાનું ટીપું દ્રાવણને આલ્કલાઇન બનાવી કાયમી ',
-                    '- Upon complete neutralization, one extra drop of NaOH turns the solution slightly alkaline, yielding a permanent ',
-                    '- उदासीनीकरण पूर्ण होते ही NaOH की एक अतिरिक्त बूंद विलयन को क्षारीय बनाकर स्थायी '
-                  )}
+                  {modeConfig.colorRule2}
                   <strong className="text-pink-400">
                     {tr('આછો ગુલાબી (Light Pink)', 'Light Pink', 'हल्का गुलाबी (Light Pink)')}
                   </strong>

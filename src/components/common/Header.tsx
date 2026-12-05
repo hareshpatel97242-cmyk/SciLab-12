@@ -149,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {t.creatorPrefix}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-[200px] md:max-w-[240px]">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block lg:hidden 2xl:block truncate max-w-[200px] md:max-w-[240px]">
                 {t.appSubtitle}
               </p>
             </div>
@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Desktop Primary Navigation Tabs */}
-        <nav className="hidden lg:flex items-center gap-1.5 bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
+        <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -165,17 +165,36 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 id={`nav-tab-${item.id}`}
                 onClick={() => {
-                  if (item.id === 'physics') setActiveSubject('physics');
-                  if (item.id === 'chemistry') setActiveSubject('chemistry');
+                  const chemIds = new Set([
+                    'titration_acid_base',
+                    'redox_titration_mohr',
+                    'redox_titration_oxalic',
+                    'salt_analysis',
+                    'functional_group_test',
+                    'sol_preparation',
+                    'chemical_kinetics',
+                  ]);
+                  if (item.id === 'physics') {
+                    setActiveSubject('physics');
+                    if (chemIds.has(activeExperiment)) {
+                      setActiveExperiment('ohms_law');
+                    }
+                  }
+                  if (item.id === 'chemistry') {
+                    setActiveSubject('chemistry');
+                    if (!chemIds.has(activeExperiment)) {
+                      setActiveExperiment('titration_acid_base');
+                    }
+                  }
                   setActiveTab(item.id);
                 }}
-                className={`relative px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 z-10 ${
+                className={`relative px-2.5 xl:px-3 py-1.5 rounded-xl text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 xl:gap-1.5 z-10 whitespace-nowrap ${
                   isActive 
                     ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40` 
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
-                <span className={isActive ? 'text-white' : 'text-slate-400'}>
+                <span className={isActive ? 'text-white shrink-0' : 'text-slate-400 shrink-0'}>
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
@@ -190,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={openLanguageModal}
-            className="flex items-center gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
             title={t.languageSwitchBtn}
           >
             <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
@@ -203,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={onOpenHackathonModal}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
               title={t.hackathonKitMobile}
             >
               <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce shrink-0" />
@@ -211,10 +230,10 @@ export const Header: React.FC<HeaderProps> = ({
             </motion.button>
           )}
 
-          {/* Study Streak Badge */}
+          {/* Study Streak Badge (hidden on 1024-1440px laptops so right edge never clips) */}
           <div 
             title={`${streak} ${t.streakUnit}`}
-            className="hidden sm:flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2 py-1 rounded-xl text-[11px] font-extrabold shadow-sm whitespace-nowrap"
+            className="hidden sm:flex lg:hidden 2xl:flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2 py-1 rounded-xl text-[11px] font-extrabold shadow-sm whitespace-nowrap"
           >
             <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{streak} {t.streakUnit}</span>
@@ -226,11 +245,11 @@ export const Header: React.FC<HeaderProps> = ({
             whileTap={{ scale: 0.97 }}
             id="global-search-btn"
             onClick={onOpenSearch}
-            className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group whitespace-nowrap"
+            className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group whitespace-nowrap"
             title={`${t.searchBtn} (Ctrl+K)`}
           >
             <Search className="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform shrink-0" />
-            <span className="text-sky-300 hidden xl:inline">{t.searchBtn}</span>
+            <span className="text-sky-300 hidden 2xl:inline">{t.searchBtn}</span>
           </motion.button>
 
           {/* Secondary Utility Links (shown inline only on ultra-wide 2xl screens, always available inside menu drawer below 2xl) */}
@@ -319,8 +338,27 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={item.id}
                   onClick={() => {
-                    if (item.id === 'physics') setActiveSubject('physics');
-                    if (item.id === 'chemistry') setActiveSubject('chemistry');
+                    const chemIds = new Set([
+                      'titration_acid_base',
+                      'redox_titration_mohr',
+                      'redox_titration_oxalic',
+                      'salt_analysis',
+                      'functional_group_test',
+                      'sol_preparation',
+                      'chemical_kinetics',
+                    ]);
+                    if (item.id === 'physics') {
+                      setActiveSubject('physics');
+                      if (chemIds.has(activeExperiment)) {
+                        setActiveExperiment('ohms_law');
+                      }
+                    }
+                    if (item.id === 'chemistry') {
+                      setActiveSubject('chemistry');
+                      if (!chemIds.has(activeExperiment)) {
+                        setActiveExperiment('titration_acid_base');
+                      }
+                    }
                     setActiveTab(item.id);
                     setIsMobileMenuOpen(false);
                   }}
