@@ -118,8 +118,8 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-2xl px-3 sm:px-6 py-2.5 transition-all">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-2xl px-2.5 sm:px-5 py-2.5 transition-all">
+      <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
         
         {/* Brand & Title */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
@@ -142,22 +142,22 @@ export const Header: React.FC<HeaderProps> = ({
                 <h1 className="font-black text-base sm:text-lg text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-pink-400 tracking-tight">
                   SciLab 12
                 </h1>
-                <span className="text-[9px] sm:text-[10px] font-extrabold bg-sky-950/90 text-sky-300 border border-sky-800/80 px-1.5 sm:px-2 py-0.5 rounded-full shadow-inner whitespace-nowrap">
+                <span className="hidden 2xl:inline-flex text-[10px] font-extrabold bg-sky-950/90 text-sky-300 border border-sky-800/80 px-2 py-0.5 rounded-full shadow-inner whitespace-nowrap">
                   {t.boardClassBadge}
                 </span>
                 <span className="hidden 2xl:inline-flex text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/70 px-2 py-0.5 rounded-full items-center gap-1 whitespace-nowrap">
                   {t.creatorPrefix}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden sm:block lg:hidden 2xl:block truncate max-w-[200px] md:max-w-[240px]">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden md:block lg:hidden 2xl:block truncate max-w-[200px] md:max-w-[240px]">
                 {t.appSubtitle}
               </p>
             </div>
           </motion.div>
         </div>
 
-        {/* Desktop Primary Navigation Tabs */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
+        {/* Desktop Primary Navigation Tabs (min-w-0 overflow-x-auto guarantees right actions never clip) */}
+        <nav className="hidden lg:flex items-center gap-1 min-w-0 flex-1 max-w-fit overflow-x-auto scrollbar-none bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -188,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }
                   setActiveTab(item.id);
                 }}
-                className={`relative px-2.5 xl:px-3 py-1.5 rounded-xl text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 xl:gap-1.5 z-10 whitespace-nowrap ${
+                className={`relative px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 xl:gap-1.5 z-10 whitespace-nowrap shrink-0 ${
                   isActive 
                     ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40` 
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
@@ -204,16 +204,17 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Language Switcher Button */}
           <button
             type="button"
             onClick={openLanguageModal}
-            className="flex items-center gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1 sm:gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
             title={t.languageSwitchBtn}
           >
             <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-            <span>{t.langNative}</span>
+            <span className="sm:hidden">{t.langShort}</span>
+            <span className="hidden sm:inline">{t.langNative}</span>
           </button>
 
           {/* Hackathon Pitch Kit & Agentic Web Button — Always Visible */}
@@ -222,7 +223,7 @@ export const Header: React.FC<HeaderProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={onOpenHackathonModal}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
               title={t.hackathonKitMobile}
             >
               <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce shrink-0" />
@@ -230,10 +231,10 @@ export const Header: React.FC<HeaderProps> = ({
             </motion.button>
           )}
 
-          {/* Study Streak Badge (hidden on 1024-1440px laptops so right edge never clips) */}
+          {/* Study Streak Badge (shown in drawer below 2xl so header never overflows on mobile or scaled laptops) */}
           <div 
             title={`${streak} ${t.streakUnit}`}
-            className="hidden sm:flex lg:hidden 2xl:flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2 py-1 rounded-xl text-[11px] font-extrabold shadow-sm whitespace-nowrap"
+            className="hidden 2xl:flex items-center gap-1 bg-amber-950/60 border border-amber-800/60 text-amber-300 px-2 py-1 rounded-xl text-[11px] font-extrabold shadow-sm whitespace-nowrap"
           >
             <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{streak} {t.streakUnit}</span>
@@ -559,6 +560,26 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 {language === 'en' ? 'Acid-Base Titration' : language === 'hi' ? 'अम्ल-क्षार अनुमापन' : 'એસિડ-બેઇઝ ટાઇટ્રેશન'}
+              </button>
+              <button
+                onClick={() => setActiveExperiment('redox_titration_mohr')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'redox_titration_mohr'
+                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                {language === 'en' ? "KMnO₄ (Mohr's Salt)" : language === 'hi' ? 'KMnO₄ (मोहर लवण)' : 'KMnO₄ (મોહર ક્ષાર)'}
+              </button>
+              <button
+                onClick={() => setActiveExperiment('redox_titration_oxalic')}
+                className={`px-3 py-1 rounded-xl font-bold shrink-0 transition flex items-center gap-1.5 ${
+                  activeExperiment === 'redox_titration_oxalic'
+                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/50 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-900/40 border border-transparent'
+                }`}
+              >
+                {language === 'en' ? 'KMnO₄ (Oxalic Acid)' : language === 'hi' ? 'KMnO₄ (ऑक्सैलिक अम्ल)' : 'KMnO₄ (ઓક્ઝેલિક એસિડ)'}
               </button>
               <button
                 onClick={() => setActiveExperiment('salt_analysis')}

@@ -365,24 +365,33 @@ function AppContent() {
         )}
 
         {/* Mobile Sticky Quick Navigation Bar */}
-        <div className="lg:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/90 z-30 px-2 py-2 flex items-center justify-around shadow-2xl">
+        <div className="lg:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/90 z-30 px-1 py-2 grid grid-cols-7 gap-0.5 shadow-2xl">
           <button
             onClick={() => setActiveTab('ai_mode')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-black ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-black min-w-0 ${
               activeTab === 'ai_mode' ? 'text-amber-400' : 'text-amber-400/80 hover:text-amber-300'
             }`}
           >
-            <Sparkles className="w-5 h-5 animate-pulse" />
-            <span>{t.mobileAi}</span>
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 animate-pulse shrink-0" />
+            <span className="truncate max-w-full">{t.mobileAi}</span>
           </button>
           <button
             onClick={() => setActiveTab('assistant')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 ${
               activeTab === 'assistant' ? 'text-teal-400' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Bot className="w-5 h-5" />
-            <span>{t.mobileAssistant}</span>
+            <Bot className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobileAssistant}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('extra_practicals')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 ${
+              activeTab === 'extra_practicals' ? 'text-emerald-400' : 'text-emerald-400/80 hover:text-emerald-300'
+            }`}
+          >
+            <Layers className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobileExtra}</span>
           </button>
           <button
             onClick={() => {
@@ -392,12 +401,12 @@ function AppContent() {
               }
               setActiveTab('physics');
             }}
-            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 ${
               activeTab === 'physics' ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Atom className="w-5 h-5" />
-            <span>{t.mobilePhysics}</span>
+            <Atom className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobilePhysics}</span>
           </button>
           <button
             onClick={() => {
@@ -407,28 +416,28 @@ function AppContent() {
               }
               setActiveTab('chemistry');
             }}
-            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 ${
               activeTab === 'chemistry' ? 'text-pink-400' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <FlaskConical className="w-5 h-5" />
-            <span>{t.mobileChemistry}</span>
+            <FlaskConical className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobileChemistry}</span>
           </button>
           <button
             onClick={() => setActiveTab('journal')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 ${
               activeTab === 'journal' ? 'text-indigo-400' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <BookMarked className="w-5 h-5" />
-            <span>{t.mobileJournal}</span>
+            <BookMarked className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobileJournal}</span>
           </button>
           <button
             onClick={() => setIsSearchOpen(true)}
-            className="flex flex-col items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-200"
+            className="flex flex-col items-center justify-center gap-0.5 text-[9px] leading-tight font-bold min-w-0 text-slate-400 hover:text-slate-200"
           >
-            <Search className="w-5 h-5" />
-            <span>{t.mobileSearch}</span>
+            <Search className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate max-w-full">{t.mobileSearch}</span>
           </button>
         </div>
 
