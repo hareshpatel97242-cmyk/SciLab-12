@@ -25,7 +25,8 @@ import {
   ExternalLink,
   HelpCircle,
   FileQuestion,
-  AlertCircle
+  AlertCircle,
+  Cpu
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
@@ -33,6 +34,7 @@ import { GeminiApiClient } from '../../lib/geminiApi';
 import { speakTextAloud, stopSpeech, isSpeakingAloud, unlockAudioPipeline } from '../../lib/speechAudio';
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
 import { useLanguage, getChapterOptions, getQuickGreetings } from '../../context/LanguageContext';
+import { AgentSwarmConsole } from '../agentic/AgentSwarmConsole';
 
 interface ChatMessage {
   id: string;
@@ -80,6 +82,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
   const [autoVoiceResponse, setAutoVoiceResponse] = useState<boolean>(true);
   const [currentlySpeakingId, setCurrentlySpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSwarmOpen, setIsSwarmOpen] = useState<boolean>(false);
   const [tutorSpeechPitch] = useState<number>(0.88);
   const [tutorSpeechRate] = useState<number>(0.90);
 
@@ -572,6 +575,32 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
               )}
             </button>
 
+            {/* Live Agent Swarm Drawer Toggle */}
+            <button
+              onClick={() => setIsSwarmOpen((prev) => !prev)}
+              className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border whitespace-nowrap shrink-0 cursor-pointer ${
+                isSwarmOpen
+                  ? 'bg-cyan-950 text-cyan-300 border-cyan-500 shadow-sm'
+                  : 'bg-slate-900 hover:bg-slate-800 text-cyan-300 border-cyan-800/60'
+              }`}
+              title={
+                language === 'en'
+                  ? 'Open Autonomous Multi-Agent Swarm'
+                  : language === 'hi'
+                  ? 'ऑटोनॉमस मल्टी-एजेंट स्वार्म खोलें'
+                  : 'ઓટોનોમસ મલ્ટી-એજન્ટ સ્વોર્મ ખોલો'
+              }
+            >
+              <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+              <span>
+                {language === 'en'
+                  ? 'Agent Swarm'
+                  : language === 'hi'
+                  ? 'एजेंट स्वार्म'
+                  : 'એજન્ટ સ્વોર્મ'}
+              </span>
+            </button>
+
             {/* Clear Chat */}
             <button
               onClick={handleClearChat}
@@ -589,6 +618,11 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Collapsible Live 4-Agent STEM Swarm Console */}
+      {isSwarmOpen && (
+        <AgentSwarmConsole compact onNavigateAway={() => setIsSwarmOpen(false)} />
+      )}
 
       {/* Mic Warning Toast if permissions need attention */}
       {micNotice && (

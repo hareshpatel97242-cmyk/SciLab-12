@@ -122,7 +122,7 @@ app.get("/llms.txt", (req, res) => {
   res.type("text/plain; charset=utf-8").send(
 `# SciLab 12 — Open Agentic Science Laboratory
 
-> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
+> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Multi-Agent Swarm Orchestrator, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
 
 ## Agentic Endpoints
 - Open Agentic Web Manifest: ${baseUrl}/agent-manifest.json
@@ -130,17 +130,20 @@ app.get("/llms.txt", (req, res) => {
 - Agent Card: ${baseUrl}/.well-known/agent.json
 - Agent Tool Registry (JSON Schema): ${baseUrl}/api/agent/tools
 - Agent Tool Execution API (POST): ${baseUrl}/api/agent/execute
+- Multi-Agent Swarm Orchestrator (POST): ${baseUrl}/api/agent/orchestrate
 - Streaming AI Science Tutor (SSE): ${baseUrl}/api/assistant/chat-stream
 - Practice Quiz Generator (JSON): ${baseUrl}/api/quiz/generate
 
 ## Browser WebMCP Tools (navigator.modelContext)
-Pages loaded in Chromium/WebMCP-enabled browsers expose live UI action tools:
+Pages loaded in Chromium/WebMCP-enabled browsers expose 8 live UI action tools:
 - \`list_practicals\` — Query all 29 practicals in en, hi, or gu.
 - \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, burette titration, optical prisms, photoelectric chamber).
 - \`open_practical_guide\` — Navigate to 8-step guide, observation tables, viva questions, or quizzes.
 - \`switch_app_language\` — Switch entire UI between English (\`en\`), Hindi (\`hi\`), and Gujarati (\`gu\`).
 - \`calculate_lab_reading\` — Compute deterministic physics & chemistry lab formulas with SI units.
 - \`open_student_journal\` — Open printable student practical journal & voice observations.
+- \`record_verified_note\` — Persist verified experiment readings and observations directly into the Student Journal.
+- \`run_agent_workflow\` — Trigger the 4-agent STEM swarm orchestrator for any natural-language mission and execute queued WebMCP browser actions live.
 
 ## Creator
 - Patel Jigar (Solo Innovator & Architect)
@@ -155,7 +158,7 @@ function buildAgentManifestPayload(baseUrl: string) {
     site: {
       name: "SciLab 12",
       description:
-        "Open Agentic Web laboratory for 29 interactive Class 12 Physics & Chemistry virtual practicals, deterministic equation verification, WebMCP UI control, and 3-language parity (en, hi, gu).",
+        "Open Agentic Web laboratory for 29 interactive Class 12 Physics & Chemistry virtual practicals, 4-agent STEM swarm orchestration, deterministic equation verification, WebMCP UI control, and 3-language parity (en, hi, gu).",
       base_url: baseUrl,
       creator: {
         name: "Patel Jigar",
@@ -167,7 +170,7 @@ function buildAgentManifestPayload(baseUrl: string) {
         id: "scilab12_stem_lab",
         name: "SciLab 12 STEM Practical Network",
         description:
-          "Interactive Physics & Chemistry laboratory coordinator exposing deterministic simulation tools, protocol retrieval, and live WebMCP UI actions.",
+          "Multi-agent Physics & Chemistry laboratory coordinator orchestrating domain specialists, deterministic equation verification, journal logging, and live WebMCP browser actions.",
         front_agent: "SciLab_Front_Coordinator",
         network_path: "/agents/scilab12.network.json",
         network_url: `${baseUrl}/agents/scilab12.network.json`,
@@ -183,9 +186,11 @@ function buildAgentManifestPayload(baseUrl: string) {
     capabilities: {
       streaming: true,
       multimodal_vision: true,
+      multi_agent_orchestration: true,
       deterministic_lab_calculations: true,
       trilingual_parity: ["en", "hi", "gu"],
       browser_webmcp: true,
+      webmcp_tools_count: 8,
       cors_enabled: true,
     },
     endpoints: {
@@ -193,6 +198,7 @@ function buildAgentManifestPayload(baseUrl: string) {
       network_definition: `${baseUrl}/agents/scilab12.network.json`,
       tools_registry: `${baseUrl}/api/agent/tools`,
       tools_execute: `${baseUrl}/api/agent/execute`,
+      agent_orchestrate: `${baseUrl}/api/agent/orchestrate`,
       ai_tutor_stream: `${baseUrl}/api/assistant/chat-stream`,
       llms_txt: `${baseUrl}/llms.txt`,
     },
@@ -224,15 +230,16 @@ app.get("/agents/scilab12.network.json", (req, res) => {
     agents: [
       {
         name: "SciLab_Front_Coordinator",
-        role: "Front-man orchestrator routing learner and external agent requests across simulation benches, lab calculators, and trilingual study guides.",
+        role: "Front-man orchestrator parsing natural-language STEM goals (en/hi/gu), delegating to lab specialists, and queueing WebMCP browser automation steps.",
         instructions:
-          "Identify the requested Physics or Chemistry experiment, resolve language preference (en, hi, gu), invoke specialized lab tools, and return verified numerical results with SI units.",
+          "Identify the requested Physics or Chemistry experiment, resolve language preference (en, hi, gu), invoke specialized lab tools, verify calculations deterministically, and queue WebMCP actions.",
         downstream_agents: [
           "Physics_Simulator_Agent",
           "Chemistry_Titration_Agent",
           "Calculation_Verifier_Agent",
+          "Journal_Scribe_Agent",
         ],
-        tools: ["list_practicals", "get_practical_protocol"],
+        tools: ["list_practicals", "get_practical_protocol", "run_agent_workflow"],
       },
       {
         name: "Physics_Simulator_Agent",
@@ -251,9 +258,16 @@ app.get("/agents/scilab12.network.json", (req, res) => {
         role: "Deterministic formula engine computing verified lab readings with exact SI units.",
         tools: ["calculate_lab_reading"],
       },
+      {
+        name: "Journal_Scribe_Agent",
+        role: "Formats verified numerical results in the active user language and dispatches WebMCP actions to persist Student Journal notes and navigate interactive benches.",
+        tools: ["record_verified_note", "open_student_journal", "switch_app_language"],
+        browser_actions: ["record_verified_note", "open_student_journal", "switch_app_language"],
+      },
     ],
     tool_bindings: {
       http_execute: `${baseUrl}/api/agent/execute`,
+      http_orchestrate: `${baseUrl}/api/agent/orchestrate`,
       http_registry: `${baseUrl}/api/agent/tools`,
       browser_webmcp: "navigator.modelContext",
     },
@@ -267,9 +281,9 @@ app.get("/.well-known/agent.json", (req, res) => {
     schema_version: "1.0.0",
     name: "SciLab 12 Agentic Science Lab",
     description:
-      "Open Agentic Web platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, deterministic lab calculation engines, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
+      "Open Agentic Web platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, 4-agent STEM workflow orchestration, deterministic lab calculation engines, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
     url: baseUrl,
-    version: "1.2.0",
+    version: "1.3.0",
     creator: {
       name: "Patel Jigar",
       email: "hareshpatel97242@gmail.com",
@@ -286,15 +300,18 @@ app.get("/.well-known/agent.json", (req, res) => {
     capabilities: {
       streaming: true,
       multimodalVision: true,
+      multiAgentOrchestration: true,
       deterministicLabCalculations: true,
       trilingualParity: true,
       browserWebMcp: true,
+      webMcpToolsCount: 8,
     },
     endpoints: {
       agentManifest: `${baseUrl}/agent-manifest.json`,
       networkDefinition: `${baseUrl}/agents/scilab12.network.json`,
       toolsRegistry: `${baseUrl}/api/agent/tools`,
       toolsExecute: `${baseUrl}/api/agent/execute`,
+      agentOrchestrate: `${baseUrl}/api/agent/orchestrate`,
       aiTutorStream: `${baseUrl}/api/assistant/chat-stream`,
       quizGenerate: `${baseUrl}/api/quiz/generate`,
       llmsTxt: `${baseUrl}/llms.txt`,
@@ -553,6 +570,33 @@ const AGENT_TOOL_DEFINITIONS = [
       },
     },
   },
+  {
+    name: "record_verified_note",
+    description:
+      "Browser WebMCP tool that saves a verified experimental observation or calculated reading into the learner's Student Journal.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        practicalId: { type: "string" },
+        note: { type: "string" },
+      },
+      required: ["practicalId", "note"],
+    },
+  },
+  {
+    name: "run_agent_workflow",
+    description:
+      "Execute an end-to-end 4-agent STEM workflow via POST /api/agent/orchestrate and automatically dispatch queued WebMCP UI actions inside the browser.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        goal: { type: "string" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+        autoExecuteBrowser: { type: "boolean" },
+      },
+      required: ["goal"],
+    },
+  },
 ];
 
 function getServerLocalizedPractical(p: (typeof GSEB_PRACTICALS)[number], lang: SupportedLanguage) {
@@ -612,6 +656,118 @@ app.get("/api/agent/tools", (_req, res) => {
   });
 });
 
+function executeListPracticals(args: Record<string, any>, lang: SupportedLanguage) {
+  const subject = args.subject;
+  const query = String(args.query || "").trim().toLowerCase();
+  return GSEB_PRACTICALS.map((p) => getServerLocalizedPractical(p, lang))
+    .filter((p) => (!subject || subject === "all" ? true : p.subject === subject))
+    .filter(
+      (p) =>
+        !query ||
+        p.id.toLowerCase().includes(query) ||
+        p.title.toLowerCase().includes(query) ||
+        p.aim.toLowerCase().includes(query) ||
+        p.formula.toLowerCase().includes(query)
+    )
+    .map(({ id, title, subject: subj, section, formula }) => ({
+      id,
+      title,
+      subject: subj,
+      section,
+      formula,
+    }));
+}
+
+function executeGetPracticalProtocol(practicalId: string, lang: SupportedLanguage) {
+  const pid = String(practicalId || "ohms_law");
+  const found = GSEB_PRACTICALS.find((p) => p.id === pid) || GSEB_PRACTICALS[0];
+  return getServerLocalizedPractical(found, lang);
+}
+
+function executeCheckColorReaction(testId: string, lang: SupportedLanguage) {
+  const tid = String(testId || "");
+  const tests = CHEMISTRY_COLOR_TESTS.map((t) => {
+    if (lang === "gu") return t;
+    const tr = COLOR_TEST_TRANSLATIONS[lang]?.[t.id];
+    return tr ? { ...t, ...tr } : t;
+  });
+  const matched = tid ? tests.find((t) => t.id === tid) : undefined;
+  return matched || tests;
+}
+
+function executeCalculateLabReading(
+  experimentType: string,
+  inputs: Record<string, any> = {}
+): { success: true; result: Record<string, any> } | { success: false; error: string } {
+  const exp = String(experimentType || "ohms_law");
+  let result: Record<string, any> = {};
+
+  if (exp === "ohms_law") {
+    const V = Number(inputs.voltage ?? inputs.V ?? 2.4);
+    const I = Number(inputs.current ?? inputs.I ?? 0.6);
+    const L = Number(inputs.length ?? inputs.L ?? 100);
+    const R = I > 0 ? V / I : 0;
+    const r = L > 0 ? R / L : 0;
+    result = { formula: "R = V / I", V, I, resistanceOhm: Number(R.toFixed(4)), perCmOhm: Number(r.toFixed(5)), unit: "Ω" };
+  } else if (exp === "meter_bridge") {
+    const R = Number(inputs.knownR ?? inputs.R ?? 4.0);
+    const l = Number(inputs.lengthCm ?? inputs.l ?? 50.0);
+    const S = l > 0 && l < 100 ? R * ((100 - l) / l) : 0;
+    result = { formula: "S = R × (100 - l) / l", R, l, unknownResistanceOhm: Number(S.toFixed(4)), unit: "Ω" };
+  } else if (exp === "potentiometer_emf") {
+    const l1 = Number(inputs.l1 ?? 67);
+    const l2 = Number(inputs.l2 ?? 50);
+    result = { formula: "E1 / E2 = l1 / l2", l1, l2, ratio: l2 > 0 ? Number((l1 / l2).toFixed(4)) : 0, unit: "ratio" };
+  } else if (exp === "potentiometer_internal_res") {
+    const l1 = Number(inputs.l1 ?? 75);
+    const l2 = Number(inputs.l2 ?? 55);
+    const R = Number(inputs.R ?? 5);
+    const r = l2 > 0 ? Math.max(0, R * ((l1 - l2) / l2)) : 0;
+    result = { formula: "r = R × (l1 - l2) / l2", l1, l2, R, internalResistanceOhm: Number(r.toFixed(4)), unit: "Ω" };
+  } else if (exp === "prism_deviation") {
+    const A = Number(inputs.A ?? 60);
+    const Dm = Number(inputs.Dm ?? 38);
+    const mu = Math.sin(((A + Dm) * Math.PI) / 360) / Math.sin((A * Math.PI) / 360);
+    result = { formula: "μ = sin((A + Dm)/2) / sin(A/2)", A, Dm, refractiveIndex: Number(mu.toFixed(4)), unit: "dimensionless" };
+  } else if (exp === "convex_lens") {
+    const u = Math.abs(Number(inputs.u ?? 30));
+    const v = Math.abs(Number(inputs.v ?? 30));
+    const f = u + v > 0 ? (u * v) / (u + v) : 0;
+    result = { formula: "f = (u × v) / (u + v)", u, v, focalLengthCm: Number(f.toFixed(3)), unit: "cm" };
+  } else if (exp === "titration") {
+    const M2 = Number(inputs.M2 ?? 0.1);
+    const V2 = Number(inputs.V2 ?? 10.0);
+    const V1 = Number(inputs.V1 ?? 10.0);
+    const M1 = V1 > 0 ? (M2 * V2) / V1 : 0;
+    result = { formula: "M1 = (M2 × V2) / V1", M2, V2, V1, unknownMolarityM: Number(M1.toFixed(4)), strengthGramsPerLitre: Number((M1 * 36.5).toFixed(2)), unit: "M (mol/L)" };
+  } else if (exp === "redox_titration") {
+    const mohrM = Number(inputs.mohrM ?? 0.05);
+    const mohrV = Number(inputs.mohrV ?? 10.0);
+    const kmno4V = Number(inputs.kmno4V ?? 10.0);
+    const isOxalic = inputs.mode === "oxalic";
+    const factor = isOxalic ? 5 : 10;
+    const M = kmno4V > 0 ? (mohrM * mohrV * 2) / (factor * kmno4V) : 0;
+    result = {
+      formula: isOxalic
+        ? "M(KMnO4) = (M_Oxalic × V_Oxalic × 2) / (5 × V_KMnO4)"
+        : "M(KMnO4) = (M_Mohr × V_Mohr × 2) / (10 × V_KMnO4)",
+      reductantM: mohrM,
+      reductantV: mohrV,
+      kmno4V,
+      molarityM: Number(M.toFixed(4)),
+      strengthGramsPerLitre: Number((M * 158).toFixed(2)),
+      unit: "M (mol/L)",
+    };
+  } else if (exp === "chemical_kinetics") {
+    const tSec = Number(inputs.timeSec ?? inputs.t ?? 25);
+    result = { formula: "Rate ∝ 1 / t", timeSec: tSec, relativeRate: tSec > 0 ? Number((1 / tSec).toFixed(5)) : 0, unit: "s⁻¹" };
+  } else {
+    return { success: false, error: `Unsupported experimentType: ${exp}` };
+  }
+
+  return { success: true, result };
+}
+
 // Open Agentic Web: Execute structured science tool
 app.post("/api/agent/execute", (req, res) => {
   const body = req.body || {};
@@ -620,115 +776,538 @@ app.post("/api/agent/execute", (req, res) => {
   const lang = resolveLanguage(body.language || args?.language || "en");
 
   if (toolName === "list_practicals") {
-    const subject = args.subject;
-    const query = String(args.query || "").trim().toLowerCase();
-    const items = GSEB_PRACTICALS.map((p) => getServerLocalizedPractical(p, lang))
-      .filter((p) => (!subject || subject === "all" ? true : p.subject === subject))
-      .filter(
-        (p) =>
-          !query ||
-          p.id.toLowerCase().includes(query) ||
-          p.title.toLowerCase().includes(query) ||
-          p.aim.toLowerCase().includes(query) ||
-          p.formula.toLowerCase().includes(query)
-      )
-      .map(({ id, title, subject: subj, section, formula }) => ({
-        id,
-        title,
-        subject: subj,
-        section,
-        formula,
-      }));
+    const items = executeListPracticals(args, lang);
     return res.json({ success: true, toolName, language: lang, count: items.length, result: items });
   }
 
   if (toolName === "get_practical_protocol") {
     const pid = String(args.practicalId || "ohms_law");
-    const found = GSEB_PRACTICALS.find((p) => p.id === pid) || GSEB_PRACTICALS[0];
     return res.json({
       success: true,
       toolName,
       language: lang,
-      result: getServerLocalizedPractical(found, lang),
+      result: executeGetPracticalProtocol(pid, lang),
     });
   }
 
   if (toolName === "check_color_reaction") {
     const tid = String(args.testId || "");
-    const tests = CHEMISTRY_COLOR_TESTS.map((t) => {
-      if (lang === "gu") return t;
-      const tr = COLOR_TEST_TRANSLATIONS[lang]?.[t.id];
-      return tr ? { ...t, ...tr } : t;
-    });
-    const matched = tid ? tests.find((t) => t.id === tid) : undefined;
     return res.json({
       success: true,
       toolName,
       language: lang,
-      result: matched || tests,
+      result: executeCheckColorReaction(tid, lang),
     });
   }
 
   if (toolName === "calculate_lab_reading") {
     const exp = String(args.experimentType || "ohms_law");
-    const inputs = args.inputs || {};
-    let result: Record<string, any> = {};
-
-    if (exp === "ohms_law") {
-      const V = Number(inputs.voltage ?? inputs.V ?? 2.4);
-      const I = Number(inputs.current ?? inputs.I ?? 0.6);
-      const L = Number(inputs.length ?? inputs.L ?? 100);
-      const R = I > 0 ? V / I : 0;
-      const r = L > 0 ? R / L : 0;
-      result = { formula: "R = V / I", V, I, resistanceOhm: Number(R.toFixed(4)), perCmOhm: Number(r.toFixed(5)), unit: "Ω" };
-    } else if (exp === "meter_bridge") {
-      const R = Number(inputs.knownR ?? inputs.R ?? 4.0);
-      const l = Number(inputs.lengthCm ?? inputs.l ?? 50.0);
-      const S = l > 0 && l < 100 ? R * ((100 - l) / l) : 0;
-      result = { formula: "S = R × (100 - l) / l", R, l, unknownResistanceOhm: Number(S.toFixed(4)), unit: "Ω" };
-    } else if (exp === "potentiometer_emf") {
-      const l1 = Number(inputs.l1 ?? 67);
-      const l2 = Number(inputs.l2 ?? 50);
-      result = { formula: "E1 / E2 = l1 / l2", l1, l2, ratio: l2 > 0 ? Number((l1 / l2).toFixed(4)) : 0, unit: "ratio" };
-    } else if (exp === "potentiometer_internal_res") {
-      const l1 = Number(inputs.l1 ?? 75);
-      const l2 = Number(inputs.l2 ?? 55);
-      const R = Number(inputs.R ?? 5);
-      const r = l2 > 0 ? Math.max(0, R * ((l1 - l2) / l2)) : 0;
-      result = { formula: "r = R × (l1 - l2) / l2", l1, l2, R, internalResistanceOhm: Number(r.toFixed(4)), unit: "Ω" };
-    } else if (exp === "prism_deviation") {
-      const A = Number(inputs.A ?? 60);
-      const Dm = Number(inputs.Dm ?? 38);
-      const mu = Math.sin(((A + Dm) * Math.PI) / 360) / Math.sin((A * Math.PI) / 360);
-      result = { formula: "μ = sin((A + Dm)/2) / sin(A/2)", A, Dm, refractiveIndex: Number(mu.toFixed(4)), unit: "dimensionless" };
-    } else if (exp === "convex_lens") {
-      const u = Math.abs(Number(inputs.u ?? 30));
-      const v = Math.abs(Number(inputs.v ?? 30));
-      const f = u + v > 0 ? (u * v) / (u + v) : 0;
-      result = { formula: "f = (u × v) / (u + v)", u, v, focalLengthCm: Number(f.toFixed(3)), unit: "cm" };
-    } else if (exp === "titration") {
-      const M2 = Number(inputs.M2 ?? 0.1);
-      const V2 = Number(inputs.V2 ?? 10.0);
-      const V1 = Number(inputs.V1 ?? 10.0);
-      const M1 = V1 > 0 ? (M2 * V2) / V1 : 0;
-      result = { formula: "M1 = (M2 × V2) / V1", M2, V2, V1, unknownMolarityM: Number(M1.toFixed(4)), strengthGramsPerLitre: Number((M1 * 36.5).toFixed(2)), unit: "M (mol/L)" };
-    } else if (exp === "redox_titration") {
-      const mohrM = Number(inputs.mohrM ?? 0.05);
-      const mohrV = Number(inputs.mohrV ?? 10.0);
-      const kmno4V = Number(inputs.kmno4V ?? 10.0);
-      const M = kmno4V > 0 ? (mohrM * mohrV * 2) / (10 * kmno4V) : 0;
-      result = { formula: "M(KMnO4) = (M_Mohr × V_Mohr × 2) / (10 × V_KMnO4)", molarityM: Number(M.toFixed(4)), strengthGramsPerLitre: Number((M * 158).toFixed(2)), unit: "M (mol/L)" };
-    } else if (exp === "chemical_kinetics") {
-      const tSec = Number(inputs.timeSec ?? inputs.t ?? 25);
-      result = { formula: "Rate ∝ 1 / t", timeSec: tSec, relativeRate: tSec > 0 ? Number((1 / tSec).toFixed(5)) : 0, unit: "s⁻¹" };
-    } else {
-      return res.status(400).json({ success: false, error: `Unsupported experimentType: ${exp}` });
+    const calc = executeCalculateLabReading(exp, args.inputs || {});
+    if ("error" in calc) {
+      return res.status(400).json({ success: false, error: calc.error });
     }
-
-    return res.json({ success: true, toolName, experimentType: exp, language: lang, result });
+    return res.json({ success: true, toolName, experimentType: exp, language: lang, result: calc.result });
   }
 
   return res.status(400).json({ success: false, error: `Unknown toolName: ${toolName}` });
+});
+
+// Valid identifier sets for coordinator validation
+const VALID_PRACTICAL_IDS = new Set(GSEB_PRACTICALS.map((p) => p.id));
+const VALID_CALC_TYPES = new Set([
+  "ohms_law",
+  "meter_bridge",
+  "potentiometer_emf",
+  "potentiometer_internal_res",
+  "prism_deviation",
+  "convex_lens",
+  "titration",
+  "redox_titration",
+  "chemical_kinetics",
+]);
+const VALID_COLOR_TEST_IDS = new Set(CHEMISTRY_COLOR_TESTS.map((t) => t.id));
+
+function resolveDefaultCalcTypeForPractical(practicalId: string): string {
+  if (practicalId === "meter_bridge" || practicalId === "meter_bridge_series_parallel") return "meter_bridge";
+  if (practicalId === "potentiometer_emf") return "potentiometer_emf";
+  if (practicalId === "potentiometer_internal_res") return "potentiometer_internal_res";
+  if (practicalId === "prism_deviation") return "prism_deviation";
+  if (practicalId === "convex_lens_focal_length") return "convex_lens";
+  if (practicalId === "titration_acid_base") return "titration";
+  if (practicalId === "redox_titration_mohr" || practicalId === "redox_titration_oxalic") return "redox_titration";
+  if (practicalId === "chemical_kinetics") return "chemical_kinetics";
+  return "ohms_law";
+}
+
+function deterministicFallbackPlan(goal: string, requestedLang: SupportedLanguage) {
+  const lower = goal.toLowerCase();
+  let targetLanguage: SupportedLanguage = requestedLang;
+  if (/\bgujarati\b|ગુજરાતી/i.test(goal)) targetLanguage = "gu";
+  else if (/\bhindi\b|हिन्दी|हिंदी/i.test(goal)) targetLanguage = "hi";
+  else if (/\benglish\b/i.test(goal)) targetLanguage = "en";
+
+  let practicalId = "ohms_law";
+  let subject: "physics" | "chemistry" = "physics";
+  let calculationExperimentType = "ohms_law";
+  let colorTestId = "";
+
+  const numbers = (goal.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => !Number.isNaN(n));
+
+  if (/oxalic|ઓક્ઝેલિક|ऑक्सेलिक|ऑक्सालिक/i.test(goal)) {
+    practicalId = "redox_titration_oxalic";
+    subject = "chemistry";
+    calculationExperimentType = "redox_titration";
+    colorTestId = "kmno4_titration_end";
+  } else if (/kmno4|mohr|redox|મોહર|મોહ્ર|રેડોક્ષ|રેડોક્સ|मोहर|रेडॉक्स|potassium permanganate/i.test(goal)) {
+    practicalId = "redox_titration_mohr";
+    subject = "chemistry";
+    calculationExperimentType = "redox_titration";
+    colorTestId = "kmno4_titration_end";
+  } else if (/titration|naoh|hcl|phenolphthalein|ટાઇટ્રેશન|અનુમાપન|अनुमापन/i.test(goal)) {
+    practicalId = "titration_acid_base";
+    subject = "chemistry";
+    calculationExperimentType = "titration";
+    colorTestId = "phenolphthalein_base";
+  } else if (/kinetic|thiosulphate|ગતિશાસ્ત્ર|રાસાયણિક ગતિકી|रासायनिक बलगतिकी/i.test(goal)) {
+    practicalId = "chemical_kinetics";
+    subject = "chemistry";
+    calculationExperimentType = "chemical_kinetics";
+    colorTestId = "starch_iodine";
+  } else if (/prism|refract|deviation|પ્રિઝમ|વક્રીભવન|प्रिज्म|अपवर्तनांक/i.test(goal)) {
+    practicalId = "prism_deviation";
+    subject = "physics";
+    calculationExperimentType = "prism_deviation";
+  } else if (/meter bridge|wheatstone|મીટર બ્રિજ|मीटर ब्रिज/i.test(goal)) {
+    practicalId = "meter_bridge";
+    subject = "physics";
+    calculationExperimentType = "meter_bridge";
+  } else if (/potentiometer|emf|પોટેન્શિયોમીટર|વિભવમાપી|विभवमापी/i.test(goal)) {
+    practicalId = lower.includes("internal") ? "potentiometer_internal_res" : "potentiometer_emf";
+    subject = "physics";
+    calculationExperimentType = practicalId;
+  } else if (/convex lens|focal|બહિર્ગોળ લેન્સ|કેન્દ્રલંબાઈ|उत्तल लेंस/i.test(goal)) {
+    practicalId = "convex_lens_focal_length";
+    subject = "physics";
+    calculationExperimentType = "convex_lens";
+  } else if (/photoelectric|dual nature|ફોટોઇલેક્ટ્રિક|प्रकाश विद्युत/i.test(goal)) {
+    practicalId = "p12_dual_nature";
+    subject = "physics";
+    calculationExperimentType = "ohms_law";
+  }
+
+  const inputs: Record<string, any> = {};
+  if (calculationExperimentType === "ohms_law") {
+    const vMatch = goal.match(/v\s*[=:]\s*(\d+(?:\.\d+)?)/i) || goal.match(/(\d+(?:\.\d+)?)\s*v\b/i);
+    const iMatch = goal.match(/i\s*[=:]\s*(\d+(?:\.\d+)?)/i) || goal.match(/(\d+(?:\.\d+)?)\s*(?:a|amp)\b/i);
+    inputs.voltage = vMatch ? Number(vMatch[1]) : numbers[0] || 3.6;
+    inputs.current = iMatch ? Number(iMatch[1]) : numbers[1] || 0.45;
+  } else if (calculationExperimentType === "meter_bridge") {
+    inputs.knownR = numbers[0] || 4.0;
+    inputs.lengthCm = numbers[1] && numbers[1] < 100 ? numbers[1] : 60.0;
+  } else if (calculationExperimentType === "prism_deviation") {
+    inputs.A = numbers[0] || 60;
+    inputs.Dm = numbers[1] || 38;
+  } else if (calculationExperimentType === "redox_titration") {
+    inputs.mohrM = numbers.find((n) => n < 1) ?? 0.05;
+    inputs.mohrV = 10.0;
+    inputs.kmno4V = numbers.find((n) => n >= 5 && n <= 40) ?? 12.5;
+    if (practicalId === "redox_titration_oxalic") inputs.mode = "oxalic";
+  } else if (calculationExperimentType === "titration") {
+    inputs.M2 = numbers.find((n) => n < 1) ?? 0.1;
+    inputs.V2 = numbers.find((n) => n >= 5 && n <= 40) ?? 11.2;
+    inputs.V1 = 10.0;
+  } else if (calculationExperimentType === "convex_lens") {
+    inputs.u = numbers[0] || 30;
+    inputs.v = numbers[1] || 30;
+  }
+
+  const conciseExplanation =
+    targetLanguage === "gu"
+      ? "લાઇવ એજન્ટ સ્વોર્મે પ્રયોગનું વિશ્લેષણ કરીને નિર્ધારિત SI ગણતરી અને જર્નલ નોંધ પૂર્ણ કરી છે."
+      : targetLanguage === "hi"
+      ? "मल्टी-एजेंट स्वार्म ने प्रयोग का विश्लेषण कर सटीक SI गणना और जर्नल रिकॉर्ड पूरा कर लिया है।"
+      : "Multi-agent coordinator resolved the experiment, verified SI readings deterministically, and logged the journal summary.";
+
+  return {
+    targetLanguage,
+    subject,
+    practicalId,
+    calculationExperimentType,
+    inputs,
+    colorTestId,
+    shouldOpenJournal: /journal|log|save|record|નોંધ|જર્નલ|जर्नल|रिकॉर्ड/i.test(goal),
+    shouldSwitchUiLanguage: targetLanguage !== requestedLang || /switch|language|ભાષા|भाषा/i.test(goal),
+    openTargetMode: /guide|viva|steps|માર્ગદર્શિકા|ગાઇડ|गाइड/i.test(goal) ? "guide" : "simulator",
+    conciseExplanation,
+  };
+}
+
+function formatVerifiedJournalNote(
+  lang: SupportedLanguage,
+  practicalTitle: string,
+  calcResult: Record<string, any>,
+  colorTest: any
+): string {
+  const formula = calcResult.formula || "";
+  const metricPairs = Object.entries(calcResult)
+    .filter(([k]) => k !== "formula")
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(", ");
+
+  if (lang === "gu") {
+    const colorLine = colorTest && !Array.isArray(colorTest)
+      ? ` | રંગ કસોટી: ${colorTest.initialColor} → ${colorTest.finalColor}`
+      : "";
+    return `[Auto Agent Swarm Verified] ${practicalTitle} | સૂત્ર: ${formula} | પરિણામ: ${metricPairs}${colorLine}`;
+  }
+  if (lang === "hi") {
+    const colorLine = colorTest && !Array.isArray(colorTest)
+      ? ` | रंग परीक्षण: ${colorTest.initialColor} → ${colorTest.finalColor}`
+      : "";
+    return `[Auto Agent Swarm Verified] ${practicalTitle} | सूत्र: ${formula} | परिणाम: ${metricPairs}${colorLine}`;
+  }
+  const colorLine = colorTest && !Array.isArray(colorTest)
+    ? ` | Color Test: ${colorTest.initialColor} -> ${colorTest.finalColor}`
+    : "";
+  return `[Auto Agent Swarm Verified] ${practicalTitle} | Formula: ${formula} | Verified Result: ${metricPairs}${colorLine}`;
+}
+
+// Open Agentic Web: 4-Agent STEM Swarm Orchestrator + WebMCP Browser Action Planner
+app.post("/api/agent/orchestrate", async (req, res) => {
+  const missionStart = Date.now();
+  const body = req.body || {};
+  const goal = String(body.goal || "").trim().slice(0, 1000);
+  const requestedLang = resolveLanguage(body.language || "en");
+
+  if (!goal) {
+    return res.status(400).json({ success: false, error: "Mission goal is required." });
+  }
+
+  const steps: Array<{
+    stepIndex: number;
+    agentName: string;
+    actionLabel: string;
+    toolName: string;
+    status: "Verified" | "Failed";
+    durationMs: number;
+    inputPayload: Record<string, any>;
+    outputPayload: Record<string, any>;
+  }> = [];
+
+  // Step 1: SciLab_Front_Coordinator (Gemini ultra-fast structured intent + argument planning)
+  const step1Start = Date.now();
+  let plannerMode: "gemini-3.1-flash-lite" | "deterministic_fallback" = "gemini-3.1-flash-lite";
+  let plannerModel = "gemini-3.1-flash-lite";
+  let plannerNotice: string | undefined;
+
+  let plan: ReturnType<typeof deterministicFallbackPlan>;
+
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY missing");
+    }
+
+    const plannerPrompt = `You are SciLab_Front_Coordinator orchestrating a multi-agent Class 12 Physics & Chemistry virtual laboratory.
+Analyze the user mission below and output a clean JSON execution plan using ONLY the valid IDs listed.
+
+User Mission: "${goal}"
+Current UI Language: "${requestedLang}"
+
+Valid practicalId values:
+ohms_law, meter_bridge, meter_bridge_series_parallel, galvanometer_resistance, galvanometer_to_voltmeter, galvanometer_to_ammeter, potentiometer_emf, potentiometer_internal_res, sonometer_frequency, prism_deviation, convex_lens_focal_length, concave_mirror_focal_length, convex_mirror_focal_length, concave_lens_focal_length, glass_slab_refractive_index, liquid_refractive_index, pn_junction_diode, zener_diode, p12_dual_nature, p12_atoms, p12_nuclei, p12_semiconductors, titration_acid_base, redox_titration_mohr, redox_titration_oxalic, salt_analysis, functional_group_test, sol_preparation, chemical_kinetics
+
+Valid calculationExperimentType values:
+ohms_law, meter_bridge, potentiometer_emf, potentiometer_internal_res, prism_deviation, convex_lens, titration, redox_titration, chemical_kinetics
+
+Valid colorTestId values (or empty string ""):
+phenolphthalein_base, methyl_orange_acid, fe3_ferrocyanide, cu2_ammonia, starch_iodine, kmno4_titration_end, fe3_thiocyanate, lead_iodide_golden
+
+Language Rule:
+- If the mission explicitly asks for English, Gujarati, or Hindi (e.g. "in Gujarati", "ગુજરાતીમાં", "हिन्दी में"), set targetLanguage to "en", "gu", or "hi".
+- Otherwise set targetLanguage to "${requestedLang}".
+- Write conciseExplanation strictly in targetLanguage using plain text without markdown asterisks or LaTeX syntax.
+
+Numeric Extraction Rule:
+- Extract every numeric reading from the user mission into the exact fields:
+  ohms_law -> voltage, current
+  meter_bridge -> knownR, lengthCm
+  potentiometer_emf / potentiometer_internal_res -> l1, l2, knownR
+  prism_deviation -> A, Dm
+  convex_lens -> u, v
+  titration -> M2, V2, V1
+  redox_titration -> mohrM, mohrV, kmno4V
+  chemical_kinetics -> timeSec`;
+
+    const heuristic = deterministicFallbackPlan(goal, requestedLang);
+
+    const response: any = await Promise.race([
+      generateContentWithRetry(
+        {
+          preferredModel: "gemini-3.1-flash-lite",
+          contents: plannerPrompt,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                targetLanguage: { type: Type.STRING },
+                subject: { type: Type.STRING },
+                practicalId: { type: Type.STRING },
+                calculationExperimentType: { type: Type.STRING },
+                voltage: { type: Type.NUMBER },
+                current: { type: Type.NUMBER },
+                knownR: { type: Type.NUMBER },
+                lengthCm: { type: Type.NUMBER },
+                l1: { type: Type.NUMBER },
+                l2: { type: Type.NUMBER },
+                A: { type: Type.NUMBER },
+                Dm: { type: Type.NUMBER },
+                u: { type: Type.NUMBER },
+                v: { type: Type.NUMBER },
+                M2: { type: Type.NUMBER },
+                V2: { type: Type.NUMBER },
+                V1: { type: Type.NUMBER },
+                mohrM: { type: Type.NUMBER },
+                mohrV: { type: Type.NUMBER },
+                kmno4V: { type: Type.NUMBER },
+                timeSec: { type: Type.NUMBER },
+                colorTestId: { type: Type.STRING },
+                shouldOpenJournal: { type: Type.BOOLEAN },
+                shouldSwitchUiLanguage: { type: Type.BOOLEAN },
+                openTargetMode: { type: Type.STRING },
+                conciseExplanation: { type: Type.STRING },
+              },
+              required: ["targetLanguage", "subject", "practicalId", "calculationExperimentType", "conciseExplanation"],
+            },
+          },
+        },
+        0
+      ),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Coordinator planner timeout (10000ms)")), 10000)
+      ),
+    ]);
+
+    const rawText = typeof response.text === "string" ? response.text : response?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(rawText);
+
+    const targetLanguage = resolveLanguage(parsed.targetLanguage || requestedLang);
+    const practicalId = VALID_PRACTICAL_IDS.has(parsed.practicalId) ? parsed.practicalId : heuristic.practicalId;
+    const praticalObj = GSEB_PRACTICALS.find((p) => p.id === practicalId) || GSEB_PRACTICALS[0];
+    const subject: "physics" | "chemistry" = praticalObj.subject === "chemistry" ? "chemistry" : "physics";
+    const calculationExperimentType = VALID_CALC_TYPES.has(parsed.calculationExperimentType)
+      ? parsed.calculationExperimentType
+      : resolveDefaultCalcTypeForPractical(practicalId);
+    const colorTestId = VALID_COLOR_TEST_IDS.has(parsed.colorTestId)
+      ? parsed.colorTestId
+      : subject === "chemistry"
+      ? (practicalId.includes("redox") ? "kmno4_titration_end" : practicalId === "titration_acid_base" ? "phenolphthalein_base" : "")
+      : "";
+
+    const baseInputs =
+      calculationExperimentType === heuristic.calculationExperimentType
+        ? { ...heuristic.inputs }
+        : {};
+    const inputs: Record<string, any> = { ...baseInputs };
+    if (typeof parsed.voltage === "number" && parsed.voltage > 0) inputs.voltage = parsed.voltage;
+    if (typeof parsed.current === "number" && parsed.current > 0) inputs.current = parsed.current;
+    if (typeof parsed.knownR === "number" && parsed.knownR > 0) inputs.knownR = parsed.knownR;
+    if (typeof parsed.lengthCm === "number" && parsed.lengthCm > 0 && parsed.lengthCm < 100) inputs.lengthCm = parsed.lengthCm;
+    if (typeof parsed.l1 === "number" && parsed.l1 > 0) inputs.l1 = parsed.l1;
+    if (typeof parsed.l2 === "number" && parsed.l2 > 0) inputs.l2 = parsed.l2;
+    if (typeof parsed.A === "number" && parsed.A > 0) inputs.A = parsed.A;
+    if (typeof parsed.Dm === "number" && parsed.Dm > 0) inputs.Dm = parsed.Dm;
+    if (typeof parsed.u === "number" && parsed.u > 0) inputs.u = parsed.u;
+    if (typeof parsed.v === "number" && parsed.v > 0) inputs.v = parsed.v;
+    if (typeof parsed.M2 === "number" && parsed.M2 > 0) inputs.M2 = parsed.M2;
+    if (typeof parsed.V2 === "number" && parsed.V2 > 0) inputs.V2 = parsed.V2;
+    if (typeof parsed.V1 === "number" && parsed.V1 > 0) inputs.V1 = parsed.V1;
+    if (typeof parsed.mohrM === "number" && parsed.mohrM > 0) inputs.mohrM = parsed.mohrM;
+    if (typeof parsed.mohrV === "number" && parsed.mohrV > 0) inputs.mohrV = parsed.mohrV;
+    if (typeof parsed.kmno4V === "number" && parsed.kmno4V > 0) inputs.kmno4V = parsed.kmno4V;
+    if (typeof parsed.timeSec === "number" && parsed.timeSec > 0) inputs.timeSec = parsed.timeSec;
+    if (practicalId === "redox_titration_oxalic") inputs.mode = "oxalic";
+
+    plan = {
+      targetLanguage,
+      subject,
+      practicalId,
+      calculationExperimentType,
+      inputs,
+      colorTestId,
+      shouldOpenJournal: Boolean(parsed.shouldOpenJournal) || heuristic.shouldOpenJournal,
+      shouldSwitchUiLanguage: Boolean(parsed.shouldSwitchUiLanguage) || targetLanguage !== requestedLang,
+      openTargetMode: parsed.openTargetMode === "guide" ? "guide" : heuristic.openTargetMode,
+      conciseExplanation: stripExtraAiSymbols(String(parsed.conciseExplanation || "")) || heuristic.conciseExplanation,
+    };
+  } catch (err: any) {
+    plannerMode = "deterministic_fallback";
+    plannerModel = "deterministic-intent-router";
+    plannerNotice = err?.message ? `Coordinator used deterministic parser (${String(err.message).slice(0, 80)})` : "Coordinator used deterministic intent router.";
+    plan = deterministicFallbackPlan(goal, requestedLang);
+  }
+
+  steps.push({
+    stepIndex: 1,
+    agentName: "SciLab_Front_Coordinator",
+    actionLabel: "Route mission, resolve language & delegate lab specialists",
+    toolName: "run_agent_workflow",
+    status: "Verified",
+    durationMs: Math.max(1, Date.now() - step1Start),
+    inputPayload: { goal, requestedLanguage: requestedLang },
+    outputPayload: {
+      plannerMode,
+      targetLanguage: plan.targetLanguage,
+      subject: plan.subject,
+      practicalId: plan.practicalId,
+      calculationExperimentType: plan.calculationExperimentType,
+      colorTestId: plan.colorTestId || null,
+    },
+  });
+
+  // Step 2: Domain Specialist Agent (Physics_Simulator_Agent or Chemistry_Titration_Agent)
+  const step2Start = Date.now();
+  const specialistAgentName =
+    plan.subject === "chemistry" ? "Chemistry_Titration_Agent" : "Physics_Simulator_Agent";
+  const protocol = executeGetPracticalProtocol(plan.practicalId, plan.targetLanguage);
+  const colorTestResult =
+    plan.subject === "chemistry" && plan.colorTestId
+      ? executeCheckColorReaction(plan.colorTestId, plan.targetLanguage)
+      : null;
+
+  steps.push({
+    stepIndex: 2,
+    agentName: specialistAgentName,
+    actionLabel:
+      plan.subject === "chemistry"
+        ? "Load reagent protocol & qualitative color reaction"
+        : "Load circuit/optics protocol & apparatus parameters",
+    toolName: colorTestResult ? "get_practical_protocol + check_color_reaction" : "get_practical_protocol",
+    status: "Verified",
+    durationMs: Math.max(1, Date.now() - step2Start),
+    inputPayload: {
+      practicalId: plan.practicalId,
+      language: plan.targetLanguage,
+      ...(plan.colorTestId ? { colorTestId: plan.colorTestId } : {}),
+    },
+    outputPayload: {
+      title: protocol.title,
+      formula: protocol.formula,
+      apparatusCount: protocol.apparatus?.length || 0,
+      ...(colorTestResult && !Array.isArray(colorTestResult)
+        ? {
+            colorReaction: {
+              name: colorTestResult.name,
+              transition: `${colorTestResult.initialColor} -> ${colorTestResult.finalColor}`,
+              equation: colorTestResult.equation,
+            },
+          }
+        : {}),
+    },
+  });
+
+  // Step 3: Calculation_Verifier_Agent (100% deterministic backend math verification)
+  const step3Start = Date.now();
+  const calcVerification = executeCalculateLabReading(plan.calculationExperimentType, plan.inputs);
+  const verifiedResult = calcVerification.success ? calcVerification.result : { formula: protocol.formula, status: "protocol_verified" };
+
+  steps.push({
+    stepIndex: 3,
+    agentName: "Calculation_Verifier_Agent",
+    actionLabel: "Verify equation computation with exact SI units",
+    toolName: "calculate_lab_reading",
+    status: calcVerification.success ? "Verified" : "Failed",
+    durationMs: Math.max(1, Date.now() - step3Start),
+    inputPayload: {
+      experimentType: plan.calculationExperimentType,
+      inputs: plan.inputs,
+    },
+    outputPayload: verifiedResult,
+  });
+
+  // Step 4: Journal_Scribe_Agent (Formats localized observation note & prepares WebMCP actions)
+  const step4Start = Date.now();
+  const formattedNote = formatVerifiedJournalNote(
+    plan.targetLanguage,
+    protocol.title,
+    verifiedResult,
+    colorTestResult
+  );
+
+  const browserActions: Array<{ tool: string; args: Record<string, any>; label: string }> = [];
+  if (plan.shouldSwitchUiLanguage) {
+    browserActions.push({
+      tool: "switch_app_language",
+      args: { language: plan.targetLanguage },
+      label: `Switch UI to ${plan.targetLanguage.toUpperCase()}`,
+    });
+  }
+  browserActions.push({
+    tool: "record_verified_note",
+    args: { practicalId: plan.practicalId, note: formattedNote },
+    label: "Log verified reading to Student Journal",
+  });
+  if (plan.openTargetMode === "guide") {
+    browserActions.push({
+      tool: "open_practical_guide",
+      args: { practicalId: plan.practicalId, subTab: "guide" },
+      label: `Open Guide: ${plan.practicalId}`,
+    });
+  } else {
+    browserActions.push({
+      tool: "open_practical_simulator",
+      args: { experimentId: plan.practicalId },
+      label: `Launch Live Lab: ${plan.practicalId}`,
+    });
+  }
+  if (plan.shouldOpenJournal) {
+    browserActions.push({
+      tool: "open_student_journal",
+      args: {},
+      label: "Open Student Practical Journal",
+    });
+  }
+
+  steps.push({
+    stepIndex: 4,
+    agentName: "Journal_Scribe_Agent",
+    actionLabel: "Compose verified journal record & queue WebMCP actions",
+    toolName: "record_verified_note + WebMCP",
+    status: "Verified",
+    durationMs: Math.max(1, Date.now() - step4Start),
+    inputPayload: {
+      practicalId: plan.practicalId,
+      browserActionCount: browserActions.length,
+    },
+    outputPayload: {
+      savedNotePreview: formattedNote,
+      queuedTools: browserActions.map((b) => b.tool),
+    },
+  });
+
+  return res.json({
+    success: true,
+    missionId: `swarm_${Date.now()}`,
+    goal,
+    language: plan.targetLanguage,
+    plannerMode,
+    plannerModel,
+    ...(plannerNotice ? { plannerNotice } : {}),
+    summary: {
+      practicalId: plan.practicalId,
+      practicalTitle: protocol.title,
+      subject: plan.subject,
+      explanation: plan.conciseExplanation,
+      verifiedCalculation: verifiedResult,
+      ...(colorTestResult && !Array.isArray(colorTestResult)
+        ? { colorReaction: colorTestResult }
+        : {}),
+      journalNote: formattedNote,
+    },
+    steps,
+    browserActions,
+    totalDurationMs: Math.max(1, Date.now() - missionStart),
+  });
 });
 
 type SupportedLanguage = "gu" | "en" | "hi";

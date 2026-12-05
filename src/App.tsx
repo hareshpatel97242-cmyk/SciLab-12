@@ -122,6 +122,7 @@ function AppContent() {
       },
       openTab: (tab) => setActiveTab(tab),
       openSearch: () => setIsSearchOpen(true),
+      saveVerifiedJournalNote: (practicalId, note) => appStorage.saveNote(practicalId, note),
     });
   }, [language, selectLanguageAndClose]);
 

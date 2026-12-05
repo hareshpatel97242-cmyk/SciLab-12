@@ -7,6 +7,8 @@ import { AppLanguage } from '../context/LanguageContext';
 import { ExperimentId, LabSubject, MainTab } from '../types';
 import { getLocalizedPracticals } from '../data/localizedData';
 
+import { appStorage } from './storage';
+
 export interface WebMcpToolDefinition {
   name: string;
   description: string;
@@ -28,6 +30,7 @@ export interface AgentUiActions {
   openSimulator: (experimentId: ExperimentId, subject?: LabSubject) => void;
   openTab: (tab: MainTab) => void;
   openSearch: () => void;
+  saveVerifiedJournalNote?: (practicalId: string, note: string) => void;
 }
 
 let activeActionsRef: AgentUiActions | null = null;
@@ -121,7 +124,7 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
           experimentId: {
             type: 'string',
             description:
-              'Experiment identifier such as ohms_law, meter_bridge, titration_acid_base, prism_deviation, dual_nature, atoms, nuclei, logic_gates.',
+              'Experiment identifier such as ohms_law, meter_bridge, titration_acid_base, redox_titration_mohr, prism_deviation, p12_dual_nature, p12_atoms, p12_nuclei, p12_semiconductors.',
           },
         },
         required: ['experimentId'],
@@ -247,6 +250,94 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
         return { navigated: true, tab: 'journal' };
       },
     },
+    {
+      name: 'record_verified_note',
+      description:
+        'Persist a verified STEM experiment observation or calculated SI reading directly into the Student Practical Journal.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          practicalId: { type: 'string', description: 'Experiment identifier e.g. ohms_law or redox_titration_mohr' },
+          note: { type: 'string', description: 'Formatted observation and calculated result note.' },
+        },
+        required: ['practicalId', 'note'],
+      },
+      execute: (args) => {
+        const practicalId = String(args.practicalId || 'ohms_law');
+        const note = String(args.note || '').trim();
+        if (!note) {
+          return { saved: false, error: 'Note text cannot be empty' };
+        }
+        if (activeActionsRef?.saveVerifiedJournalNote) {
+          activeActionsRef.saveVerifiedJournalNote(practicalId, note);
+        } else {
+          appStorage.saveNote(practicalId, note);
+        }
+        return { saved: true, practicalId, noteLength: note.length };
+      },
+    },
+    {
+      name: 'run_agent_workflow',
+      description:
+        'Run an end-to-end 4-agent STEM mission (Coordinator -> Specialist -> Calculation Verifier -> Journal Scribe) via POST /api/agent/orchestrate and execute queued WebMCP browser actions live.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          goal: {
+            type: 'string',
+            description: 'Natural-language laboratory task in English, Hindi, or Gujarati.',
+          },
+          language: {
+            type: 'string',
+            enum: ['en', 'hi', 'gu'],
+            description: 'Optional preferred language.',
+          },
+          autoExecuteBrowser: {
+            type: 'boolean',
+            description: 'When true (default), executes queued browserActions inside the live UI.',
+          },
+        },
+        required: ['goal'],
+      },
+      execute: async (args) => {
+        const goal = String(args.goal || '').trim();
+        if (!goal) {
+          throw new Error('Mission goal is required.');
+        }
+        const res = await fetch('/api/agent/orchestrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            goal,
+            language: args.language || activeActionsRef?.language || 'en',
+          }),
+        });
+        const data = await res.json();
+        const shouldExecute = args.autoExecuteBrowser !== false;
+        const browserExecutionResults: Array<{ tool: string; result: any }> = [];
+
+        if (shouldExecute && Array.isArray(data.browserActions)) {
+          for (const action of data.browserActions) {
+            if (action.tool === 'run_agent_workflow') continue;
+            try {
+              const out = await executeWebMcpTool(action.tool, action.args || {});
+              browserExecutionResults.push({ tool: action.tool, result: out });
+            } catch (err: any) {
+              browserExecutionResults.push({
+                tool: action.tool,
+                result: { error: err?.message || 'Browser execution skipped' },
+              });
+            }
+          }
+        }
+
+        return {
+          ...data,
+          browserExecuted: shouldExecute,
+          browserExecutionResults,
+        };
+      },
+    },
   ];
 
   lastRegisteredTools = tools;
@@ -280,7 +371,8 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
       // Also expose clean read-only window inspection handle for judges & testing
       (window as any).__SCILAB12_AGENT_BRIDGE__ = {
         standard: 'Open Agentic Web / WebMCP',
-        version: '1.0.0',
+        version: '1.1.0',
+        toolsCount: tools.length,
         tools: tools.map(({ name, description, inputSchema }) => ({
           name,
           description,

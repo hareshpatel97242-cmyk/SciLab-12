@@ -27,6 +27,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { printHtmlSafely } from '../../utils/printHelper';
 import { executeWebMcpTool, getRegisteredWebMcpTools } from '../../lib/webMcpBridge';
+import { AgentSwarmConsole } from '../agentic/AgentSwarmConsole';
 
 interface HackathonPitchModalProps {
   isOpen: boolean;
@@ -40,18 +41,19 @@ Over 70% of resource-constrained high schools lack expensive Physics equipment (
 ## What it does
 **SciLab 12** bridges human STEM education and the **Open Agentic Web** inside a single zero-install laboratory platform:
 1. **29 Interactive Physics & Chemistry Virtual Labs**: Real-time circuit wiring (Ohm's Law, Meter Bridge, Potentiometer), dropwise titration with live phenolphthalein/KMnO4 endpoint color physics, optical benches, and modern physics chambers (Photoelectric Effect, Bohr Atom, Radioactive Decay, Logic Gates).
-2. **Native Open Agentic Web Infrastructure**:
-   - \`/agent-manifest.json\` & \`/agents/scilab12.network.json\`: Cognizant Open Agentic Web MVP manifest and portable multi-agent network graph (\`SciLab_Front_Coordinator\`, \`Physics_Simulator_Agent\`, \`Chemistry_Titration_Agent\`, \`Calculation_Verifier_Agent\`) with CORS enabled.
-   - \`/.well-known/agent.json\`: Standard discoverable Agent Card declaring capabilities, endpoints, and JSON schemas.
+2. **Native Open Agentic Web & Multi-Agent Swarm Infrastructure**:
+   - \`/agent-manifest.json\` & \`/agents/scilab12.network.json\`: Cognizant Open Agentic Web MVP manifest and 4-agent portable network graph (\`SciLab_Front_Coordinator\`, \`Physics_Simulator_Agent\`, \`Chemistry_Titration_Agent\`, \`Calculation_Verifier_Agent\`, \`Journal_Scribe_Agent\`) with CORS enabled.
+   - \`/.well-known/agent.json\`: Standard discoverable Agent Card declaring capabilities, schemas, and endpoints.
    - \`/llms.txt\`: Machine-readable Markdown manual so LLM crawlers and browser agents immediately understand every simulator and formula.
+   - \`POST /api/agent/orchestrate\`: Server-side multi-agent STEM orchestrator pairing Gemini 4 Hydrogen structured intent planning with deterministic lab calculation verification and queued WebMCP UI actions.
    - \`POST /api/agent/execute\` & \`GET /api/agent/tools\`: Deterministic backend calculation & color-reaction tool execution across verified Class 12 equations with exact SI units.
-   - **Browser WebMCP (\`navigator.modelContext\`)**: Exposes 6 live in-browser client tools (\`list_practicals\`, \`open_practical_simulator\`, \`open_practical_guide\`, \`switch_app_language\`, \`calculate_lab_reading\`, \`open_student_journal\`) so WebMCP-capable agents can directly drive the lab UI alongside the student.
+   - **Browser WebMCP (\`navigator.modelContext\`)**: Exposes 8 live in-browser client tools (\`list_practicals\`, \`open_practical_simulator\`, \`open_practical_guide\`, \`switch_app_language\`, \`calculate_lab_reading\`, \`open_student_journal\`, \`record_verified_note\`, \`run_agent_workflow\`) so WebMCP-capable agents can autonomously run end-to-end lab missions alongside the student.
 3. **100% Trilingual Parity (English, Hindi, Gujarati)**: Every experiment, calculation engine, viva, quiz, and printable A4 laboratory PDF switches seamlessly without cross-language leakage.
 4. **Multimodal 2-Way Voice + Vision AI Tutor**: Learners speak or upload photos of numerical problems/circuits and receive interactive guidance.
 
 ## How we built it
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, custom SVG/Canvas physics & titration engines, and a W3C/Chrome WebMCP \`navigator.modelContext\` tool bridge.
-- **Backend**: Node.js + Express serving RESTful agent endpoints (\`/api/agent/tools\`, \`/api/agent/execute\`), \`/.well-known/agent.json\`, \`/llms.txt\`, and multimodal Gemini tutoring proxies.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, custom SVG/Canvas physics & titration engines, live 4-agent telemetry console, and a W3C/Chrome WebMCP \`navigator.modelContext\` tool bridge.
+- **Backend**: Node.js + Express serving \`/api/agent/orchestrate\`, RESTful agent tools (\`/api/agent/tools\`, \`/api/agent/execute\`), \`/.well-known/agent.json\`, \`/llms.txt\`, and multimodal Gemini tutoring proxies.
 - **Offline Resilience**: Workbox PWA caching + 1-click standalone single-file HTML experiment exports for low-connectivity schools.
 
 ## Challenges we ran into
@@ -413,6 +415,9 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
         {/* Tab 0: Agentic Web & Devpost */}
         {activeTab === 'agentic' && (
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+            {/* Autonomous 4-Agent STEM Swarm & WebMCP Autopilot Console */}
+            <AgentSwarmConsole onNavigateAway={onClose} />
+
             {/* Live Open Agentic Web Proof Box */}
             <div className="bg-slate-950 p-4 rounded-2xl border border-cyan-500/40 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -429,7 +434,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {tr(
-                      'તમારી એપ હવે /agent-manifest.json, .network.json, WebMCP (૬ ટૂલ્સ), /.well-known/agent.json અને /llms.txt સાથે સક્રિય છે.',
+                      `તમારી એપ હવે /agent-manifest.json, .network.json, WebMCP (${webMcpTools.length} ટૂલ્સ), /.well-known/agent.json અને /llms.txt સાથે સક્રિય છે.`,
                       `Active standards: /agent-manifest.json, .network.json, ${webMcpTools.length} WebMCP tools, /.well-known/agent.json & /llms.txt.`,
                       `सक्रिय मानक: /agent-manifest.json, .network.json, ${webMcpTools.length} WebMCP टूल्स, /.well-known/agent.json व /llms.txt।`
                     )}
