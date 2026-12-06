@@ -45,12 +45,12 @@ Over 70% of resource-constrained schools lack expensive Physics apparatus (poten
 2. **Deep Browser WebMCP Apparatus Control (10 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points onto the graph, while \`control_titration_bench\` pipettes samples, adds indicator, and drips burette reagents down to the pale pink endpoint.
 3. **Real-Time SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Streams \`step_start\`, \`step_done\`, and \`complete\` telemetry live across 4 coordinated agents (\`SciLab_Front_Coordinator\`, \`Physics/Chemistry Specialist\`, \`Calculation_Verifier_Agent\`, \`Journal_Scribe_Agent\`).
 4. **Agent Discovery & Cross-Site A2A Peer Network**: Publishes \`/agent-manifest.json\`, \`/.well-known/agent.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
-5. **Cross-Device Live Classroom Sync**: Teachers generate live room codes (\`/?room=PHY12A\`) and watch incoming student lab submissions update in real time via Express API + Server-Sent Events (\`/api/classroom/:code/stream\`).
+5. **Cross-Device Live Classroom & Cloud Firestore Persistence**: Supports both zero-login Express SSE classrooms (\`/?room=PHY12A\`) and authenticated Google Sign-In + Cloud Firestore journal & classroom sync with strict schema-validated security rules.
 6. **Zero-Dependency ESM SDK + Automated \`node:test\` Suite**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with \`npm test\`.
 7. **100% Trilingual Parity (English, Hindi, Gujarati)** + 2-Way Voice/Vision AI Tutor + Offline Single-File HTML Exports.
 
 ## How we built it
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, custom SVG/Canvas simulators, real-time SSE telemetry console, Classroom Hub modal, and \`navigator.modelContext\` WebMCP bridge.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Firebase Auth & Cloud Firestore SDK, custom SVG/Canvas simulators, real-time SSE telemetry console, and \`navigator.modelContext\` WebMCP bridge.
 - **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\`, SSE streaming swarm orchestration, deterministic calculation engine, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
 
 ## Accomplishments that we're proud of

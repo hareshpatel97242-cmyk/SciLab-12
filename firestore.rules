@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Primitive Helpers (Zero DB reads first)
+    // -----------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 10 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hareshpatel97242@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints
+    // -----------------------------------------------------------------------
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'rollNo', 'schoolName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'rollNo', 'schoolName', 'email', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.rollNo is string && data.rollNo.size() >= 1 && data.rollNo.size() <= 30
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 120
+        && (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() <= 150))
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidJournalRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'practicalId', 'practicalTitle', 'verifiedResult', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'practicalId', 'practicalTitle', 'verifiedResult', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.practicalId is string && isValidId(data.practicalId) && data.practicalId.size() <= 64
+        && data.practicalTitle is string && data.practicalTitle.size() >= 1 && data.practicalTitle.size() <= 160
+        && data.verifiedResult is string && data.verifiedResult.size() >= 1 && data.verifiedResult.size() <= 400
+        && (!data.keys().hasAny(['note']) || (data.note is string && data.note.size() <= 800))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidClassroom(data, roomCode) {
+      return data.keys().hasAll(['code', 'teacherUid', 'teacherName', 'className', 'assignedPracticals', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'teacherUid', 'teacherName', 'className', 'assignedPracticals', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code == roomCode && isValidRoomCode(data.code)
+        && data.teacherUid is string && isValidId(data.teacherUid)
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 120
+        && data.assignedPracticals is list
+        && data.assignedPracticals.size() <= 15
+        && (data.assignedPracticals.size() == 0 || data.assignedPracticals[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidClassroomSubmission(data, roomCode) {
+      return data.keys().hasAll(['roomCode', 'studentUid', 'studentName', 'rollNo', 'practicalId', 'practicalTitle', 'verifiedResult', 'submittedAt'])
+        && data.keys().hasOnly(['roomCode', 'studentUid', 'studentName', 'rollNo', 'practicalId', 'practicalTitle', 'verifiedResult', 'quizScore', 'submittedAt'])
+        && data.roomCode is string && data.roomCode == roomCode && isValidRoomCode(data.roomCode)
+        && data.studentUid is string && data.studentUid == request.auth.uid && isValidId(data.studentUid)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && data.rollNo is string && data.rollNo.size() >= 1 && data.rollNo.size() <= 30
+        && data.practicalId is string && isValidId(data.practicalId) && data.practicalId.size() <= 64
+        && data.practicalTitle is string && data.practicalTitle.size() >= 1 && data.practicalTitle.size() <= 160
+        && data.verifiedResult is string && data.verifiedResult.size() >= 1 && data.verifiedResult.size() <= 400
+        && (!data.keys().hasAny(['quizScore']) || (data.quizScore is string && data.quizScore.size() <= 40))
+        && data.submittedAt is timestamp && data.submittedAt == request.time;
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. Admins Registry (Read-only verified check)
+    // -----------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. PII-Isolated Private User Profiles
+    // -----------------------------------------------------------------------
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      allow list: if isOwner(userId) || isAdmin();
+      allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin())
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'rollNo', 'schoolName', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Student Practical Journal Records
+    // -----------------------------------------------------------------------
+    match /users/{userId}/journal/{recordId} {
+      allow get: if isValidId(userId) && isValidId(recordId) && (isOwner(userId) || isAdmin());
+      allow list: if isOwner(userId) || isAdmin();
+      allow create: if isValidId(userId) && isValidId(recordId) && isOwner(userId)
+        && isValidJournalRecord(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isValidId(recordId) && (isOwner(userId) || isAdmin())
+        && isValidJournalRecord(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['practicalTitle', 'verifiedResult', 'note', 'updatedAt']);
+      allow delete: if isValidId(userId) && isValidId(recordId) && (isOwner(userId) || isAdmin());
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Classrooms & Master-Gated Submissions Subcollection
+    // -----------------------------------------------------------------------
+    match /classrooms/{roomCode} {
+      // Verified learners may fetch a known classroom code to join; queries restricted to owner teacher
+      allow get: if isValidRoomCode(roomCode) && isVerifiedUser();
+      allow list: if isVerifiedUser() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow create: if isValidRoomCode(roomCode) && isVerifiedUser()
+        && incoming().teacherUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidClassroom(incoming(), roomCode);
+      allow update: if isValidRoomCode(roomCode) && isVerifiedUser()
+        && isValidClassroom(incoming(), roomCode)
+        && incoming().code == existing().code
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().createdAt == existing().createdAt
+        && (existing().teacherUid == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['className', 'teacherName', 'assignedPracticals', 'updatedAt']);
+      allow delete: if isValidRoomCode(roomCode) && isVerifiedUser()
+        && (existing().teacherUid == request.auth.uid || isAdmin());
+
+      match /submissions/{submissionId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(submissionId) && isVerifiedUser() && (
+          existing().studentUid == request.auth.uid ||
+          get(/databases/$(database)/documents/classrooms/$(roomCode)).data.teacherUid == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidRoomCode(roomCode) && isVerifiedUser() && (
+          existing().studentUid == request.auth.uid ||
+          get(/databases/$(database)/documents/classrooms/$(roomCode)).data.teacherUid == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidRoomCode(roomCode) && isValidId(submissionId) && isVerifiedUser()
+          && isValidClassroomSubmission(incoming(), roomCode)
+          && exists(/databases/$(database)/documents/classrooms/$(roomCode));
+        allow update: if false;
+        allow delete: if isValidRoomCode(roomCode) && isValidId(submissionId) && isVerifiedUser() && (
+          get(/databases/$(database)/documents/classrooms/$(roomCode)).data.teacherUid == request.auth.uid ||
+          isAdmin()
+        );
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Connection Health Check Document (Read-only ping from boot probe)
+    // -----------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "User Private Profile",
+      "description": "PII-isolated learner or instructor profile stored strictly under users/{userId}/private/profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Authentication UID matching owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rollNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "rollNo", "schoolName", "updatedAt"]
+    },
+    "JournalRecord": {
+      "title": "Student Practical Journal Record",
+      "description": "Verified practical calculation, observation, and journal entry owned by an authenticated student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "practicalId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "practicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "verifiedResult": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "practicalId", "practicalTitle", "verifiedResult", "createdAt", "updatedAt"]
+    },
+    "Classroom": {
+      "title": "Virtual Lab Classroom Room",
+      "description": "Classroom room created by a verified instructor for live cross-device lab assignment sync.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{4,10}$",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "teacherUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "assignedPracticals": {
+          "type": "array",
+          "description": "Up to 15 practical IDs assigned to this class."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "teacherUid", "teacherName", "className", "assignedPracticals", "createdAt", "updatedAt"]
+    },
+    "ClassroomSubmission": {
+      "title": "Student Classroom Lab Submission",
+      "description": "Real-time verified lab submission inside classrooms/{roomCode}/submissions/{submissionId}.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{4,10}$",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "studentUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rollNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "practicalId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "practicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "verifiedResult": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "quizScore": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roomCode", "studentUid", "studentName", "rollNo", "practicalId", "practicalTitle", "verifiedResult", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-only PII-isolated learner profile documents."
+    },
+    "/users/{userId}/journal/{recordId}": {
+      "schema": { "$ref": "#/entities/JournalRecord" },
+      "description": "Private student practical journal records synced across devices."
+    },
+    "/classrooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Classroom metadata created by verified instructors (no PII fields)."
+    },
+    "/classrooms/{roomCode}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ClassroomSubmission" },
+      "description": "Verified student practical submissions scoped to an existing parent classroom."
+    }
+  }
+}

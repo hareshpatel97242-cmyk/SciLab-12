@@ -35,6 +35,7 @@ import { ExtraPracticalsLab } from './components/physics/ExtraPracticalsLab';
 import { OfflineIndicator } from './components/common/PWAComponents';
 import { PrivacyPolicyModal } from './components/common/PrivacyPolicyModal';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { AuthProvider } from './context/AuthContext';
 import { LanguageSelectorModal } from './components/common/LanguageSelectorModal';
 import { registerSciLabWebMcpTools } from './lib/webMcpBridge';
 import { ClassroomHubModal } from './components/classroom/ClassroomHubModal';
@@ -500,7 +501,9 @@ function AppContent() {
 export default function App() {
   return (
     <LanguageProvider>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </LanguageProvider>
   );
 }

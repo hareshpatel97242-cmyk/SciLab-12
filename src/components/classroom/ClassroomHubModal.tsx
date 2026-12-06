@@ -15,8 +15,19 @@ import {
   PlusCircle,
   BookOpen,
   AlertTriangle,
+  Cloud,
+  LogIn
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
+import {
+  createCloudClassroom,
+  getCloudClassroom,
+  submitToCloudClassroom,
+  subscribeClassroomSubmissions,
+  normalizeRoomCode,
+  CloudClassroomMeta,
+} from '../../lib/firestoreSync';
 
 export interface ClassroomSubmissionItem {
   id: string;
@@ -59,14 +70,17 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
   defaultVerifiedSummary = '',
 }) => {
   const { language } = useLanguage();
+  const { user, authReady, authLoading, signInWithGoogle } = useAuth();
   const tr = (gu: string, en: string, hi: string) =>
     language === 'en' ? en : language === 'hi' ? hi : gu;
 
+  const [syncBackend, setSyncBackend] = useState<'express' | 'firestore'>('express');
   const [roleTab, setRoleTab] = useState<'student' | 'teacher'>('student');
   const [roomCodeInput, setRoomCodeInput] = useState<string>(
     () => (initialRoomCode || localStorage.getItem('scilab12_classroom_code') || 'PHY12A').toUpperCase()
   );
   const [activeRoom, setActiveRoom] = useState<ClassroomRoomInfo | null>(null);
+  const [cloudMeta, setCloudMeta] = useState<CloudClassroomMeta | null>(null);
   const [sseConnected, setSseConnected] = useState<boolean>(false);
   const [loadingRoom, setLoadingRoom] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -107,21 +121,52 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
     if (defaultVerifiedSummary) setVerifiedResult(defaultVerifiedSummary);
   }, [defaultVerifiedSummary]);
 
-  const connectToRoom = async (codeToLoad: string) => {
-    const cleanCode = codeToLoad.trim().toUpperCase();
+  const connectToRoom = async (codeToLoad: string, targetBackend: 'express' | 'firestore' = syncBackend) => {
+    const cleanCode = normalizeRoomCode(codeToLoad) || codeToLoad.trim().toUpperCase();
     if (!cleanCode) return;
     setLoadingRoom(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/classroom/${encodeURIComponent(cleanCode)}`);
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data?.error || `Classroom ${cleanCode} not found`);
+      if (targetBackend === 'firestore') {
+        if (!user || !user.emailVerified) {
+          setErrorMsg(
+            tr(
+              'Cloud Firestore રૂમ ખોલવા કૃપા કરીને Google વડે સાઇન ઇન કરો.',
+              'Please sign in with Google to load a Cloud Firestore classroom.',
+              'Cloud Firestore रूम खोलने के लिए कृपया Google से साइन इन करें।'
+            )
+          );
+          setActiveRoom(null);
+          setCloudMeta(null);
+          return;
+        }
+        const meta = await getCloudClassroom(cleanCode);
+        if (!meta) {
+          throw new Error(`Cloud Firestore room ${cleanCode} not found. Teacher can create it first.`);
+        }
+        setCloudMeta(meta);
+        setActiveRoom({
+          code: meta.code,
+          teacherName: meta.teacherName,
+          className: meta.className,
+          assignedPracticals: meta.assignedPracticals,
+          createdAt: meta.createdAtIso,
+          submissions: [],
+        });
+        localStorage.setItem('scilab12_classroom_code', meta.code);
+      } else {
+        const res = await fetch(`/api/classroom/${encodeURIComponent(cleanCode)}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data?.error || `Classroom ${cleanCode} not found`);
+        }
+        setCloudMeta(null);
+        setActiveRoom(data.room);
+        localStorage.setItem('scilab12_classroom_code', cleanCode);
       }
-      setActiveRoom(data.room);
-      localStorage.setItem('scilab12_classroom_code', cleanCode);
     } catch (err: any) {
       setActiveRoom(null);
+      setCloudMeta(null);
       setErrorMsg(err?.message || 'Unable to load classroom.');
     } finally {
       setLoadingRoom(false);
@@ -130,13 +175,13 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
 
   useEffect(() => {
     if (isOpen && roomCodeInput) {
-      connectToRoom(roomCodeInput);
+      void connectToRoom(roomCodeInput, syncBackend);
     }
-  }, [isOpen]);
+  }, [isOpen, syncBackend, user?.uid]);
 
-  // Live Server-Sent Events (SSE) subscription for real-time cross-device updates
+  // Live Server-Sent Events (SSE) subscription for Express mode
   useEffect(() => {
-    if (!isOpen || !activeRoom?.code) {
+    if (!isOpen || syncBackend !== 'express' || !activeRoom?.code) {
       setSseConnected(false);
       return;
     }
@@ -188,7 +233,44 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
       source.close();
       setSseConnected(false);
     };
-  }, [isOpen, activeRoom?.code]);
+  }, [isOpen, syncBackend, activeRoom?.code]);
+
+  // Live Cloud Firestore onSnapshot subscription for Firestore mode (auth-gated)
+  useEffect(() => {
+    if (!isOpen || syncBackend !== 'firestore' || !authReady || !user?.uid || !user.emailVerified || !cloudMeta?.code) {
+      return;
+    }
+    const isTeacher = cloudMeta.teacherUid === user.uid;
+    const unsubscribe = subscribeClassroomSubmissions(
+      cloudMeta.code,
+      user.uid,
+      isTeacher,
+      (subs) => {
+        setSseConnected(true);
+        setActiveRoom((prev) =>
+          prev
+            ? {
+                ...prev,
+                submissions: subs.map((s) => ({
+                  id: s.id,
+                  studentName: s.studentName,
+                  rollNo: s.rollNo,
+                  practicalId: s.practicalId,
+                  practicalTitle: s.practicalTitle,
+                  verifiedResult: s.verifiedResult,
+                  quizScore: s.quizScore,
+                  submittedAt: s.submittedAtIso,
+                })),
+              }
+            : prev
+        );
+      },
+      (err: any) => {
+        setErrorMsg(err?.message || 'Firestore live sync permission error.');
+      }
+    );
+    return () => unsubscribe();
+  }, [isOpen, syncBackend, authReady, user?.uid, user?.emailVerified, cloudMeta?.code, cloudMeta?.teacherUid]);
 
   if (!isOpen) return null;
 
@@ -201,23 +283,42 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await fetch(`/api/classroom/${encodeURIComponent(targetCode)}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      if (syncBackend === 'firestore') {
+        let activeUid = user?.uid;
+        if (!activeUid || !user?.emailVerified) {
+          const signedIn = await signInWithGoogle();
+          if (!signedIn) return;
+          activeUid = signedIn.uid;
+        }
+        await submitToCloudClassroom({
+          roomCode: targetCode,
+          studentUid: activeUid,
           studentName: studentName.trim(),
           rollNo: rollNo.trim() || '01',
           practicalId,
           practicalTitle: practicalId,
           verifiedResult: verifiedResult.trim(),
           quizScore: quizScore.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data?.error || 'Failed to sync result.');
+        });
+      } else {
+        const res = await fetch(`/api/classroom/${encodeURIComponent(targetCode)}/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentName: studentName.trim(),
+            rollNo: rollNo.trim() || '01',
+            practicalId,
+            practicalTitle: practicalId,
+            verifiedResult: verifiedResult.trim(),
+            quizScore: quizScore.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data?.error || 'Failed to sync result.');
+        }
+        setActiveRoom(data.room);
       }
-      setActiveRoom(data.room);
       setStatusMsg(
         tr(
           `રૂમ ${targetCode} માં તમારું પરિણામ લાઈવ સિંક થઈ ગયું!`,
@@ -241,32 +342,67 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await fetch('/api/classroom/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      if (syncBackend === 'firestore') {
+        let activeUser = user;
+        if (!activeUser) {
+          activeUser = await signInWithGoogle();
+          if (!activeUser) return;
+        }
+        const meta = await createCloudClassroom({
+          teacherUid: activeUser.uid,
           teacherName: teacherName.trim(),
           className: className.trim(),
           roomCode: customCode.trim().toUpperCase() || undefined,
           assignedPracticals: ['ohms_law', 'redox_titration_mohr', 'prism_deviation'],
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data?.error || 'Could not create classroom room');
+        });
+        setCloudMeta(meta);
+        setRoomCodeInput(meta.code);
+        setActiveRoom({
+          code: meta.code,
+          teacherName: meta.teacherName,
+          className: meta.className,
+          assignedPracticals: meta.assignedPracticals,
+          createdAt: meta.createdAtIso,
+          submissions: [],
+        });
+        localStorage.setItem('scilab12_classroom_code', meta.code);
+        setCustomCode('');
+        setStatusMsg(
+          tr(
+            `Cloud Firestore ક્લાસરૂમ કોડ ${meta.code} બની ગયો!`,
+            `Cloud Firestore Classroom ${meta.code} created! Share code or link with students.`,
+            `Cloud Firestore क्लासरूम कोड ${meta.code} बन गया!`
+          )
+        );
+      } else {
+        const res = await fetch('/api/classroom/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            teacherName: teacherName.trim(),
+            className: className.trim(),
+            roomCode: customCode.trim().toUpperCase() || undefined,
+            assignedPracticals: ['ohms_law', 'redox_titration_mohr', 'prism_deviation'],
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data?.error || 'Could not create classroom room');
+        }
+        localStorage.setItem(`scilab12_teacher_token_${data.room.code}`, data.teacherToken);
+        localStorage.setItem('scilab12_classroom_code', data.room.code);
+        setCloudMeta(null);
+        setRoomCodeInput(data.room.code);
+        setActiveRoom(data.room);
+        setCustomCode('');
+        setStatusMsg(
+          tr(
+            `લાઈવ ક્લાસરૂમ કોડ ${data.room.code} બની ગયો! વિદ્યાર્થીઓને લિંક શેર કરો.`,
+            `Live Classroom ${data.room.code} created! Share invite URL with students.`,
+            `लाइव क्लासरूम कोड ${data.room.code} तैयार हो गया!`
+          )
+        );
       }
-      localStorage.setItem(`scilab12_teacher_token_${data.room.code}`, data.teacherToken);
-      localStorage.setItem('scilab12_classroom_code', data.room.code);
-      setRoomCodeInput(data.room.code);
-      setActiveRoom(data.room);
-      setCustomCode('');
-      setStatusMsg(
-        tr(
-          `લાઈવ ક્લાસરૂમ કોડ ${data.room.code} બની ગયો! વિદ્યાર્થીઓને લિંક શેર કરો.`,
-          `Live Classroom ${data.room.code} created! Share invite URL with students.`,
-          `लाइव क्लासरूम कोड ${data.room.code} तैयार हो गया!`
-        )
-      );
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to create room.');
     } finally {
@@ -309,14 +445,18 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
                   )}
                 </h2>
                 <span className="text-[10px] font-mono tabular-nums px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
-                  {sseConnected ? 'SSE Live' : 'Express API'}
+                  {syncBackend === 'firestore'
+                    ? 'Cloud Firestore'
+                    : sseConnected
+                    ? 'SSE Live'
+                    : 'Express API'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
                 {tr(
-                  'દરેક ઉપકરણ પર વિદ્યાર્થીઓના પ્રયોગ અને પરિણામો લાઈવ SSE દ્વારા સીધા શિક્ષકને મોકલો.',
-                  'Cross-device classroom sync powered by persistent Express API + real-time Server-Sent Events (SSE).',
-                  'प्रत्येक डिवाइस से छात्रों के प्रयोग परिणाम रीयल-टाइम SSE द्वारा सीधे शिक्षक डैशबोर्ड पर भेजें।'
+                  'દરેક ઉપકરણ પર વિદ્યાર્થીઓના પ્રયોગ અને પરિણામો Express SSE અથવા Cloud Firestore દ્વારા શિક્ષકને મોકલો.',
+                  'Cross-device classroom sync powered by Express SSE & Cloud Firestore persistence.',
+                  'प्रत्येक डिवाइस से छात्रों के प्रयोग परिणाम Express SSE व Cloud Firestore से शिक्षक को भेजें।'
                 )}
               </p>
             </div>
@@ -331,7 +471,47 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
           </button>
         </div>
 
-        {/* Role Switch Tabs */}
+        {/* Backend Mode Bar + Role Switch Tabs */}
+        <div className="px-4 py-2 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSyncBackend('express')}
+              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                syncBackend === 'express'
+                  ? 'bg-cyan-950 border border-cyan-500/60 text-cyan-200'
+                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Express SSE (Zero-Login)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyncBackend('firestore')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer ${
+                syncBackend === 'firestore'
+                  ? 'bg-emerald-950 border border-emerald-500/60 text-emerald-200'
+                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>Cloud Firestore</span>
+            </button>
+          </div>
+
+          {syncBackend === 'firestore' && !user && (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void signInWithGoogle()}
+              className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>{tr('Google સાઇન-ઇન કરો', 'Sign In with Google', 'Google से साइन इन करें')}</span>
+            </button>
+          )}
+        </div>
+
         <div className="grid grid-cols-2 gap-2 p-2.5 bg-[#0F172A]/60 border-b border-slate-800 text-xs font-bold">
           <button
             type="button"

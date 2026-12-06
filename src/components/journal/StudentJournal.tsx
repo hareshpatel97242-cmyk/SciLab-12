@@ -11,7 +11,10 @@ import {
   Volume2,
   VolumeX,
   Copy,
-  Check
+  Check,
+  Cloud,
+  RefreshCw,
+  LogIn
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -23,12 +26,19 @@ import {
 import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import { appStorage } from '../../lib/storage';
 import { downloadHtmlSafely } from '../../utils/printHelper';
 import { ClassroomHubModal } from '../classroom/ClassroomHubModal';
+import {
+  subscribeUserJournal,
+  saveJournalRecordToCloud,
+  CloudJournalRecord
+} from '../../lib/firestoreSync';
 
 export const StudentJournal: React.FC = () => {
   const { t, language } = useLanguage();
+  const { user, authReady, authLoading, signInWithGoogle, syncPrivateProfile } = useAuth();
   const tr = (gu: string, en: string, hi: string) =>
     language === 'en' ? en : language === 'hi' ? hi : gu;
 
@@ -54,6 +64,21 @@ export const StudentJournal: React.FC = () => {
   const [showVoiceRecorder, setShowVoiceRecorder] = useState<boolean>(true);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isClassroomOpen, setIsClassroomOpen] = useState<boolean>(false);
+  const [cloudRecords, setCloudRecords] = useState<CloudJournalRecord[]>([]);
+  const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!authReady || !user?.uid || !user.emailVerified) {
+      setCloudRecords([]);
+      return;
+    }
+    const unsubscribe = subscribeUserJournal(
+      user.uid,
+      (records) => setCloudRecords(records),
+      (err) => console.error('Cloud journal subscription error:', err)
+    );
+    return () => unsubscribe();
+  }, [authReady, user?.uid, user?.emailVerified]);
 
   useEffect(() => {
     try {
@@ -121,8 +146,15 @@ export const StudentJournal: React.FC = () => {
     setTimeout(() => setCopiedNoteId(null), 2000);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     appStorage.saveProfile({ name: studentName, rollNo, school: schoolName });
+    if (user && user.emailVerified) {
+      try {
+        await syncPrivateProfile({ displayName: studentName, rollNo, schoolName });
+      } catch (err) {
+        console.error('Cloud profile save error:', err);
+      }
+    }
     confetti({ particleCount: 25, spread: 45, origin: { y: 0.8 } });
     setSaveMessage(
       tr(
@@ -132,6 +164,70 @@ export const StudentJournal: React.FC = () => {
       )
     );
     setTimeout(() => setSaveMessage(null), 3000);
+  };
+
+  const handleCloudJournalSync = async () => {
+    let activeUser = user;
+    if (!activeUser) {
+      activeUser = await signInWithGoogle();
+      if (!activeUser) return;
+    }
+    if (!activeUser.emailVerified) return;
+
+    setCloudSyncing(true);
+    try {
+      await syncPrivateProfile({ displayName: studentName, rollNo, schoolName });
+
+      const meanR = ohmsReadings.length > 0
+        ? (ohmsReadings.reduce((a, b) => a + b.resistance, 0) / ohmsReadings.length).toFixed(2)
+        : null;
+      const concV = titrationReadings.length > 0
+        ? titrationReadings[titrationReadings.length - 1].volumeUsed.toFixed(1)
+        : null;
+
+      await saveJournalRecordToCloud(activeUser.uid, {
+        recordId: 'ohms_law_summary',
+        practicalId: 'ohms_law',
+        practicalTitle: "Ohm's Law & Unknown Wire Resistance",
+        verifiedResult: meanR
+          ? `Mean Resistance R = ${meanR} Ω (${ohmsReadings.length} readings)`
+          : 'Ohm Law Circuit Bench Ready (0 readings)',
+        note: voiceNotes[0]?.transcript || `Synced by ${studentName}`,
+      });
+
+      await saveJournalRecordToCloud(activeUser.uid, {
+        recordId: 'titration_summary',
+        practicalId: 'titration_acid_base',
+        practicalTitle: 'Volumetric Analysis — Acid-Base Titration',
+        verifiedResult: concV
+          ? `Concordant Volume V = ${concV} ml (${titrationReadings.length} trials)`
+          : 'Titration Bench Ready (0 trials)',
+      });
+
+      if (quizResults.length > 0) {
+        const latestQuiz = quizResults[0];
+        await saveJournalRecordToCloud(activeUser.uid, {
+          recordId: `quiz_${latestQuiz.practicalId || 'latest'}`.slice(0, 64),
+          practicalId: latestQuiz.practicalId || 'ohms_law',
+          practicalTitle: latestQuiz.practicalTitle || 'Practical Viva Quiz',
+          verifiedResult: `Quiz Score: ${latestQuiz.score}/${latestQuiz.totalQuestions} (${latestQuiz.percentage}%)`,
+        });
+      }
+
+      confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+      setSaveMessage(
+        tr(
+          'તમારું જર્નલ Cloud Firestore માં સુરક્ષિત રીતે સિંક થઈ ગયું!',
+          'Journal synced safely to Cloud Firestore!',
+          'आपका जर्नल Cloud Firestore में सुरक्षित रूप से सिंक हो गया!'
+        )
+      );
+      setTimeout(() => setSaveMessage(null), 3500);
+    } catch (err) {
+      console.error('Cloud journal sync failed:', err);
+    } finally {
+      setCloudSyncing(false);
+    }
   };
 
   const handlePrint = () => {
@@ -267,6 +363,29 @@ export const StudentJournal: React.FC = () => {
 
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              onClick={() => void handleCloudJournalSync()}
+              disabled={cloudSyncing || authLoading}
+              className={`text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow cursor-pointer ${
+                user
+                  ? 'bg-emerald-700 hover:bg-emerald-600 text-white'
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+              }`}
+              title={tr('Cloud Firestore માં જર્નલ સિંક કરો', 'Sync Journal with Cloud Firestore', 'Cloud Firestore में जर्नल सिंक करें')}
+            >
+              {user ? (
+                <RefreshCw className={`w-3.5 h-3.5 ${cloudSyncing ? 'animate-spin' : ''}`} />
+              ) : (
+                <LogIn className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {user
+                  ? cloudSyncing
+                    ? tr('સિંક થાય છે...', 'Syncing...', 'सिंक हो रहा है...')
+                    : tr('ક્લાઉડ સિંક (Firestore)', 'Cloud Sync (Firestore)', 'क्लाउड सिंक (Firestore)')
+                  : tr('Google સિંક ચાલુ કરો', 'Sign In for Cloud Sync', 'क्लाउड सिंक साइन-इन')}
+              </span>
+            </button>
+            <button
               onClick={() => setIsClassroomOpen(true)}
               className="text-xs bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow cursor-pointer"
             >
@@ -274,7 +393,7 @@ export const StudentJournal: React.FC = () => {
               <span>{tr('લાઈવ ક્લાસરૂમ સિંક', 'Classroom Live Sync', 'लाइव क्लासरूम सिंक')}</span>
             </button>
             <button
-              onClick={handleSaveProfile}
+              onClick={() => void handleSaveProfile()}
               className="text-xs bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-2 rounded-xl transition shadow cursor-pointer"
             >
               {tr('સાચવો', 'Save', 'सहेजें')}
@@ -333,6 +452,24 @@ export const StudentJournal: React.FC = () => {
             />
           </div>
         </div>
+
+        {user && cloudRecords.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
+              <Cloud className="w-3.5 h-3.5 text-emerald-400" />
+              {tr('ક્લાઉડ જર્નલ રેકોર્ડ:', 'Cloud Firestore Records:', 'क्लाउड जर्नल रिकॉर्ड:')}
+            </span>
+            {cloudRecords.map((rec) => (
+              <span
+                key={rec.id}
+                className="px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-800/60 text-slate-200 font-mono"
+                title={rec.verifiedResult}
+              >
+                {rec.practicalId}: {rec.verifiedResult.slice(0, 42)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Voice-to-Text Observation Recorder Section */}

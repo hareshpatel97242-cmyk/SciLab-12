@@ -25,7 +25,10 @@ import {
   Layers,
   Trophy,
   ShieldCheck,
-  Globe
+  Globe,
+  LogIn,
+  LogOut,
+  Cloud
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LabSubject, ExperimentId, MainTab } from '../../types';
@@ -33,6 +36,7 @@ import { appStorage } from '../../lib/storage';
 import { GSEB_PRACTICALS } from '../../data/gsebPracticals';
 import { PWAInstallButton } from './PWAComponents';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface HeaderProps {
   activeTab: MainTab;
@@ -62,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPrivacy
 }) => {
   const { language, t, openLanguageModal, getTitle } = useLanguage();
+  const { user, authLoading, signInWithGoogle, signOutUser } = useAuth();
   const [streak, setStreak] = useState<number>(1);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
@@ -253,6 +258,44 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="text-sky-300 hidden 2xl:inline">{t.searchBtn}</span>
           </motion.button>
 
+          {/* Firebase Google Sign-In / Cloud Sync */}
+          {user ? (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void signOutUser()}
+              className="hidden sm:flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-500/60 text-emerald-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+              title={
+                language === 'en'
+                  ? `Signed in as ${user.displayName || user.email} — Click to Sign Out`
+                  : language === 'hi'
+                  ? `${user.displayName || user.email} से लॉग इन — साइन आउट करें`
+                  : `${user.displayName || user.email} તરીકે સાઇન ઇન — સાઇન આઉટ`
+              }
+            >
+              <Cloud className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="max-w-[90px] truncate">{user.displayName?.split(' ')[0] || 'Cloud'}</span>
+              <LogOut className="w-3 h-3 text-emerald-400/80 shrink-0" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void signInWithGoogle()}
+              className="hidden sm:flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+              title={
+                language === 'en'
+                  ? 'Google Sign-In for Cloud Firestore Sync'
+                  : language === 'hi'
+                  ? 'क्लाउड सिंक के लिए Google साइन-इन'
+                  : 'ક્લાઉડ સિંક માટે Google સાઇન-ઇન'
+              }
+            >
+              <LogIn className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <span>{language === 'en' ? 'Sign In' : language === 'hi' ? 'साइन इन' : 'સાઇન ઇન'}</span>
+            </button>
+          )}
+
           {/* Secondary Utility Links (shown inline only on ultra-wide 2xl screens, always available inside menu drawer below 2xl) */}
           <div className="hidden 2xl:flex items-center gap-1.5">
             <a
@@ -388,6 +431,35 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Globe className="w-4 h-4 text-sky-400" />
             <span>{t.languageSwitchBtn}: {t.langNative}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={authLoading}
+            onClick={() => {
+              if (user) {
+                void signOutUser();
+              } else {
+                void signInWithGoogle();
+              }
+              setIsMobileMenuOpen(false);
+            }}
+            className={`col-span-2 p-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
+              user
+                ? 'bg-emerald-950/70 border-emerald-500/60 text-emerald-200'
+                : 'bg-indigo-950/70 border-indigo-500/60 text-indigo-200'
+            }`}
+          >
+            {user ? <Cloud className="w-4 h-4 text-emerald-400" /> : <LogIn className="w-4 h-4 text-indigo-400" />}
+            <span>
+              {user
+                ? `${user.displayName || user.email} — ${language === 'en' ? 'Sign Out' : language === 'hi' ? 'साइन आउट' : 'સાઇન આઉટ'}`
+                : language === 'en'
+                ? 'Google Sign-In (Cloud Sync)'
+                : language === 'hi'
+                ? 'Google साइन-इन (क्लाउड सिंक)'
+                : 'Google સાઇન-ઇન (ક્લાઉડ સિંક)'}
+            </span>
           </button>
 
           <a
