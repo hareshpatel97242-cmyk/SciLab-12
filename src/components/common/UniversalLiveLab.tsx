@@ -206,7 +206,7 @@ export const UniversalLiveLab: React.FC<UniversalLiveLabProps> = ({
       </div>
 
       {feedbackMsg && (
-        <div className="bg-emerald-950/80 border border-emerald-700 text-emerald-300 p-3 rounded-2xl text-xs flex items-center gap-2 animate-bounce">
+        <div className="bg-emerald-950/80 border border-emerald-700 text-emerald-300 p-3 rounded-2xl text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{feedbackMsg}</span>
         </div>

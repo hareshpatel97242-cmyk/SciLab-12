@@ -1,6 +1,7 @@
-import { QuizQuestion } from '../types';
+import { PracticalInfo, QuizQuestion } from '../types';
 import { AppLanguage } from '../context/LanguageContext';
-import { GSEB_DEFAULT_QUIZZES, getQuizQuestionsForPractical } from './gsebQuizData';
+import { GSEB_DEFAULT_QUIZZES } from './gsebQuizData';
+import { getLocalizedPracticals } from './localizedData';
 
 export const QUIZ_TRANSLATIONS: Record<'en' | 'hi', Record<string, QuizQuestion[]>> = {
   en: {
@@ -646,104 +647,298 @@ export const QUIZ_TRANSLATIONS: Record<'en' | 'hi', Record<string, QuizQuestion[
   },
 };
 
-export function getLocalizedQuizQuestions(practicalId: string, language: AppLanguage): QuizQuestion[] {
-  if (language === 'gu') {
-    return getQuizQuestionsForPractical(practicalId);
-  }
+const CONCEPT_LABELS: Record<AppLanguage, { formula: string; viva: string; aim: string; precaution: string; apparatus: string }> = {
+  gu: {
+    formula: 'સૂત્ર અને ગણતરી',
+    viva: 'વાઇવા કોન્સેપ્ટ',
+    aim: 'સિદ્ધાંત અને હેતુ',
+    precaution: 'સાવચેતી અને ત્રુટિ',
+    apparatus: 'સાધનો અને રસાયણો',
+  },
+  en: {
+    formula: 'Formula & Calculation',
+    viva: 'Board Viva Concept',
+    aim: 'Principle & Aim',
+    precaution: 'Precaution & Error',
+    apparatus: 'Apparatus & Reagents',
+  },
+  hi: {
+    formula: 'सूत्र और गणना',
+    viva: 'वाइवा अवधारणा',
+    aim: 'सिद्धांत व उद्देश्य',
+    precaution: 'सावधानी व त्रुटि',
+    apparatus: 'उपकरण एवं रसायन',
+  },
+};
 
-  const dict = QUIZ_TRANSLATIONS[language];
-  if (dict[practicalId] && dict[practicalId].length > 0) {
-    return dict[practicalId];
-  }
-
-  if (language === 'en') {
-    return [
-      {
-        id: `${practicalId}_default_1`,
-        question: 'What is the primary scientific objective of this practical experiment?',
-        options: [
-          'Experimental verification of physical/chemical laws and accurate measurement',
-          'Merely inspecting the laboratory apparatus',
-          'Keeping the circuit open indefinitely',
-          'Estimating results without taking readings',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Every Class 12 laboratory practical aims to verify standard scientific laws through systematic readings and calculations.',
-        conceptKey: 'Principle & Law',
-      },
-      {
-        id: `${practicalId}_default_2`,
-        question: 'Which precaution is essential to obtain accurate readings in this experiment?',
-        options: [
-          'Check instruments for zero error and ensure tight, clean connections',
-          'Reverse polarity randomly',
-          'Ignore least count of instruments',
-          'Record only a single reading',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Accounting for least count and zero error while taking at least 3–4 consistent observations ensures reliable results.',
-        conceptKey: 'Precaution & Error',
-      },
-      {
-        id: `${practicalId}_default_3`,
-        question: 'How should the final result be computed from your observation table?',
-        options: [
-          'Substitute measured values into the standard practical formula and find the mean value',
-          'Add raw columns arbitrarily',
-          'Guess an approximate ratio',
-          'Skip unit conversion',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Apply the standard formula to each observation row and report the mean result with proper SI units.',
-        conceptKey: 'Formula & Calculation',
-      },
-    ];
-  }
-
-  // Hindi default fallback
-  if (GSEB_DEFAULT_QUIZZES[practicalId] && dict[practicalId]) {
-    return dict[practicalId];
-  }
-
-  return [
-    {
-      id: `${practicalId}_default_1`,
-      question: 'इस प्रयोग का मुख्य वैज्ञानिक सिद्धांत और उद्देश्य क्या है?',
-      options: [
-        'भौतिक/रासायनिक नियमों का प्रायोगिक सत्यापन व सटीक मापन करना',
-        'केवल उपकरणों को देखना',
-        'परिपथ को बंद रखना',
-        'बिना रीडिंग लिए अनुमान लगाना',
-      ],
-      correctAnswerIndex: 0,
-      explanation: 'प्रत्येक प्रयोग का मुख्य उद्देश्य व्यवस्थित प्रेक्षणों और गणना द्वारा वैज्ञानिक नियम की पुष्टि करना होता है।',
-      conceptKey: 'सिद्धांत और नियम',
-    },
-    {
-      id: `${practicalId}_default_2`,
-      question: 'सटीक प्रेक्षण प्राप्त करने के लिए कौन-सी सावधानी सबसे आवश्यक है?',
-      options: [
-        'उपकरणों की शून्य त्रुटि जाँचना और संयोजन कसे रखना',
-        'ध्रुवों को उल्टा जोड़ना',
-        'अल्पतमांक पर ध्यान न देना',
-        'केवल एक ही रीडिंग लेना',
-      ],
-      correctAnswerIndex: 0,
-      explanation: 'उपकरणों के अल्पतमांक और शून्य त्रुटि का ध्यान रखते हुए कम से कम 3–4 सुसंगत प्रेक्षण लेने चाहिए।',
-      conceptKey: 'सावधानी व त्रुटि',
-    },
-    {
-      id: `${practicalId}_default_3`,
-      question: 'प्रेक्षण तालिका से अंतिम परिणाम की गणना कैसे की जाती है?',
-      options: [
-        'मानक प्रायोगिक सूत्र में मान रखकर औसत मान निकालना',
-        'बिना सूत्र के सीधा अनुमान लगाना',
-        'सभी मानों को केवल जोड़ देना',
-        'मात्रकों की अनदेखी करना',
-      ],
-      correctAnswerIndex: 0,
-      explanation: 'सटीक परिणाम के लिए संबंधित सूत्र से प्रत्येक पंक्ति की गणना कर सही मात्रक सहित औसत निकाला जाता है।',
-      conceptKey: 'सूत्र और गणना',
-    },
-  ];
+function trimOptionText(text: string, maxLen = 155): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return (lastSpace > 80 ? sliced.slice(0, lastSpace) : sliced).trim() + '…';
 }
+
+function stableHash(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function buildOptionsWithCorrect(
+  correct: string,
+  candidates: string[],
+  seedStr: string
+): { options: string[]; correctAnswerIndex: number } | null {
+  const cleanCorrect = trimOptionText(correct);
+  if (!cleanCorrect) return null;
+
+  const distractors: string[] = [];
+  const seen = new Set<string>([cleanCorrect.toLowerCase()]);
+
+  const startOffset = candidates.length > 0 ? stableHash(seedStr) % candidates.length : 0;
+  for (let i = 0; i < candidates.length && distractors.length < 3; i++) {
+    const raw = candidates[(startOffset + i) % candidates.length];
+    const clean = trimOptionText(raw);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key) && key.length >= 3) {
+      seen.add(key);
+      distractors.push(clean);
+    }
+  }
+
+  if (distractors.length < 3) return null;
+
+  const correctIdx = stableHash(seedStr + '_pos') % 4;
+  const options: string[] = [];
+  let dIdx = 0;
+  for (let slot = 0; slot < 4; slot++) {
+    if (slot === correctIdx) {
+      options.push(cleanCorrect);
+    } else {
+      options.push(distractors[dIdx++]);
+    }
+  }
+
+  return { options, correctAnswerIndex: correctIdx };
+}
+
+function getCuratedQuestionsForPractical(practicalId: string, language: AppLanguage): QuizQuestion[] {
+  if (language === 'gu') {
+    return GSEB_DEFAULT_QUIZZES[practicalId] ? [...GSEB_DEFAULT_QUIZZES[practicalId]] : [];
+  }
+  const dict = QUIZ_TRANSLATIONS[language];
+  return dict?.[practicalId] ? [...dict[practicalId]] : [];
+}
+
+function synthesizePracticalMcqs(
+  p: PracticalInfo,
+  allPracticals: PracticalInfo[],
+  language: AppLanguage,
+  prefixTitleInQuestion = false
+): QuizQuestion[] {
+  const labels = CONCEPT_LABELS[language];
+  const sameSubject = allPracticals.filter((other) => other.subject === p.subject && other.id !== p.id);
+  const peers = sameSubject.length >= 3 ? sameSubject : allPracticals.filter((other) => other.id !== p.id);
+
+  const pTitle = language === 'gu' ? p.gujaratiTitle : p.title;
+  const shortTitle = pTitle.replace(/\([^)]*\)/g, '').trim();
+  const titleTag = prefixTitleInQuestion ? `[${shortTitle}] ` : '';
+
+  const out: QuizQuestion[] = [];
+
+  // 1. Working Formula MCQ
+  if (p.formula && p.formula.trim()) {
+    const formulaPool = peers.map((x) => x.formula).filter(Boolean);
+    const built = buildOptionsWithCorrect(p.formula, formulaPool, `${p.id}_formula`);
+    if (built) {
+      const qText =
+        language === 'en'
+          ? `${titleTag}Which working formula correctly applies to "${shortTitle}"?`
+          : language === 'hi'
+          ? `${titleTag}"${shortTitle}" प्रयोग के लिए सही कार्य सूत्र कौन-सा है?`
+          : `${titleTag}"${shortTitle}" પ્રયોગ માટે કયું મુખ્ય ગણતરી સૂત્ર લાગુ પડે છે?`;
+      const expl =
+        language === 'en'
+          ? `The verified working formula for ${shortTitle} is: ${p.formula}.`
+          : language === 'hi'
+          ? `${shortTitle} का मानक कार्य सूत्र है: ${p.formula}।`
+          : `${shortTitle} માટે પ્રમાણભૂત ગણતરી સૂત્ર: ${p.formula}.`;
+      out.push({
+        id: `${p.id}_syn_formula`,
+        question: qText,
+        options: built.options,
+        correctAnswerIndex: built.correctAnswerIndex,
+        explanation: expl,
+        conceptKey: labels.formula,
+      });
+    }
+  }
+
+  // 2. Experiment Aim / Identification MCQ
+  if (p.aim && p.aim.trim()) {
+    const titlePool = peers.map((x) => (language === 'gu' ? x.gujaratiTitle : x.title)).filter(Boolean);
+    const built = buildOptionsWithCorrect(pTitle, titlePool, `${p.id}_aim`);
+    if (built) {
+      const aimText = trimOptionText(p.aim, 190);
+      const qText =
+        language === 'en'
+          ? `Which Class 12 laboratory experiment matches the aim: "${aimText}"?`
+          : language === 'hi'
+          ? `कौन-सा कक्षा 12 प्रयोग इस उद्देश्य से संबंधित है: "${aimText}"?`
+          : `નીચેનામાંથી કયા પ્રયોગનો મુખ્ય હેતુ "${aimText}" છે?`;
+      out.push({
+        id: `${p.id}_syn_aim`,
+        question: qText,
+        options: built.options,
+        correctAnswerIndex: built.correctAnswerIndex,
+        explanation: `${pTitle} — ${p.aim}`,
+        conceptKey: labels.aim,
+      });
+    }
+  }
+
+  // 3. Key Precaution MCQ
+  if (p.precautions && p.precautions.length > 0) {
+    const precPool = peers.flatMap((x) => x.precautions || []).filter(Boolean);
+    const built = buildOptionsWithCorrect(p.precautions[0], precPool, `${p.id}_prec0`);
+    if (built) {
+      const qText =
+        language === 'en'
+          ? `${titleTag}Which precaution is essential to prevent experimental errors in this lab?`
+          : language === 'hi'
+          ? `${titleTag}इस प्रयोग में त्रुटि से बचने के लिए कौन-सी सावधानी सबसे आवश्यक है?`
+          : `${titleTag}આ પ્રયોગમાં વ્યવસ્થિત ત્રુટિ નિવારવા કઈ સાવચેતી અત્યંત જરૂરી છે?`;
+      out.push({
+        id: `${p.id}_syn_prec`,
+        question: qText,
+        options: built.options,
+        correctAnswerIndex: built.correctAnswerIndex,
+        explanation: p.precautions[0],
+        conceptKey: labels.precaution,
+      });
+    }
+  }
+
+  // 4. Apparatus / Chemicals MCQ
+  const reagentList = p.subject === 'chemistry' && p.chemicals && p.chemicals.length > 0
+    ? p.chemicals.slice(0, 3).join(', ')
+    : p.apparatus.slice(0, 3).join(', ');
+  if (reagentList) {
+    const appPool = peers
+      .map((x) =>
+        x.subject === 'chemistry' && x.chemicals && x.chemicals.length > 0
+          ? x.chemicals.slice(0, 3).join(', ')
+          : x.apparatus.slice(0, 3).join(', ')
+      )
+      .filter(Boolean);
+    const built = buildOptionsWithCorrect(reagentList, appPool, `${p.id}_app`);
+    if (built) {
+      const qText =
+        language === 'en'
+          ? `${titleTag}Which set of apparatus / reagents is primarily required for "${shortTitle}"?`
+          : language === 'hi'
+          ? `${titleTag}"${shortTitle}" प्रयोग के लिए मुख्य रूप से किन उपकरणों / अभिकर्मकों की आवश्यकता होती है?`
+          : `${titleTag}"${shortTitle}" પ્રયોગ માટે મુખ્યત્વે કયા સાધનો કે રસાયણોનો સમૂહ જરૂરી છે?`;
+      out.push({
+        id: `${p.id}_syn_app`,
+        question: qText,
+        options: built.options,
+        correctAnswerIndex: built.correctAnswerIndex,
+        explanation: `${p.apparatus.join(', ')}${p.chemicals?.length ? ' | ' + p.chemicals.join(', ') : ''}`,
+        conceptKey: labels.apparatus,
+      });
+    }
+  }
+
+  // 5. Viva-Derived Domain MCQs (15–18 questions per practical!)
+  const otherAnswersPool = peers.flatMap((x) => (x.vivaQuestions || []).map((v) => v.a)).filter(Boolean);
+  (p.vivaQuestions || []).forEach((viva, idx) => {
+    const built = buildOptionsWithCorrect(viva.a, otherAnswersPool, `${p.id}_viva_${idx}`);
+    if (!built) return;
+    const rawQ = viva.q.trim();
+    const qText = prefixTitleInQuestion && !rawQ.toLowerCase().includes(shortTitle.slice(0, 10).toLowerCase())
+      ? `[${shortTitle}] ${rawQ}`
+      : rawQ;
+    out.push({
+      id: `${p.id}_viva_mcq_${idx}`,
+      question: qText,
+      options: built.options,
+      correctAnswerIndex: built.correctAnswerIndex,
+      explanation: viva.a,
+      conceptKey: labels.viva,
+    });
+  });
+
+  return out;
+}
+
+function dedupeQuestions(list: QuizQuestion[]): QuizQuestion[] {
+  const seen = new Set<string>();
+  const res: QuizQuestion[] = [];
+  for (const q of list) {
+    const norm = q.question.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    res.push(q);
+  }
+  return res;
+}
+
+export function getLocalizedQuizQuestions(
+  practicalId: string,
+  language: AppLanguage,
+  desiredCount: number = 10,
+  mixAllPracticals: boolean = false
+): QuizQuestion[] {
+  const targetCount = Math.min(35, Math.max(1, Math.round(desiredCount || 10)));
+  const allPracticals = getLocalizedPracticals(language);
+
+  if (mixAllPracticals || practicalId === 'all_practicals') {
+    // Build per-practical queues combining curated + synthesized MCQs, then round-robin across all 29 practicals
+    const perPracticalQueues = allPracticals.map((p) => {
+      const curated = getCuratedQuestionsForPractical(p.id, language);
+      const synthesized = synthesizePracticalMcqs(p, allPracticals, language, true);
+      return dedupeQuestions([...curated, ...synthesized]);
+    });
+
+    const mixed: QuizQuestion[] = [];
+    const maxDepth = Math.max(...perPracticalQueues.map((q) => q.length), 0);
+    for (let round = 0; round < maxDepth && mixed.length < targetCount + 10; round++) {
+      for (let pIdx = 0; pIdx < perPracticalQueues.length; pIdx++) {
+        const item = perPracticalQueues[pIdx][round];
+        if (item) mixed.push(item);
+      }
+    }
+
+    return dedupeQuestions(mixed).slice(0, targetCount);
+  }
+
+  const targetPractical = allPracticals.find((p) => p.id === practicalId) || allPracticals[0];
+  const curated = getCuratedQuestionsForPractical(targetPractical.id, language);
+  const synthesized = synthesizePracticalMcqs(targetPractical, allPracticals, language, false);
+  let pool = dedupeQuestions([...curated, ...synthesized]);
+
+  // If user asks for more questions than a single practical has (e.g., 25–35), top up with same-subject board practical MCQs
+  if (pool.length < targetCount) {
+    const peerPracticals = [
+      ...allPracticals.filter((p) => p.id !== targetPractical.id && p.subject === targetPractical.subject),
+      ...allPracticals.filter((p) => p.subject !== targetPractical.subject),
+    ];
+    for (const peer of peerPracticals) {
+      if (pool.length >= targetCount + 5) break;
+      const peerItems = [
+        ...getCuratedQuestionsForPractical(peer.id, language),
+        ...synthesizePracticalMcqs(peer, allPracticals, language, true).slice(0, 3),
+      ];
+      pool = dedupeQuestions([...pool, ...peerItems]);
+    }
+  }
+
+  return pool.slice(0, targetCount);
+}
+

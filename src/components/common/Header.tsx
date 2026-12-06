@@ -28,7 +28,8 @@ import {
   Globe,
   LogIn,
   LogOut,
-  Cloud
+  Cloud,
+  Cpu
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LabSubject, ExperimentId, MainTab } from '../../types';
@@ -87,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'ai_mode',
       label: t.navAiMode,
-      icon: <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />,
+      icon: <Sparkles className="w-4 h-4 text-amber-300" />,
       color: 'from-amber-500 via-orange-500 to-rose-600',
     },
     {
@@ -119,6 +120,12 @@ export const Header: React.FC<HeaderProps> = ({
       label: t.navJournal,
       icon: <BookMarked className="w-4 h-4" />,
       color: 'from-indigo-500 to-purple-600',
+    },
+    {
+      id: 'agentic',
+      label: language === 'en' ? 'Agent Hub' : language === 'hi' ? 'एजेंट हब' : 'એજન્ટ હબ',
+      icon: <Cpu className="w-4 h-4 text-cyan-300" />,
+      color: 'from-cyan-600 to-sky-600',
     },
   ];
 
@@ -231,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
               title={t.hackathonKitMobile}
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-400 animate-bounce shrink-0" />
+              <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>{t.hackathonKitBtn}</span>
             </motion.button>
           )}

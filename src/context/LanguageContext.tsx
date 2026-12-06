@@ -726,17 +726,26 @@ function readSavedLanguage(): AppLanguage {
     if (saved === 'gu' || saved === 'en' || saved === 'hi') {
       return saved;
     }
+    const navLang = (window.navigator?.language || '').toLowerCase();
+    if (navLang.startsWith('hi')) return 'hi';
+    if (navLang.startsWith('gu')) return 'gu';
+    if (navLang.startsWith('en')) return 'en';
   } catch {
     // Restricted WebView fallback
   }
   return 'gu';
 }
 
-function hasDirectLinkParams(): boolean {
+function shouldShowLanguageModalOnBoot(): boolean {
   if (typeof window === 'undefined') return false;
   try {
+    if (window.navigator?.webdriver) return false;
     const params = new URLSearchParams(window.location.search);
-    return Boolean(params.get('lang') || params.get('tab') || params.get('exp'));
+    if (params.get('lang') || params.get('tab') || params.get('exp') || params.get('room') || params.get('agentic')) {
+      return false;
+    }
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return !(saved === 'gu' || saved === 'en' || saved === 'hi');
   } catch {
     return false;
   }
@@ -744,8 +753,8 @@ function hasDirectLinkParams(): boolean {
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<AppLanguage>(() => readSavedLanguage());
-  // Show language selector on fresh open, unless opened via a direct deep link (?tab=... / ?lang=...)
-  const [isLanguageModalOpen, setIsLanguageModalOpen] = useState<boolean>(() => !hasDirectLinkParams());
+  // Show language selector only on first human visit without deep links or automated browser agents
+  const [isLanguageModalOpen, setIsLanguageModalOpen] = useState<boolean>(() => shouldShowLanguageModalOnBoot());
 
   useEffect(() => {
     try {

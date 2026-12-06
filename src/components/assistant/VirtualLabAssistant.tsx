@@ -29,7 +29,9 @@ import {
   Zap,
   Code2,
   Mic,
-  MicOff
+  MicOff,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
@@ -43,6 +45,7 @@ import { appStorage } from '../../lib/storage';
 import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
 import { useLanguage } from '../../context/LanguageContext';
+import { LiveVivaInterviewPanel } from './LiveVivaInterviewPanel';
 
 const SECTION_A_IDS = new Set(
   GSEB_PRACTICALS.filter((p) => p.section === 'Section-A (વિભાગ-અ)').map((p) => p.id)
@@ -119,6 +122,13 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
   const [aiSpeedMode, setAiSpeedMode] = useState<'turbo' | 'detailed'>('turbo');
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [vivaSubMode, setVivaSubMode] = useState<'bank' | 'interview'>('bank');
+  const [vivaSelfTestMode, setVivaSelfTestMode] = useState<boolean>(false);
+  const [revealedVivaIndices, setRevealedVivaIndices] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    setRevealedVivaIndices({});
+  }, [selectedPracticalId]);
 
   // Physics & Chemistry Live Calculator States
   const [calcType, setCalcType] = useState<string>('ohms');
@@ -2113,50 +2123,143 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <h3 className="font-extrabold text-lg text-amber-400 flex items-center gap-2">
-                <GraduationCap className="w-5 h-5" />
-                {t.subTabViva}
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-extrabold text-lg text-amber-400 flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5" />
+                  {t.subTabViva}
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-700/80 text-amber-300 text-[11px] font-extrabold font-mono">
+                  {currentPractical.vivaQuestions?.length || 0}{' '}
+                  {language === 'en' ? 'Board Q&As' : language === 'hi' ? 'बोर्ड प्रश्न-उत्तर' : 'બોર્ડ પ્રશ્નો'}
+                </span>
+              </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 {getTitle(currentPractical)} — {t.boardClassBadge}
               </p>
             </div>
-            <button
-              onClick={() => {
-                setActiveSubTab('chat');
-                handleSendMessage(
-                  language === 'en'
-                    ? `Provide 5 most important board exam Viva-Voce questions and concise answers for "${currentPractical.title}" in English.`
-                    : language === 'hi'
-                    ? `बोर्ड प्रैक्टिकल परीक्षा के लिए "${getTitle(currentPractical)}" के 5 सबसे महत्वपूर्ण वाइवा प्रश्न और उत्तर हिन्दी में बताइए।`
-                    : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં પૂછાઈ શકે તેવા વધુ ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`
-                );
-              }}
-              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              {t.quizAskAiBtn}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setVivaSubMode('bank')}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer ${
+                    vivaSubMode === 'bank' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {language === 'en' ? '📚 Q&A Bank' : language === 'hi' ? '📚 प्रश्न बैंक' : '📚 પ્રશ્ન બેંક'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVivaSubMode('interview')}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer ${
+                    vivaSubMode === 'interview' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {language === 'en' ? '🎙️ Live Viva Exam' : language === 'hi' ? '🎙️ लाइव वाइवा टेस्ट' : '🎙️ લાઈવ વાઇવા ઇન્ટરવ્યૂ'}
+                </button>
+              </div>
+              {vivaSubMode === 'bank' && (
+                <button
+                  onClick={() => {
+                    setVivaSelfTestMode((prev) => !prev);
+                    setRevealedVivaIndices({});
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+                    vivaSelfTestMode
+                      ? 'bg-sky-600 text-white border-sky-400 shadow'
+                      : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800'
+                  }`}
+                >
+                  {vivaSelfTestMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>
+                    {language === 'en'
+                      ? vivaSelfTestMode
+                        ? 'Show All Answers'
+                        : 'Self-Test (Hide Answers)'
+                      : language === 'hi'
+                      ? vivaSelfTestMode
+                        ? 'सभी उत्तर दिखाएँ'
+                        : 'स्व-परीक्षण (उत्तर छिपाएँ)'
+                      : vivaSelfTestMode
+                      ? 'બધા જવાબો બતાવો'
+                      : 'સ્વ-પરીક્ષણ (જવાબ છુપાવો)'}
+                  </span>
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setActiveSubTab('chat');
+                  handleSendMessage(
+                    language === 'en'
+                      ? `Provide 5 most important board exam Viva-Voce questions and concise answers for "${currentPractical.title}" in English.`
+                      : language === 'hi'
+                      ? `बोर्ड प्रैक्टिकल परीक्षा के लिए "${getTitle(currentPractical)}" के 5 सबसे महत्वपूर्ण वाइवा प्रश्न और उत्तर हिन्दी में बताइए।`
+                      : `આ પ્રયોગ (${currentPractical.gujaratiTitle}) માટે બોર્ડ પ્રેક્ટિકલ પરીક્ષામાં પૂછાઈ શકે તેવા વધુ ૫ વાઇવા પ્રશ્નો અને જવાબો આપો.`
+                  );
+                }}
+                className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                {t.quizAskAiBtn}
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-3">
+          {vivaSubMode === 'interview' ? (
+            <LiveVivaInterviewPanel practical={currentPractical} onSpeakText={handleSpeakText} />
+          ) : (
+            <div className="space-y-3">
             {currentPractical.vivaQuestions && currentPractical.vivaQuestions.length > 0 ? (
-              currentPractical.vivaQuestions.map((viva, idx) => (
-                <div key={idx} className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-2">
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                      Q{idx + 1}
-                    </span>
-                    <h4 className="text-xs font-bold text-slate-100 leading-relaxed">
-                      {viva.q}
-                    </h4>
+              currentPractical.vivaQuestions.map((viva, idx) => {
+                const isAnswerVisible = !vivaSelfTestMode || Boolean(revealedVivaIndices[idx]);
+                return (
+                  <div key={idx} className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-7 h-6 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                          Q{idx + 1}
+                        </span>
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
+                          {viva.q}
+                        </h4>
+                      </div>
+                      <button
+                        onClick={() =>
+                          handleSpeakText(isAnswerVisible ? `${viva.q}. ${viva.a}` : viva.q)
+                        }
+                        title={t.guideListenBtn}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-400 shrink-0 transition"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    {isAnswerVisible ? (
+                      <div className="ml-9 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                        <span className="text-emerald-400 font-bold mr-1.5">Ans:</span>
+                        {viva.a}
+                      </div>
+                    ) : (
+                      <div className="ml-9">
+                        <button
+                          onClick={() =>
+                            setRevealedVivaIndices((prev) => ({ ...prev, [idx]: true }))
+                          }
+                          className="px-3 py-1.5 bg-sky-950/70 hover:bg-sky-900/80 border border-sky-700/70 text-sky-300 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>
+                            {language === 'en'
+                              ? 'Reveal Answer'
+                              : language === 'hi'
+                              ? 'उत्तर देखें'
+                              : 'જવાબ જુઓ'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div className="ml-8 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                    <span className="text-emerald-400 font-bold mr-1.5">Ans:</span>
-                    {viva.a}
-                  </div>
-                </div>
-              ))
+                );
+              })
             ) : (
               <div className="bg-slate-950 rounded-2xl border border-slate-800 p-8 text-center space-y-3">
                 <GraduationCap className="w-8 h-8 text-slate-600 mx-auto" />
@@ -2181,7 +2284,8 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
                 </button>
               </div>
             )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -2317,6 +2421,11 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
       {activeSubTab === 'quiz' && (
         <PracticeQuizView
           practical={currentPractical}
+          onSelectPractical={(id) => {
+            setSelectedPracticalId(id);
+            if (propOnSelectPracticalId) propOnSelectPracticalId(id);
+            appStorage.recordPracticalView(id);
+          }}
           onAskInAssistant={(prompt) => {
             setActiveSubTab('chat');
             handleSendMessage(prompt);

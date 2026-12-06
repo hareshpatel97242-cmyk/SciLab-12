@@ -18,6 +18,7 @@ import confetti from 'canvas-confetti';
 import { TitrationObservation } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
+import { appStorage } from '../../lib/storage';
 
 export type TitrationPracticalId =
   | 'titration_acid_base'
@@ -671,11 +672,16 @@ export const TitrationLab: React.FC<TitrationLabProps> = ({ practicalId = 'titra
                     isConcordant: prev.length > 0,
                   },
                 ]);
+                const computedM = modeConfig.computeUnknownMolarity(Number(targetEnd.toFixed(2))).toFixed(4);
+                appStorage.saveNote(
+                  mode,
+                  `[WebMCP Titration Autopilot] ${modeConfig.title}: Endpoint V = ${targetEnd.toFixed(1)} mL -> Unknown Molarity = ${computedM} M`
+                );
                 setToastMsg({
                   text: tr(
-                    `WebMCP ટાઇટ્રેશન પૂર્ણ! અંતિમ બિંદુ ${targetEnd.toFixed(1)} ml પર કાયમી આછો ગુલાબી રંગ.`,
-                    `WebMCP Titration Complete! Endpoint achieved at ${targetEnd.toFixed(1)} mL.`,
-                    `WebMCP अनुमापन पूर्ण! ${targetEnd.toFixed(1)} mL पर स्थायी हल्का गुलाबी रंग।`
+                    `WebMCP ટાઇટ્રેશન પૂર્ણ! અંતિમ બિંદુ ${targetEnd.toFixed(1)} ml (${computedM} M) જર્નલમાં નોંધાયું.`,
+                    `WebMCP Titration Complete! Endpoint ${targetEnd.toFixed(1)} mL (${computedM} M) logged to Journal.`,
+                    `WebMCP अनुमापन पूर्ण! ${targetEnd.toFixed(1)} mL (${computedM} M) जर्नल में दर्ज।`
                   ),
                   isError: false,
                 });
@@ -711,7 +717,7 @@ export const TitrationLab: React.FC<TitrationLabProps> = ({ practicalId = 'titra
     <div className="space-y-6 pb-12">
       {toastMsg && (
         <div
-          className={`px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg animate-bounce border ${
+          className={`px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg border ${
             toastMsg.isError
               ? 'bg-rose-950 border-rose-600 text-rose-200'
               : 'bg-emerald-950 border-emerald-600 text-emerald-200'

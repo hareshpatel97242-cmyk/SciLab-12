@@ -1,6 +1,6 @@
 export type LabSubject = 'physics' | 'chemistry';
 
-export type MainTab = 'physics' | 'chemistry' | 'extra_practicals' | 'assistant' | 'ai_mode' | 'journal';
+export type MainTab = 'physics' | 'chemistry' | 'extra_practicals' | 'assistant' | 'ai_mode' | 'journal' | 'agentic';
 
 export type PhysicsExperimentId = 
   | 'ohms_law'

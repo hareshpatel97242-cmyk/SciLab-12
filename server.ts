@@ -10,6 +10,7 @@ import { GSEB_PRACTICALS, CHEMISTRY_COLOR_TESTS } from "./src/data/gsebPractical
 import { PHYSICS_A_TRANSLATIONS } from "./src/data/practicalsTranslationsPhysicsA";
 import { PHYSICS_B_TRANSLATIONS } from "./src/data/practicalsTranslationsPhysicsB";
 import { CHEMISTRY_TRANSLATIONS, COLOR_TEST_TRANSLATIONS } from "./src/data/practicalsTranslationsChemistry";
+import { getRichVivaQuestionsForPractical } from "./src/data/vivaQuestionsBank";
 
 dotenv.config();
 
@@ -24,17 +25,20 @@ app.use(
   [
     "/agent-manifest.json",
     "/.well-known",
+    "/openapi.json",
     "/agents",
     "/llms.txt",
     "/api/agent",
+    "/api/viva",
     "/mcp",
     "/sdk",
     "/api/classroom",
   ],
   (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+    res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
     res.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Teacher-Token, Mcp-Session-Id");
+    res.header("Access-Control-Expose-Headers", "Mcp-Session-Id");
     if (req.method === "OPTIONS") {
       return res.sendStatus(204);
     }
@@ -132,6 +136,7 @@ app.get("/llms.txt", (req, res) => {
 
 ## Agentic & Developer Endpoints
 - Remote Streamable HTTP MCP Server (JSON-RPC 2.0): ${baseUrl}/mcp
+- OpenAPI 3.1.0 Specification: ${baseUrl}/openapi.json
 - Open Agentic Web Manifest: ${baseUrl}/agent-manifest.json
 - Portable Agent Network Definition: ${baseUrl}/agents/scilab12.network.json
 - Agent Card: ${baseUrl}/.well-known/agent.json
@@ -140,15 +145,16 @@ app.get("/llms.txt", (req, res) => {
 - Agent Tool Execution API (POST): ${baseUrl}/api/agent/execute
 - Multi-Agent Swarm Orchestrator (POST JSON): ${baseUrl}/api/agent/orchestrate
 - Real-Time Streaming Swarm Orchestrator (POST SSE): ${baseUrl}/api/agent/orchestrate-stream
+- Live Viva Mock Interview Evaluator (POST JSON): ${baseUrl}/api/viva/evaluate
 - Live Classroom Sync API & SSE: ${baseUrl}/api/classroom
 - Zero-Dependency JS/TS SDK Module: ${baseUrl}/sdk/scilab12-agent.mjs
 - Streaming AI Science Tutor (SSE): ${baseUrl}/api/assistant/chat-stream
 - Practice Quiz Generator (JSON): ${baseUrl}/api/quiz/generate
 
 ## Browser WebMCP Tools (navigator.modelContext)
-Pages loaded in Chromium/WebMCP-enabled browsers expose 10 live UI action & deep apparatus automation tools:
+Pages loaded in Chromium/WebMCP-enabled browsers expose 12 live UI action & deep apparatus automation tools:
 - \`list_practicals\` — Query all 29 practicals in en, hi, or gu.
-- \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, burette titration, optical prisms, photoelectric chamber).
+- \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, meter bridge, burette titration, optical prisms, photoelectric chamber).
 - \`open_practical_guide\` — Navigate to 8-step guide, observation tables, viva questions, or quizzes.
 - \`switch_app_language\` — Switch entire UI between English (\`en\`), Hindi (\`hi\`), and Gujarati (\`gu\`).
 - \`calculate_lab_reading\` — Compute deterministic physics & chemistry lab formulas with SI units.
@@ -157,6 +163,13 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 10 live UI action & deep
 - \`run_agent_workflow\` — Trigger the 4-agent STEM swarm orchestrator and execute queued WebMCP browser actions live.
 - \`control_physics_circuit\` — Physically auto-wire Ohm's Law cables, toggle battery/key, sweep rheostat, and plot 3 V-I graph readings.
 - \`control_titration_bench\` — Physically pipette sample solution, add indicator, drip burette down to pale pink endpoint, and log trials.
+- \`control_meter_bridge\` — Set known resistance box R, sweep jockey to exact Wheatstone bridge null point, and record unknown resistance S.
+- \`control_optics_bench\` — Configure prism material, sweep incidence angle to minimum deviation Dm, and plot the i-δ dispersion curve.
+
+## Remote MCP Primitives (/mcp JSON-RPC 2.0)
+- **Tools**: \`tools/list\`, \`tools/call\` (all 13 STEM & WebMCP bridge tools including \`grade_lab_observations\`).
+- **Resources**: \`resources/list\`, \`resources/templates/list\`, \`resources/read\` (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`).
+- **Prompts**: \`prompts/list\`, \`prompts/get\` (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`).
 
 ## Creator
 - Patel Jigar (Solo Innovator & Architect)
@@ -190,7 +203,7 @@ function buildAgentManifestPayload(baseUrl: string) {
     site: {
       name: "SciLab 12",
       description:
-        "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (10 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
+        "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (12 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
       base_url: baseUrl,
       creator: {
         name: "Patel Jigar",
@@ -226,7 +239,8 @@ function buildAgentManifestPayload(baseUrl: string) {
       deterministic_lab_calculations: true,
       trilingual_parity: ["en", "hi", "gu"],
       browser_webmcp: true,
-      webmcp_tools_count: 10,
+      webmcp_tools_count: 12,
+      mcp_primitives: ["tools", "resources", "prompts"],
       cors_enabled: true,
     },
     endpoints: {
@@ -238,15 +252,51 @@ function buildAgentManifestPayload(baseUrl: string) {
       tools_execute: `${baseUrl}/api/agent/execute`,
       agent_orchestrate: `${baseUrl}/api/agent/orchestrate`,
       agent_orchestrate_stream: `${baseUrl}/api/agent/orchestrate-stream`,
+      vision_grader: `${baseUrl}/api/agent/grade-lab-photo`,
       classroom_api: `${baseUrl}/api/classroom`,
       sdk_module: `${baseUrl}/sdk/scilab12-agent.mjs`,
       ai_tutor_stream: `${baseUrl}/api/assistant/chat-stream`,
       llms_txt: `${baseUrl}/llms.txt`,
+      openapi_spec: `${baseUrl}/openapi.json`,
+      mcp_discovery: `${baseUrl}/.well-known/mcp.json`,
+      mcp_browser_bridge: `${baseUrl}/api/agent/browser-events`,
+      viva_evaluator: `${baseUrl}/api/viva/evaluate`,
     },
     allowed_peers: buildAllowedA2APeers(baseUrl),
     tools: AGENT_TOOL_DEFINITIONS,
   };
 }
+
+// Standard MCP Well-Known Discovery Card
+app.get("/.well-known/mcp.json", (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.json({
+    schema_version: "1.0.0",
+    name: "scilab12-mcp-server",
+    display_name: "SciLab 12 — Open Agentic Science Laboratory MCP",
+    version: "2.0.0",
+    transport: "streamable-http",
+    protocol_version: "2024-11-05",
+    endpoint: `${baseUrl}/mcp`,
+    browser_bridge_sse: `${baseUrl}/api/agent/browser-events`,
+    capabilities: {
+      tools: true,
+      resources: true,
+      resource_templates: true,
+      prompts: true,
+      live_browser_execution: true,
+      vision_lab_grader: true,
+      multilingual: ["en", "hi", "gu"],
+    },
+    tools: AGENT_TOOL_DEFINITIONS,
+    resources: MCP_RESOURCES,
+    prompts: MCP_PROMPTS.map(({ name, description, arguments: args }) => ({
+      name,
+      description,
+      arguments: args,
+    })),
+  });
+});
 
 // Open Agentic Web MVP Spec: /agent-manifest.json (and /.well-known/agent-manifest.json alias)
 app.get("/agent-manifest.json", (req, res) => {
@@ -329,35 +379,75 @@ app.get("/.well-known/agent.json", (req, res) => {
     description:
       "Open Agentic Web & Remote MCP platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, SSE 4-agent STEM workflow orchestration, deep WebMCP apparatus automation, live Classroom Sync, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
     url: baseUrl,
-    version: "1.4.0",
+    version: "2.0.0",
     creator: {
       name: "Patel Jigar",
       email: "hareshpatel97242@gmail.com",
       role: "Solo Creator & Architect",
     },
+    defaultInputModes: ["text/plain", "application/json", "image/*"],
+    defaultOutputModes: ["text/plain", "application/json", "text/event-stream"],
     supportedLanguages: ["en", "hi", "gu"],
     protocols: [
       "MCP-Streamable-HTTP/2024-11-05",
+      "A2A/0.2",
       "worldwide-agentic-web-mvp",
       "WebMCP/navigator.modelContext",
-      "REST-JSON-Tools",
       "SSE-Streaming",
+      "REST-JSON-Tools",
       "llms.txt",
     ],
     capabilities: {
       mcpStreamableHttp: true,
+      mcpResourcesAndPrompts: true,
+      remoteMcpLiveBrowserBridge: true,
+      visionLabGrader: true,
       realTimeSseSwarm: true,
       classroomLiveSync: true,
       streaming: true,
+      pushNotifications: false,
+      stateTransitionHistory: true,
       multimodalVision: true,
       multiAgentOrchestration: true,
       deterministicLabCalculations: true,
       trilingualParity: true,
       browserWebMcp: true,
-      webMcpToolsCount: 10,
+      webMcpToolsCount: 12,
     },
+    skills: [
+      {
+        id: "stem-lab-verification",
+        name: "Deterministic Physics & Chemistry Lab Calculation",
+        description: "Verifies Class 12 Ohm's Law, Meter Bridge, Potentiometer, Prism Optics, Titration & Chemical Kinetics calculations with exact SI units.",
+        tags: ["physics", "chemistry", "si-units", "stem"],
+        examples: ["Verify Ohm's Law for V=3.6V and I=0.45A"],
+      },
+      {
+        id: "webmcp-apparatus-automation",
+        name: "Live Browser Apparatus & Simulator Control",
+        description: "Remotely wires Ohm's Law circuits, balances Meter Bridge Wheatstone null points, sweeps Prism Optics minimum deviation, and operates Chemistry titration burettes via WebMCP + MCP SSE bridge.",
+        tags: ["webmcp", "mcp", "simulation", "browser-automation"],
+        examples: ["Auto-wire Ohm's Law circuit and sweep 3 V-I readings", "Find Meter Bridge null point for R = 5Ω"],
+      },
+      {
+        id: "vision-lab-observation-grader",
+        name: "Multimodal Notebook Observation Grader",
+        description: "Extracts numeric V/I or burette readings from student notebook photos using Gemini Vision and verifies SI math deterministically against board rubrics.",
+        tags: ["vision", "rubric", "grading", "multimodal"],
+        examples: ["Grade student Ohm's Law notebook photo against V/I slope"],
+      },
+      {
+        id: "trilingual-ai-tutor-swarm",
+        name: "4-Agent Trilingual STEM Swarm & Classroom Sync",
+        description: "Orchestrates 4 STEM agents in English, Hindi, and Gujarati and syncs verified records to Student Journal & Live Classroom.",
+        tags: ["multi-agent", "en", "hi", "gu", "classroom"],
+        examples: ["Run 0.05M Mohr's Salt titration in Gujarati and log result"],
+      },
+    ],
     endpoints: {
       mcpServer: `${baseUrl}/mcp`,
+      mcpDiscovery: `${baseUrl}/.well-known/mcp.json`,
+      mcpBrowserBridge: `${baseUrl}/api/agent/browser-events`,
       agentManifest: `${baseUrl}/agent-manifest.json`,
       networkDefinition: `${baseUrl}/agents/scilab12.network.json`,
       a2aPing: `${baseUrl}/api/agent/a2a-ping`,
@@ -365,10 +455,13 @@ app.get("/.well-known/agent.json", (req, res) => {
       toolsExecute: `${baseUrl}/api/agent/execute`,
       agentOrchestrate: `${baseUrl}/api/agent/orchestrate`,
       agentOrchestrateStream: `${baseUrl}/api/agent/orchestrate-stream`,
+      visionGrader: `${baseUrl}/api/agent/grade-lab-photo`,
       classroomApi: `${baseUrl}/api/classroom`,
       sdkModule: `${baseUrl}/sdk/scilab12-agent.mjs`,
       aiTutorStream: `${baseUrl}/api/assistant/chat-stream`,
       quizGenerate: `${baseUrl}/api/quiz/generate`,
+      vivaEvaluate: `${baseUrl}/api/viva/evaluate`,
+      openapiSpec: `${baseUrl}/openapi.json`,
       llmsTxt: `${baseUrl}/llms.txt`,
     },
     allowed_peers: buildAllowedA2APeers(baseUrl),
@@ -687,6 +780,54 @@ const AGENT_TOOL_DEFINITIONS = [
     },
   },
   {
+    name: "control_meter_bridge",
+    description:
+      "Browser WebMCP tool that physically operates the Meter Bridge (Wheatstone Bridge) bench: sets known resistance box R, sweeps the jockey smoothly to exact galvanometer null point l, and records unknown resistance S.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["set_known_r", "find_null_point", "record_reading", "run_full_demo"],
+        },
+        knownR: { type: "number" },
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "control_optics_bench",
+    description:
+      "Browser WebMCP tool that physically operates the Prism & Ray Optics bench: selects prism glass material, sweeps incidence angle i smoothly to exact minimum deviation Dm, and plots the (i, δ) curve.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["set_material", "set_incidence", "sweep_minimum_deviation", "plot_point"],
+        },
+        materialId: { type: "string", enum: ["crown", "flint", "water", "diamond"] },
+        incidenceAngle: { type: "number" },
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "grade_lab_observations",
+    description:
+      "Deterministic rubric grader (+ optional Gemini Vision extraction) that evaluates student Physics/Chemistry readings, computes percent accuracy against theory, and returns localized feedback in en, hi, or gu.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        practicalId: { type: "string" },
+        readings: { type: "object" },
+        expectedValue: { type: "number" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+      required: ["practicalId", "readings"],
+    },
+  },
+  {
     name: "submit_classroom_result",
     description:
       "Submit verified lab observations, quiz score, or Student Journal summary into a live SciLab 12 Classroom room code synced in real time with teachers.",
@@ -707,8 +848,67 @@ const AGENT_TOOL_DEFINITIONS = [
   },
 ];
 
+// Standard MCP Resources & Prompt Templates for IDE / Claude Desktop / Inspector clients
+const MCP_RESOURCES = [
+  {
+    uri: "scilab://practicals/catalog",
+    name: "SciLab 12 Practicals Catalog (29 Experiments)",
+    description: "Complete structured catalog of all 29 Class 12 Physics and Chemistry virtual laboratory practicals and formulas.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "scilab://chemistry/color-tests",
+    name: "Chemistry Color & Titration Transitions",
+    description: "Structured color transition benchmarks, reagents, and balanced chemical equations.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "scilab://network/manifest",
+    name: "SciLab 12 Open Agentic Network Manifest",
+    description: "Portable multi-agent orchestration schema and WebMCP/MCP bindings.",
+    mimeType: "application/json",
+  },
+];
+
+const MCP_RESOURCE_TEMPLATES = [
+  {
+    uriTemplate: "scilab://practicals/{practicalId}",
+    name: "Class 12 Practical Protocol by ID",
+    description: "Fetch aim, apparatus, chemicals, theory, formula, procedure, precautions, and viva Q&A for any practicalId (e.g. ohms_law, meter_bridge, prism_deviation, redox_titration_mohr).",
+    mimeType: "application/json",
+  },
+];
+
+const MCP_PROMPTS = [
+  {
+    name: "socratic-lab-viva-examiner",
+    description: "Conduct a step-by-step Class 12 board practical viva examination for a chosen experiment.",
+    arguments: [
+      { name: "practicalId", description: "Practical ID such as ohms_law or redox_titration_mohr", required: true },
+      { name: "language", description: "Language code: en, hi, or gu", required: false },
+    ],
+  },
+  {
+    name: "verify-student-readings",
+    description: "Audit a student's lab observation table using deterministic SI math and highlight parallax/zero-error fixes.",
+    arguments: [
+      { name: "practicalId", description: "Practical ID being evaluated", required: true },
+      { name: "readingsJson", description: "JSON summary of V/I or burette readings", required: true },
+    ],
+  },
+  {
+    name: "guided-titration-coach",
+    description: "Coach a learner smoothly from pipetting 10 mL sample to detecting the faint pink endpoint.",
+    arguments: [
+      { name: "practicalId", description: "titration_acid_base, redox_titration_mohr, or redox_titration_oxalic", required: false },
+      { name: "language", description: "Language code: en, hi, or gu", required: false },
+    ],
+  },
+];
+
 function getServerLocalizedPractical(p: (typeof GSEB_PRACTICALS)[number], lang: SupportedLanguage) {
   if (lang === "gu") {
+    const vivaQuestions = getRichVivaQuestionsForPractical(p, "gu");
     return {
       id: p.id,
       subject: p.subject,
@@ -721,26 +921,44 @@ function getServerLocalizedPractical(p: (typeof GSEB_PRACTICALS)[number], lang: 
       formula: p.formula,
       procedure: p.procedure,
       precautions: p.precautions,
-      vivaQuestions: p.vivaQuestions || [],
+      vivaQuestions,
     };
   }
   const tr =
     PHYSICS_A_TRANSLATIONS[lang]?.[p.id] ||
     PHYSICS_B_TRANSLATIONS[lang]?.[p.id] ||
     CHEMISTRY_TRANSLATIONS[lang]?.[p.id];
-  return {
-    id: p.id,
-    subject: p.subject,
-    section: tr?.section || p.section || "",
+  const merged = {
+    ...p,
     title: tr?.title || p.title,
+    gujaratiTitle: tr?.title || p.gujaratiTitle,
+    section: (tr?.section || p.section || "") as (typeof GSEB_PRACTICALS)[number]["section"],
     aim: tr?.aim || p.aim,
     apparatus: tr?.apparatus || p.apparatus,
     chemicals: tr?.chemicals || p.chemicals || [],
     theory: tr?.theory || p.theory,
     formula: tr?.formula || p.formula,
     procedure: tr?.procedure || p.procedure,
+    observationTableHeaders: tr?.observationTableHeaders || p.observationTableHeaders,
+    sampleReadings: tr?.sampleReadings || p.sampleReadings,
+    calculationSample: tr?.calculationSample || p.calculationSample,
     precautions: tr?.precautions || p.precautions,
     vivaQuestions: tr?.vivaQuestions || p.vivaQuestions || [],
+  };
+  const vivaQuestions = getRichVivaQuestionsForPractical(merged, lang);
+  return {
+    id: merged.id,
+    subject: merged.subject,
+    section: merged.section,
+    title: merged.title,
+    aim: merged.aim,
+    apparatus: merged.apparatus,
+    chemicals: merged.chemicals,
+    theory: merged.theory,
+    formula: merged.formula,
+    procedure: merged.procedure,
+    precautions: merged.precautions,
+    vivaQuestions,
   };
 }
 
@@ -1416,6 +1634,18 @@ Numeric Extraction Rule:
         args: { action: "run_full_demo", targetVoltage: plan.inputs.voltage || 6.0 },
         label: "Auto-wire Ohm's Law circuit & plot V-I readings",
       });
+    } else if (plan.practicalId === "meter_bridge") {
+      browserActions.push({
+        tool: "control_meter_bridge",
+        args: { action: "run_full_demo", knownR: plan.inputs.knownR || 5.0 },
+        label: "Adjust R, sweep jockey to Wheatstone null point & record S",
+      });
+    } else if (plan.practicalId === "prism_deviation") {
+      browserActions.push({
+        tool: "control_optics_bench",
+        args: { action: "sweep_minimum_deviation", materialId: "crown" },
+        label: "Sweep prism angle smoothly to minimum deviation Dm & plot point",
+      });
     } else if (
       plan.practicalId === "titration_acid_base" ||
       plan.practicalId === "redox_titration_mohr" ||
@@ -1987,21 +2217,37 @@ app.post("/api/quiz/generate", async (req, res) => {
       apparatus, 
       chemicals, 
       subject, 
-      numQuestions = 5,
-      difficulty = "standard" 
+      numQuestions = 10,
+      mixAllPracticals = false,
+      difficulty = "board_exam" 
     } = req.body;
     const language = resolveLanguage(req.body.language);
+    const requestedCount = Math.min(35, Math.max(1, Math.round(Number(numQuestions) || 10)));
 
     if (!experimentTitle) {
       return res.status(400).json({ error: "Experiment title is required." });
     }
 
     const targetLanguageName = language === "en" ? "English" : language === "hi" ? "Hindi (Devanagari)" : "Gujarati";
-    const subjectLabel = subject === "physics" ? "Physics" : "Chemistry";
+    const subjectLabel = mixAllPracticals
+      ? "Physics & Chemistry (All 29 Practicals)"
+      : subject === "physics"
+      ? "Physics"
+      : "Chemistry";
+
+    const mixInstructionEn = mixAllPracticals
+      ? "Distribute questions evenly across different Class 12 experiments (Ohm's Law, Meter Bridge, Potentiometer, Prism/Lens Optics, P-N/Zener Diodes, Titrations, Salt Analysis, Functional Groups, Chemical Kinetics)."
+      : "Focus deeply on this practical's principle, formula & units, apparatus connections/color indicator, precautions/zero error, and viva concepts.";
+    const mixInstructionHi = mixAllPracticals
+      ? "सभी कक्षा 12 भौतिक व रसायन प्रयोगों (ओम का नियम, मीटर ब्रिज, विभवमापी, प्रिज्म/लेंस, डायोड, अनुमापन, लवण विश्लेषण, क्रियात्मक समूह, रासायनिक बलगतिकी) से संतुलित प्रश्न सम्मिलित करें।"
+      : "इस प्रयोग के सिद्धांत, सूत्र व मात्रक, उपकरण/सूचक, सावधानियाँ, शून्य त्रुटि व वाइवा अवधारणाएँ शामिल करें।";
+    const mixInstructionGu = mixAllPracticals
+      ? "તમામ ૨૯ ફિઝિક્સ અને કેમિસ્ટ્રી પ્રયોગો (ઓહ્મનો નિયમ, મીટર બ્રિજ, પોટેન્શિયોમીટર, પ્રિઝમ/લેન્સ, ડાયોડ, અનુમાપન, ક્ષાર પૃથક્કરણ, ક્રિયાશીલ સમૂહો, રાસાયણિક ગતિકી) માંથી સંતુલિત રીતે અલગ-અલગ પ્રયોગોના પ્રશ્નો આવરી લો."
+      : "મૂળભૂત સિદ્ધાંત, સૂત્ર/એકમ, સાધનો/સૂચક, સાવચેતીઓ/શૂન્ય ત્રુટિ અને વાઇવા મુદ્દાઓ ઊંડાણપૂર્વક આવરી લો.";
 
     const quizPrompt = language === "en"
       ? `You are a senior Class 12 Science (${subjectLabel}) Board Practical Examiner.
-Generate ${numQuestions} high-quality Multiple Choice Questions (MCQs) strictly in English based on the practical below.
+Generate EXACTLY ${requestedCount} distinct, high-quality Multiple Choice Questions (MCQs) strictly in English based on the practical context below.
 
 Practical Details:
 - Title: ${experimentTitle}
@@ -2011,11 +2257,11 @@ Practical Details:
 - Apparatus/Chemicals: ${[...(apparatus || []), ...(chemicals || [])].join(', ')}
 - Difficulty: ${difficulty === 'board_exam' ? 'Board Practical Viva & Result Level' : 'Conceptual & Formula Level'}
 
-Cover: principle/law, formula & units, apparatus connections/color indicator, precautions/zero error, and viva concepts.
-For each question return clean JSON with: question (in English), options (4 options in English), correctAnswerIndex (0-3), explanation (clear English explanation), conceptKey (short English tag).`
+${mixInstructionEn}
+IMPORTANT: Return a JSON array of EXACTLY ${requestedCount} questions. Each item must have: id, question (in English), options (exactly 4 strings in English), correctAnswerIndex (0-3), explanation (clear English explanation), conceptKey (short English tag).`
       : language === "hi"
-      ? `आप कक्षा 12 विज्ञान (${subject === 'physics' ? 'भौतिक विज्ञान' : 'रसायन विज्ञान'}) के वरिष्ठ प्रैक्टिकल परीक्षक हैं।
-नीचे दिए गए प्रयोग के आधार पर छात्रों की समझ जांचने के लिए ${numQuestions} बहुविकल्पीय प्रश्न (MCQs) शुद्ध हिन्दी (देवनागरी) में बनाएँ।
+      ? `आप कक्षा 12 विज्ञान (${subjectLabel}) के वरिष्ठ प्रैक्टिकल परीक्षक हैं।
+नीचे दिए गए विवरण के आधार पर ठीक ${requestedCount} अलग-अलग बहुविकल्पीय प्रश्न (MCQs) शुद्ध हिन्दी (देवनागरी) में बनाएँ।
 
 प्रयोग का विवरण:
 - नाम: ${experimentTitle}
@@ -2025,15 +2271,11 @@ For each question return clean JSON with: question (in English), options (4 opti
 - उपकरण/रसायन: ${[...(apparatus || []), ...(chemicals || [])].join(', ')}
 - स्तर: ${difficulty === 'board_exam' ? 'बोर्ड प्रैक्टिकल वाइवा व परिणाम स्तर' : 'सिद्धांत व सूत्र आधारित'}
 
-प्रत्येक प्रश्न के लिए दें:
-- question: स्पष्ट हिन्दी में प्रश्न
-- options: हिन्दी में 4 विकल्प
-- correctAnswerIndex: सही उत्तर का 0-आधारित इंडेक्स (0, 1, 2, या 3)
-- explanation: सरल और सटीक हिन्दी व्याख्या
-- conceptKey: छोटा हिन्दी टैग (जैसे "सिद्धांत और नियम", "सूत्र और गणना", "सावधानी")।`
-      : `તમે ધોરણ-12 સાયન્સ (${subject === 'physics' ? 'ભૌતિકવિજ્ઞાન' : 'રસાયણવિજ્ઞાન'}) ના સિનિયર પ્રેક્ટિકલ એક્ઝામિનર છો.
+${mixInstructionHi}
+महत्वपूर्ण: ठीक ${requestedCount} प्रश्नों की JSON array लौटाएँ। प्रत्येक प्रश्न के लिए: id, question (हिन्दी), options (ठीक 4 विकल्प), correctAnswerIndex (0-3), explanation (सरल हिन्दी व्याख्या), conceptKey।`
+      : `તમે ધોરણ-૧૨ સાયન્સ (${subjectLabel}) ના સિનિયર પ્રેક્ટિકલ એક્ઝામિનર છો.
 
-નીચે આપેલા પ્રયોગ આધારિત વિદ્યાર્થીઓની વૈચારિક સમજ (Conceptual Knowledge) અને પ્રાયોગિક કૌશલ્ય ચકાસવા માટે ${numQuestions} બહુવિકલ્પ પ્રશ્નો (Multiple Choice Questions - MCQs) ગુજરાતી ભાષામાં જનરેટ કરો.
+નીચે આપેલી વિગત આધારિત બરાબર ${requestedCount} અલગ-અલગ બહુવિકલ્પ પ્રશ્નો (MCQs) શુદ્ધ ગુજરાતી ભાષામાં જનરેટ કરો.
 
 પ્રયોગની વિગતો:
 - પ્રયોગનું નામ: ${experimentTitle}
@@ -2043,25 +2285,14 @@ For each question return clean JSON with: question (in English), options (4 opti
 - સાધનો/રસાયણો: ${[...(apparatus || []), ...(chemicals || [])].join(', ')}
 - મુશ્કેલી સ્તર: ${difficulty === 'board_exam' ? 'બોર્ડ પ્રેક્ટિકલ વાઇવા & પરિણામ સ્તર' : 'વૈચારિક અને સૂત્ર ઉપયોગી'}
 
-પ્રશ્નોમાં નીચેના મુદ્દા આવરી લેવા:
-૧. મૂળભૂત ભૌતિક/રાસાયણિક સિદ્ધાંત અને નિયમ
-૨. સૂત્ર, એકમ, આલેખનો ઢાળ અથવા ગણતરી આધારિત સવાલ
-૩. સાધનોનું જોડાણ (શ્રેણી/સમાંતર/પોલારિટી) અથવા રંગ પરિવર્તન/સૂચક
-૪. પ્રાયોગિક સાવચેતીઓ, શૂન્ય ત્રુટિ (Zero Error) અથવા સંભવિત ખામીઓ
-૫. વાઇવા-પરીક્ષા લક્ષી વૈચારિક સવાલ
-
-દરેક પ્રશ્ન માટે:
-- question: શુદ્ધ, સ્પષ્ટ ગુજરાતીમાં પ્રશ્ન (જરૂરી અંગ્રેજી શબ્દો કૌંસમાં)
-- options: બરાબર ૪ યોગ્ય વિકલ્પો ગુજરાતીમાં
-- correctAnswerIndex: સાચા વિકલ્પનો 0-આધારિત ઇન્ડેક્સ (0, 1, 2, અથવા 3)
-- explanation: શા માટે આ વિકલ્પ સાચો છે તેની સંપૂર્ણ અને સરળ ગુજરાતી સમજૂતી
-- conceptKey: વિષયવસ્તુનો શોર્ટ ટેગ (દા.ત. "સિદ્ધાંત અને નિયમ", "સૂત્ર અને ગણતરી", "જોડાણ અને સાધનો", "સાવચેતી અને ત્રુટિ", "આલેખ અને ઢાળ")`;
+${mixInstructionGu}
+ખાસ સૂચના: જવાબમાં બરાબર ${requestedCount} જ અનન્ય પ્રશ્નોનો JSON array આપવો. દરેક પ્રશ્ન માટે: id, question (ગુજરાતી), options (બરાબર ૪ વિકલ્પો), correctAnswerIndex (0 થી 3), explanation (ગુજરાતી સમજૂતી), conceptKey.`;
 
     const response = await generateContentWithRetry({
       contents: quizPrompt,
       preferredModel: "gemini-3.1-flash-lite",
       config: {
-        systemInstruction: `You are an expert Class 12 Science Practical Quiz Generator creating high quality MCQs strictly in ${targetLanguageName} JSON format.`,
+        systemInstruction: `You are an expert Class 12 Science Practical Quiz Generator creating exactly ${requestedCount} high quality MCQs strictly in ${targetLanguageName} JSON format.`,
         temperature: 0.6,
         responseMimeType: "application/json",
         responseSchema: {
@@ -2087,9 +2318,10 @@ For each question return clean JSON with: question (in English), options (4 opti
     });
 
     const responseText = response.text?.trim() || "[]";
-    let questions = [];
+    let questions: any[] = [];
     try {
-      questions = JSON.parse(responseText);
+      const parsed = JSON.parse(responseText);
+      questions = Array.isArray(parsed) ? parsed.slice(0, requestedCount) : [];
     } catch (parseErr) {
       console.error("JSON parse error from Gemini response:", parseErr);
       return res.status(500).json({ error: "Error parsing generated questions.", raw: responseText });
@@ -2098,6 +2330,7 @@ For each question return clean JSON with: question (in English), options (4 opti
     res.json({
       success: true,
       experimentTitle,
+      requestedCount,
       count: questions.length,
       questions
     });
@@ -2548,8 +2781,241 @@ app.post("/api/agent/a2a-ping", async (req, res) => {
 });
 
 // =========================================================================
-// True Remote Streamable HTTP JSON-RPC 2.0 MCP Server (/mcp)
+// True Remote Streamable HTTP JSON-RPC 2.0 MCP Server (/mcp) + Live Browser SSE Bridge
 // =========================================================================
+const browserBridgeClients = new Set<express.Response>();
+
+function dispatchRemoteMcpToBrowser(tool: string, args: Record<string, any>) {
+  const command = {
+    eventId: `mcp_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    tool,
+    args,
+    issuedAt: new Date().toISOString(),
+  };
+  const frame = `event: webmcp_command\ndata: ${JSON.stringify(command)}\n\n`;
+  for (const client of browserBridgeClients) {
+    try {
+      if (!client.writableEnded) {
+        client.write(frame);
+      } else {
+        browserBridgeClients.delete(client);
+      }
+    } catch {
+      browserBridgeClients.delete(client);
+    }
+  }
+  return { command, deliveredClients: browserBridgeClients.size };
+}
+
+app.get("/api/agent/browser-events", (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+
+  browserBridgeClients.add(res);
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({
+      connected: true,
+      activeClients: browserBridgeClients.size,
+      timestamp: new Date().toISOString(),
+    })}\n\n`
+  );
+
+  const keepAlive = setInterval(() => {
+    try {
+      if (!res.writableEnded) {
+        res.write(`: keepalive\n\n`);
+      }
+    } catch {
+      clearInterval(keepAlive);
+    }
+  }, 20000);
+
+  res.on("close", () => {
+    clearInterval(keepAlive);
+    browserBridgeClients.delete(res);
+  });
+});
+
+const mcpSessions = new Map<string, { createdAt: string; clientInfo?: any }>();
+
+function gradeLabObservationsDeterministically(opts: {
+  practicalId: string;
+  readings: Record<string, any>;
+  expectedValue?: number;
+  language: SupportedLanguage;
+}) {
+  const calcType = resolveDefaultCalcTypeForPractical(opts.practicalId);
+  const calc = executeCalculateLabReading(calcType, opts.readings || {});
+  const resultObj = calc.success ? calc.result : {};
+
+  let primaryNumeric = 0;
+  let primaryUnit = resultObj.unit || "";
+  if (typeof resultObj.resistanceOhm === "number") primaryNumeric = resultObj.resistanceOhm;
+  else if (typeof resultObj.unknownResistanceOhm === "number") primaryNumeric = resultObj.unknownResistanceOhm;
+  else if (typeof resultObj.molarityM === "number") primaryNumeric = resultObj.molarityM;
+  else if (typeof resultObj.unknownMolarityM === "number") primaryNumeric = resultObj.unknownMolarityM;
+  else if (typeof resultObj.refractiveIndex === "number") primaryNumeric = resultObj.refractiveIndex;
+  else if (typeof resultObj.focalLengthCm === "number") primaryNumeric = resultObj.focalLengthCm;
+  else if (typeof resultObj.internalResistanceOhm === "number") primaryNumeric = resultObj.internalResistanceOhm;
+  else if (typeof resultObj.ratio === "number") primaryNumeric = resultObj.ratio;
+  else if (typeof resultObj.relativeRate === "number") primaryNumeric = resultObj.relativeRate;
+
+  const defaultExpectedMap: Record<string, number> = {
+    ohms_law: 10.0,
+    meter_bridge: 7.5,
+    prism_deviation: 1.52,
+    convex_lens_focal_length: 15.0,
+    titration_acid_base: 0.1,
+    redox_titration_mohr: 0.01,
+    redox_titration_oxalic: 0.02,
+  };
+  const reference =
+    typeof opts.expectedValue === "number" && opts.expectedValue > 0
+      ? opts.expectedValue
+      : defaultExpectedMap[opts.practicalId] || primaryNumeric || 1;
+
+  const pctError =
+    primaryNumeric > 0 && reference > 0
+      ? Number((Math.abs(primaryNumeric - reference) / reference * 100).toFixed(2))
+      : 0;
+  const accuracyPercent = Number(Math.max(0, Math.min(100, 100 - pctError)).toFixed(2));
+  const rubricGrade =
+    accuracyPercent >= 95 ? "A+" : accuracyPercent >= 88 ? "A" : accuracyPercent >= 75 ? "B" : "C";
+
+  const feedback =
+    opts.language === "gu"
+      ? `ચોકસાઈ: ${accuracyPercent}% (ગ્રેડ ${rubricGrade}). ગણતરી કરેલ મૂલ્ય ${primaryNumeric} ${primaryUnit} છે (સંદર્ભ મૂલ્ય: ${reference} ${primaryUnit}, ત્રુટિ: ${pctError}%).`
+      : opts.language === "hi"
+      ? `सटीकता: ${accuracyPercent}% (ग्रेड ${rubricGrade}). गणना किया गया मान ${primaryNumeric} ${primaryUnit} है (मानक मान: ${reference} ${primaryUnit}, त्रुटि: ${pctError}%).`
+      : `Accuracy: ${accuracyPercent}% (Grade ${rubricGrade}). Verified SI value is ${primaryNumeric} ${primaryUnit} vs reference ${reference} ${primaryUnit} (${pctError}% error).`;
+
+  return {
+    practicalId: opts.practicalId,
+    calculationType: calcType,
+    verifiedCalculation: resultObj,
+    measuredValue: primaryNumeric,
+    unit: primaryUnit,
+    referenceValue: reference,
+    percentError: pctError,
+    accuracyPercent,
+    rubricGrade,
+    feedback,
+  };
+}
+
+// Multimodal Vision + Deterministic Lab Observation Grader Endpoint
+app.post("/api/agent/grade-lab-photo", async (req, res) => {
+  const startedAt = Date.now();
+  const body = req.body || {};
+  const practicalId = VALID_PRACTICAL_IDS.has(body.practicalId) ? String(body.practicalId) : "ohms_law";
+  const lang = resolveLanguage(body.language || "en");
+  const image: string | undefined = typeof body.image === "string" && body.image.length > 32 ? body.image : undefined;
+  let readings: Record<string, any> = body.readings && typeof body.readings === "object" ? { ...body.readings } : {};
+  const expectedValue = typeof body.expectedValue === "number" ? body.expectedValue : undefined;
+
+  let visionExtractionMode: "gemini_vision" | "manual_readings" | "sample_fallback" = image
+    ? "gemini_vision"
+    : Object.keys(readings).length > 0
+    ? "manual_readings"
+    : "sample_fallback";
+  let extractedSummary = "";
+
+  if (image && process.env.GEMINI_API_KEY) {
+    try {
+      let mimeType = "image/jpeg";
+      let base64Data = image;
+      if (image.includes(";base64,")) {
+        const parts = image.split(";base64,");
+        mimeType = parts[0].replace("data:", "");
+        base64Data = parts[1];
+      }
+
+      const visionPrompt = `Inspect this student science lab notebook/apparatus photo for practicalId "${practicalId}".
+Extract the primary numerical experimental readings as JSON fields:
+- ohms_law: voltage (V), current (A)
+- meter_bridge: knownR (Ohms), lengthCm (cm)
+- prism_deviation: A (deg), Dm (deg)
+- convex_lens_focal_length: u (cm), v (cm)
+- titration_acid_base: M2, V2, V1
+- redox_titration_mohr / redox_titration_oxalic: mohrM, mohrV, kmno4V
+- chemical_kinetics: timeSec
+Also write a 1-sentence plain summary of what was spotted in ${lang === "gu" ? "Gujarati" : lang === "hi" ? "Hindi" : "English"}.`;
+
+      const response = await generateContentWithRetry({
+        preferredModel: "gemini-4-hydrogen",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { inlineData: { mimeType, data: base64Data } },
+              { text: visionPrompt },
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              voltage: { type: Type.NUMBER },
+              current: { type: Type.NUMBER },
+              knownR: { type: Type.NUMBER },
+              lengthCm: { type: Type.NUMBER },
+              A: { type: Type.NUMBER },
+              Dm: { type: Type.NUMBER },
+              u: { type: Type.NUMBER },
+              v: { type: Type.NUMBER },
+              M2: { type: Type.NUMBER },
+              V2: { type: Type.NUMBER },
+              V1: { type: Type.NUMBER },
+              mohrM: { type: Type.NUMBER },
+              mohrV: { type: Type.NUMBER },
+              kmno4V: { type: Type.NUMBER },
+              timeSec: { type: Type.NUMBER },
+              extractedSummary: { type: Type.STRING },
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse(response.text || "{}");
+      for (const [k, v] of Object.entries(parsed)) {
+        if (k === "extractedSummary" && typeof v === "string") {
+          extractedSummary = stripExtraAiSymbols(v);
+        } else if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+          readings[k] = v;
+        }
+      }
+    } catch (err: any) {
+      visionExtractionMode = Object.keys(readings).length > 0 ? "manual_readings" : "sample_fallback";
+      extractedSummary = `Vision fallback active (${String(err?.message || "model unavailable").slice(0, 80)}).`;
+    }
+  }
+
+  const graded = gradeLabObservationsDeterministically({
+    practicalId,
+    readings,
+    expectedValue,
+    language: lang,
+  });
+
+  const protocol = executeGetPracticalProtocol(practicalId, lang);
+
+  return res.json({
+    success: true,
+    visionExtractionMode,
+    extractedSummary: extractedSummary || protocol.title,
+    practicalTitle: protocol.title,
+    language: lang,
+    inputsUsed: readings,
+    ...graded,
+    durationMs: Math.max(1, Date.now() - startedAt),
+  });
+});
+
 app.get("/mcp", (req, res) => {
   const baseUrl = resolveBaseUrl(req);
   res.json({
@@ -2557,11 +3023,28 @@ app.get("/mcp", (req, res) => {
     protocolVersion: "2024-11-05",
     serverInfo: {
       name: "scilab12-mcp-server",
-      version: "1.4.0",
+      version: "2.0.0",
     },
     endpoint: `${baseUrl}/mcp`,
-    supportedMethods: ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"],
+    discoveryCard: `${baseUrl}/.well-known/mcp.json`,
+    liveBrowserBridgeSse: `${baseUrl}/api/agent/browser-events`,
+    connectedBrowserTabs: browserBridgeClients.size,
+    activeMcpSessions: mcpSessions.size,
+    supportedMethods: [
+      "initialize",
+      "notifications/initialized",
+      "ping",
+      "tools/list",
+      "tools/call",
+      "resources/list",
+      "resources/templates/list",
+      "resources/read",
+      "prompts/list",
+      "prompts/get",
+    ],
     toolsCount: AGENT_TOOL_DEFINITIONS.length,
+    resourcesCount: MCP_RESOURCES.length,
+    promptsCount: MCP_PROMPTS.length,
     claudeDesktopConfig: {
       mcpServers: {
         scilab12: {
@@ -2571,6 +3054,14 @@ app.get("/mcp", (req, res) => {
       },
     },
   });
+});
+
+app.delete("/mcp", (req, res) => {
+  const sessionId = String(req.headers["mcp-session-id"] || "").trim();
+  if (sessionId) {
+    mcpSessions.delete(sessionId);
+  }
+  return res.status(200).json({ closed: true, sessionId: sessionId || null });
 });
 
 app.post("/mcp", async (req, res) => {
@@ -2584,21 +3075,35 @@ app.post("/mcp", async (req, res) => {
   }
 
   const { id, method, params = {} } = rpc;
+  const incomingSessionId = String(req.headers["mcp-session-id"] || "").trim();
+  if (incomingSessionId) {
+    res.setHeader("Mcp-Session-Id", incomingSessionId);
+  }
 
   if (method === "notifications/initialized") {
     return res.status(202).end();
   }
 
   if (method === "initialize") {
+    const sessionId = incomingSessionId || `mcp_${crypto.randomBytes(8).toString("hex")}`;
+    mcpSessions.set(sessionId, {
+      createdAt: new Date().toISOString(),
+      clientInfo: params?.clientInfo || null,
+    });
+    res.setHeader("Mcp-Session-Id", sessionId);
     return res.json({
       jsonrpc: "2.0",
       id,
       result: {
         protocolVersion: "2024-11-05",
-        capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "scilab12-mcp-server", version: "1.4.0" },
+        capabilities: {
+          tools: { listChanged: false },
+          resources: { subscribe: false, listChanged: false },
+          prompts: { listChanged: false },
+        },
+        serverInfo: { name: "scilab12-mcp-server", version: "2.0.0" },
         instructions:
-          "SciLab 12 Remote MCP Server exposes Class 12 Physics & Chemistry protocol lookup, deterministic SI equation calculations, chemical reaction rules, multi-agent workflow orchestration, and live Classroom submission.",
+          "SciLab 12 Remote MCP Server exposes Class 12 Physics & Chemistry Tools, Resources (scilab://practicals/*), Prompts, 4-agent workflow orchestration, Vision rubric grading, and live browser WebMCP execution over /api/agent/browser-events.",
       },
     });
   }
@@ -2612,6 +3117,152 @@ app.post("/mcp", async (req, res) => {
       jsonrpc: "2.0",
       id,
       result: { tools: AGENT_TOOL_DEFINITIONS },
+    });
+  }
+
+  if (method === "resources/list") {
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: { resources: MCP_RESOURCES },
+    });
+  }
+
+  if (method === "resources/templates/list") {
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: { resourceTemplates: MCP_RESOURCE_TEMPLATES },
+    });
+  }
+
+  if (method === "resources/read") {
+    const uri = String(params?.uri || "").trim();
+    const baseUrl = resolveBaseUrl(req);
+    let textContent = "";
+
+    if (uri === "scilab://practicals/catalog") {
+      textContent = JSON.stringify(
+        {
+          count: GSEB_PRACTICALS.length,
+          practicals: executeListPracticals({}, "en"),
+        },
+        null,
+        2
+      );
+    } else if (uri === "scilab://chemistry/color-tests") {
+      textContent = JSON.stringify(executeCheckColorReaction("", "en"), null, 2);
+    } else if (uri === "scilab://network/manifest") {
+      textContent = JSON.stringify(buildAgentManifestPayload(baseUrl), null, 2);
+    } else if (uri.startsWith("scilab://practicals/")) {
+      const pid = uri.replace("scilab://practicals/", "").trim();
+      if (!VALID_PRACTICAL_IDS.has(pid as any)) {
+        return res.json({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32002, message: `Practical resource not found: ${uri}` },
+        });
+      }
+      textContent = JSON.stringify(executeGetPracticalProtocol(pid, "en"), null, 2);
+    } else {
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32002, message: `Unknown resource URI: ${uri}` },
+      });
+    }
+
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        contents: [
+          {
+            uri,
+            mimeType: "application/json",
+            text: textContent,
+          },
+        ],
+      },
+    });
+  }
+
+  if (method === "prompts/list") {
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: { prompts: MCP_PROMPTS },
+    });
+  }
+
+  if (method === "prompts/get") {
+    const promptName = String(params?.name || "");
+    const pArgs = (params?.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, any>;
+    const lang = resolveLanguage(pArgs.language || "en");
+    const pid = String(pArgs.practicalId || "ohms_law");
+    const protocol = executeGetPracticalProtocol(pid, lang);
+
+    if (promptName === "socratic-lab-viva-examiner") {
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description: "Socratic Class 12 Viva Examiner prompt grounded in verified protocol.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Act as a Class 12 Science Viva Examiner (${lang}). Ask one conceptual question at a time about "${protocol.title}" (Formula: ${protocol.formula}) and guide the learner toward precautions: ${protocol.precautions.slice(0, 2).join("; ")}.`,
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    if (promptName === "verify-student-readings") {
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description: "Audit student lab readings using SciLab 12 deterministic verification.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Verify the student observation table for "${protocol.title}" (${protocol.formula}): ${String(pArgs.readingsJson || "{}")}. First call calculate_lab_reading or grade_lab_observations, then explain systematic vs random error.`,
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    if (promptName === "guided-titration-coach") {
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description: "Interactive titration coaching prompt paired with control_titration_bench.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Guide the student through "${protocol.title}" (${lang}). Offer to call control_titration_bench with pipette_sample, add_indicator, and titrate_to_endpoint while explaining the color transition.`,
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32602, message: `Unknown MCP prompt: ${promptName}` },
     });
   }
 
@@ -2644,6 +3295,13 @@ app.post("/mcp", async (req, res) => {
           });
         }
         toolPayload = { experimentType: exp, ...calc.result };
+      } else if (toolName === "grade_lab_observations") {
+        toolPayload = gradeLabObservationsDeterministically({
+          practicalId: String(args.practicalId || "ohms_law"),
+          readings: args.readings || {},
+          expectedValue: typeof args.expectedValue === "number" ? args.expectedValue : undefined,
+          language: lang,
+        });
       } else if (toolName === "run_agent_workflow") {
         const goal = String(args.goal || "").trim();
         if (!goal) {
@@ -2674,16 +3332,33 @@ app.post("/mcp", async (req, res) => {
         toolName === "open_student_journal" ||
         toolName === "record_verified_note" ||
         toolName === "control_physics_circuit" ||
-        toolName === "control_titration_bench"
+        toolName === "control_titration_bench" ||
+        toolName === "control_meter_bridge" ||
+        toolName === "control_optics_bench"
       ) {
         const baseUrl = resolveBaseUrl(req);
-        const deepLinkExp = args.experimentId || args.practicalId || "ohms_law";
+        const deepLinkExp =
+          args.experimentId ||
+          args.practicalId ||
+          (toolName === "control_titration_bench"
+            ? "titration_acid_base"
+            : toolName === "control_meter_bridge"
+            ? "meter_bridge"
+            : toolName === "control_optics_bench"
+            ? "prism_deviation"
+            : "ohms_law");
+        const { command, deliveredClients } = dispatchRemoteMcpToBrowser(toolName, args);
         toolPayload = {
-          status: "delegated_to_browser_webmcp",
+          status: deliveredClients > 0 ? "dispatched_live_to_browser" : "delegated_to_browser_webmcp",
+          eventId: command.eventId,
+          activeBrowserClients: deliveredClients,
           tool: toolName,
           arguments: args,
           browserDeepLink: `${baseUrl}/?exp=${encodeURIComponent(String(deepLinkExp))}`,
-          message: `Execute "${toolName}" inside an open SciLab 12 WebMCP browser tab via navigator.modelContext or window.__SCILAB12_AGENT_BRIDGE__.execute().`,
+          message:
+            deliveredClients > 0
+              ? `Live command "${toolName}" pushed over /api/agent/browser-events to ${deliveredClients} connected browser tab(s).`
+              : `No live browser tab currently connected; open browserDeepLink or trigger via navigator.modelContext.`,
         };
       } else {
         return res.json({
@@ -2717,6 +3392,287 @@ app.post("/mcp", async (req, res) => {
     jsonrpc: "2.0",
     id,
     error: { code: -32601, message: `Method not found: ${method}` },
+  });
+});
+
+// =========================================================================
+// OpenAPI 3.1.0 Specification (/openapi.json & /.well-known/openapi.json)
+// =========================================================================
+app.get(["/openapi.json", "/.well-known/openapi.json"], (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.json({
+    openapi: "3.1.0",
+    info: {
+      title: "SciLab 12 — Open Agentic Web & Remote MCP API",
+      version: "2.0.0",
+      description:
+        "Machine-readable API & Streamable HTTP MCP specification for 29 interactive Class 12 Physics & Chemistry simulators, deterministic SI verification, multimodal Vision grading, Live Viva Interview scoring, and SSE multi-agent orchestration.",
+      contact: {
+        name: "Patel Jigar",
+        email: "hareshpatel97242@gmail.com",
+      },
+      license: {
+        name: "Apache-2.0",
+      },
+    },
+    servers: [{ url: baseUrl, description: "Active SciLab 12 Runtime Server" }],
+    paths: {
+      "/mcp": {
+        post: {
+          operationId: "mcpJsonRpc",
+          summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint (Tools, Resources, Prompts, Sessions)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    jsonrpc: { type: "string", enum: ["2.0"] },
+                    id: { type: ["string", "integer"] },
+                    method: { type: "string" },
+                    params: { type: "object" },
+                  },
+                  required: ["jsonrpc", "method"],
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "JSON-RPC 2.0 MCP response" } },
+        },
+      },
+      "/api/agent/tools": {
+        get: {
+          operationId: "listAgentTools",
+          summary: "List all registered SciLab 12 Open Agentic Web tool definitions",
+          responses: { "200": { description: "JSON array of tool schemas" } },
+        },
+      },
+      "/api/agent/execute": {
+        post: {
+          operationId: "executeAgentTool",
+          summary: "Execute deterministic SI lab math, practical lookup, or color reaction check",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    toolName: { type: "string" },
+                    language: { type: "string", enum: ["en", "hi", "gu"] },
+                    arguments: { type: "object" },
+                  },
+                  required: ["toolName"],
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "Structured deterministic result" } },
+        },
+      },
+      "/api/agent/orchestrate-stream": {
+        post: {
+          operationId: "orchestrateSwarmStream",
+          summary: "Stream real-time 4-agent STEM swarm telemetry over Server-Sent Events (SSE)",
+          responses: { "200": { description: "text/event-stream SSE progress and final browser actions" } },
+        },
+      },
+      "/api/agent/grade-lab-photo": {
+        post: {
+          operationId: "gradeLabObservations",
+          summary: "Multimodal Gemini Vision extraction + deterministic SI rubric grader (A+/A/B/C)",
+          responses: { "200": { description: "Graded observation score, % error, and feedback" } },
+        },
+      },
+      "/api/viva/evaluate": {
+        post: {
+          operationId: "evaluateVivaAnswer",
+          summary: "Evaluate a student oral/text Class 12 Board Viva response with 0-10 semantic scoring",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    practicalId: { type: "string" },
+                    question: { type: "string" },
+                    expectedAnswer: { type: "string" },
+                    studentAnswer: { type: "string" },
+                    language: { type: "string", enum: ["en", "hi", "gu"] },
+                  },
+                  required: ["question", "studentAnswer"],
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "Scored viva rubric evaluation" } },
+        },
+      },
+      "/api/quiz/generate": {
+        post: {
+          operationId: "generatePracticeQuiz",
+          summary: "Generate 1–35 trilingual Class 12 Science practical MCQs (single lab or all 29 mix)",
+          responses: { "200": { description: "JSON array of exact requested MCQ count" } },
+        },
+      },
+      "/api/agent/a2a-ping": {
+        post: {
+          operationId: "pingA2APeer",
+          summary: "SSRF-protected Cross-Site A2A Agent Card verifier",
+          responses: { "200": { description: "Verified peer agent card metadata" } },
+        },
+      },
+      "/api/classroom/create": {
+        post: {
+          operationId: "createClassroom",
+          summary: "Create a live cross-device classroom sync room",
+          responses: { "201": { description: "Created room & teacher token" } },
+        },
+      },
+    },
+  });
+});
+
+// =========================================================================
+// Live Board Viva Mock Interview Evaluator (/api/viva/evaluate)
+// =========================================================================
+function evaluateVivaDeterministically(
+  expectedAnswer: string,
+  studentAnswer: string,
+  lang: SupportedLanguage
+) {
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s./=-]/gu, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+
+  const studentWords = normalize(studentAnswer);
+  if (studentWords.length === 0) {
+    return {
+      score: 0,
+      maxScore: 10,
+      verdict: "needs_review" as const,
+      feedback:
+        lang === "en"
+          ? "No explanation was provided. Review the core principle and try again."
+          : lang === "hi"
+          ? "कोई उत्तर नहीं दिया गया। मुख्य सिद्धांत दोहराकर पुनः प्रयास करें।"
+          : "કોઈ જવાબ લખ્યો નથી. પ્રયોગનો મુખ્ય સિદ્ધાંત વાંચીને ફરી પ્રયાસ કરો.",
+      evaluationMode: "deterministic_rubric",
+    };
+  }
+
+  const expectedTokens = Array.from(new Set(normalize(expectedAnswer)));
+  const studentSet = new Set(studentWords);
+  let matched = 0;
+  for (const tok of expectedTokens) {
+    if (studentSet.has(tok) || studentAnswer.toLowerCase().includes(tok)) {
+      matched++;
+    }
+  }
+  const recall = expectedTokens.length > 0 ? matched / expectedTokens.length : 0.5;
+  const lengthBonus = Math.min(2, Math.floor(studentWords.length / 6));
+  const rawScore = Math.round(Math.min(10, Math.max(2, recall * 9 + lengthBonus)));
+
+  const verdict =
+    rawScore >= 8 ? ("excellent" as const) : rawScore >= 5 ? ("good" as const) : ("needs_review" as const);
+
+  const feedback =
+    lang === "en"
+      ? verdict === "excellent"
+        ? `Strong viva answer (${rawScore}/10) covering key scientific terms accurately.`
+        : verdict === "good"
+        ? `Good conceptual direction (${rawScore}/10). Mention exact SI units, formula, or precaution for full 10/10.`
+        : `Needs more precision (${rawScore}/10). Compare your response against the board model answer below.`
+      : lang === "hi"
+      ? verdict === "excellent"
+        ? `उत्कृष्ट वाइवा उत्तर (${rawScore}/10)! मुख्य वैज्ञानिक अवधारणाएँ सटीक रूप से स्पष्ट हैं।`
+        : verdict === "good"
+        ? `अच्छा प्रयास (${rawScore}/10)। पूरे 10 अंक के लिए सटीक सूत्र व मात्रक भी जोड़ें।`
+        : `सुधार की आवश्यकता (${rawScore}/10)। नीचे दिए गए मानक बोर्ड उत्तर से मिलान करें।`
+      : verdict === "excellent"
+      ? `ઉત્કૃષ્ટ વાઇવા જવાબ (${rawScore}/10)! મુખ્ય વૈજ્ઞાનિક મુદ્દાઓ સચોટ રીતે આવરી લીધા છે.`
+      : verdict === "good"
+      ? `સારું પ્રયાસ (${rawScore}/10). પૂરા ૧૦ ગુણ માટે ચોક્કસ સૂત્ર, એકમ કે સાવચેતી ઉમેરો.`
+      : `વધુ ચોકસાઈ જરૂરી છે (${rawScore}/10). નીચે આપેલ બોર્ડ આદર્શ જવાબ ધ્યાનથી જુઓ.`;
+
+  return {
+    score: rawScore,
+    maxScore: 10,
+    verdict,
+    feedback,
+    evaluationMode: "deterministic_rubric",
+  };
+}
+
+app.post("/api/viva/evaluate", async (req, res) => {
+  const startedAt = Date.now();
+  const { practicalId = "ohms_law", question = "", expectedAnswer = "", studentAnswer = "" } = req.body || {};
+  const lang = resolveLanguage(req.body?.language);
+
+  if (!String(question).trim()) {
+    return res.status(400).json({ error: "Viva question is required." });
+  }
+
+  const trimmedStudent = String(studentAnswer || "").trim();
+  const protocol = executeGetPracticalProtocol(String(practicalId), lang);
+  const deterministic = evaluateVivaDeterministically(String(expectedAnswer), trimmedStudent, lang);
+
+  if (trimmedStudent.length > 0 && Boolean(process.env.GEMINI_API_KEY)) {
+    try {
+      const targetLang = lang === "en" ? "English" : lang === "hi" ? "Hindi" : "Gujarati";
+      const response = await generateContentWithRetry({
+        preferredModel: "gemini-3.1-flash-lite",
+        contents: `You are a Class 12 Science Board Practical Viva Examiner for "${protocol.title}".
+Evaluate the student's oral/written viva answer strictly out of 10 marks in ${targetLang}.
+Question: ${question}
+Expected Key Concept: ${expectedAnswer}
+Student Answer: ${trimmedStudent}
+Return clean JSON with integer score (0-10), verdict ("excellent"|"good"|"needs_review"), and a concise 1-2 sentence encouraging constructive examiner feedback strictly in ${targetLang}.`,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              score: { type: Type.INTEGER },
+              verdict: { type: Type.STRING },
+              feedback: { type: Type.STRING },
+            },
+            required: ["score", "verdict", "feedback"],
+          },
+        },
+      });
+      const parsed = JSON.parse(response.text || "{}");
+      if (typeof parsed.score === "number" && typeof parsed.feedback === "string") {
+        const clamped = Math.min(10, Math.max(0, Math.round(parsed.score)));
+        const verdict = clamped >= 8 ? "excellent" : clamped >= 5 ? "good" : "needs_review";
+        return res.json({
+          success: true,
+          practicalId,
+          practicalTitle: protocol.title,
+          score: clamped,
+          maxScore: 10,
+          verdict,
+          feedback: stripExtraAiSymbols(parsed.feedback),
+          evaluationMode: "gemini_board_examiner",
+          durationMs: Math.max(1, Date.now() - startedAt),
+        });
+      }
+    } catch {
+      // Fall back seamlessly to deterministic rubric score
+    }
+  }
+
+  return res.json({
+    success: true,
+    practicalId,
+    practicalTitle: protocol.title,
+    ...deterministic,
+    durationMs: Math.max(1, Date.now() - startedAt),
   });
 });
 

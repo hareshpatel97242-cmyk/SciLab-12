@@ -36,7 +36,7 @@ test("1. Agentic Discovery & Manifests (/agent-manifest.json, .well-known/agent.
   assert.equal(manifest.capabilities.mcp_streamable_http, true);
   assert.equal(manifest.capabilities.real_time_sse_swarm, true);
   assert.equal(manifest.capabilities.classroom_live_sync, true);
-  assert.equal(manifest.capabilities.webmcp_tools_count, 10);
+  assert.equal(manifest.capabilities.webmcp_tools_count, 12);
   assert.ok(Array.isArray(manifest.allowed_peers) && manifest.allowed_peers.length >= 2);
   assert.ok(card.endpoints.mcpServer.endsWith("/mcp"));
   assert.equal(network.agents.length, 5);
@@ -167,4 +167,208 @@ test("6. Live Cross-Device Classroom Room Create, Submit & Fetch (/api/classroom
   const fetched = await getRes.json();
   assert.equal(fetched.room.submissions.length, 1);
   assert.equal(fetched.room.submissions[0].studentName, "Diya Joshi");
+});
+
+test("7. Well-Known MCP Card, A2A Skills & Live Remote-MCP Browser SSE Bridge", async () => {
+  const [mcpCardRes, a2aCardRes] = await Promise.all([
+    fetch(`${BASE_URL}/.well-known/mcp.json`),
+    fetch(`${BASE_URL}/.well-known/agent.json`),
+  ]);
+  assert.equal(mcpCardRes.status, 200);
+  assert.equal(a2aCardRes.status, 200);
+
+  const mcpCard = await mcpCardRes.json();
+  const a2aCard = await a2aCardRes.json();
+  assert.equal(mcpCard.transport, "streamable-http");
+  assert.equal(mcpCard.capabilities.live_browser_execution, true);
+  assert.ok(Array.isArray(a2aCard.skills) && a2aCard.skills.length >= 3);
+
+  // Connect a browser bridge SSE listener and dispatch a remote MCP circuit command
+  const controller = new AbortController();
+  const sseRes = await fetch(`${BASE_URL}/api/agent/browser-events`, {
+    signal: controller.signal,
+  });
+  assert.equal(sseRes.status, 200);
+
+  const reader = sseRes.body.getReader();
+  const decoder = new TextDecoder();
+  let sseText = "";
+
+  // Read initial 'connected' frame
+  const firstChunk = await reader.read();
+  sseText += decoder.decode(firstChunk.value || new Uint8Array(), { stream: true });
+  assert.match(sseText, /event: connected/);
+
+  // Trigger remote MCP tool call while browser bridge is connected
+  const mcpOut = await sdkClient.callMcpTool("control_physics_circuit", {
+    action: "run_full_demo",
+    targetVoltage: 6,
+  });
+  assert.equal(mcpOut.status, "dispatched_live_to_browser");
+  assert.ok(mcpOut.activeBrowserClients >= 1);
+
+  // Verify the connected browser bridge receives the live webmcp_command event
+  for (let i = 0; i < 5 && !sseText.includes("control_physics_circuit"); i++) {
+    const nextChunk = await reader.read();
+    if (nextChunk.done) break;
+    sseText += decoder.decode(nextChunk.value || new Uint8Array(), { stream: true });
+  }
+  controller.abort();
+  assert.match(sseText, /event: webmcp_command/);
+  assert.match(sseText, /control_physics_circuit/);
+});
+
+test("8. MCP v2.0 Primitives: Mcp-Session-Id, Resources, Resource Templates, Prompts & DELETE /mcp", async () => {
+  const initRes = await fetch(`${BASE_URL}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 101,
+      method: "initialize",
+      params: { clientInfo: { name: "scilab12-test-suite", version: "2.0.0" } },
+    }),
+  });
+  assert.equal(initRes.status, 200);
+  const sessionId = initRes.headers.get("mcp-session-id");
+  assert.ok(sessionId && sessionId.startsWith("mcp_"), "Expected Mcp-Session-Id header on initialize");
+  const initPayload = await initRes.json();
+  assert.equal(initPayload.result.serverInfo.version, "2.0.0");
+
+  const resources = await sdkClient.listMcpResources();
+  assert.ok(resources.length >= 3);
+  assert.ok(resources.some((r) => r.uri === "scilab://practicals/catalog"));
+
+  const templates = await sdkClient.listMcpResourceTemplates();
+  assert.ok(templates.some((t) => t.uriTemplate === "scilab://practicals/{practicalId}"));
+
+  const readRes = await sdkClient.readMcpResource("scilab://practicals/ohms_law");
+  assert.ok(Array.isArray(readRes.contents) && readRes.contents.length === 1);
+  const ohmProtocol = JSON.parse(readRes.contents[0].text);
+  assert.equal(ohmProtocol.id, "ohms_law");
+  assert.ok(
+    Array.isArray(ohmProtocol.vivaQuestions) && ohmProtocol.vivaQuestions.length >= 15,
+    `Expected >= 15 vivaQuestions for ohms_law, got ${ohmProtocol.vivaQuestions?.length}`
+  );
+
+  const chemReadRes = await sdkClient.readMcpResource("scilab://practicals/chemical_kinetics");
+  assert.ok(Array.isArray(chemReadRes.contents) && chemReadRes.contents.length === 1);
+  const chemProtocol = JSON.parse(chemReadRes.contents[0].text);
+  assert.equal(chemProtocol.id, "chemical_kinetics");
+  assert.ok(
+    Array.isArray(chemProtocol.vivaQuestions) && chemProtocol.vivaQuestions.length >= 15,
+    `Expected >= 15 vivaQuestions for chemical_kinetics, got ${chemProtocol.vivaQuestions?.length}`
+  );
+
+  const prompts = await sdkClient.listMcpPrompts();
+  assert.ok(prompts.some((p) => p.name === "socratic-lab-viva-examiner"));
+
+  const vivaPrompt = await sdkClient.getMcpPrompt("socratic-lab-viva-examiner", {
+    practicalId: "meter_bridge",
+    language: "gu",
+  });
+  assert.ok(Array.isArray(vivaPrompt.messages) && vivaPrompt.messages.length >= 1);
+
+  const delRes = await fetch(`${BASE_URL}/mcp`, {
+    method: "DELETE",
+    headers: { "Mcp-Session-Id": sessionId },
+  });
+  assert.equal(delRes.status, 200);
+  const delJson = await delRes.json();
+  assert.equal(delJson.closed, true);
+  assert.equal(delJson.sessionId, sessionId);
+});
+
+test("9. Remote MCP Meter Bridge & Optics Bench Live SSE Browser Dispatch", async () => {
+  const controller = new AbortController();
+  const sseRes = await fetch(`${BASE_URL}/api/agent/browser-events`, {
+    signal: controller.signal,
+  });
+  assert.equal(sseRes.status, 200);
+
+  const reader = sseRes.body.getReader();
+  const decoder = new TextDecoder();
+  let sseText = "";
+
+  const firstChunk = await reader.read();
+  sseText += decoder.decode(firstChunk.value || new Uint8Array(), { stream: true });
+  assert.match(sseText, /event: connected/);
+
+  const mbOut = await sdkClient.callMcpTool("control_meter_bridge", {
+    action: "run_full_demo",
+    knownR: 5,
+  });
+  assert.equal(mbOut.status, "dispatched_live_to_browser");
+
+  const opticsOut = await sdkClient.callMcpTool("control_optics_bench", {
+    action: "sweep_minimum_deviation",
+    materialId: "crown",
+  });
+  assert.equal(opticsOut.status, "dispatched_live_to_browser");
+
+  for (
+    let i = 0;
+    i < 8 && (!sseText.includes("control_meter_bridge") || !sseText.includes("control_optics_bench"));
+    i++
+  ) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    sseText += decoder.decode(chunk.value || new Uint8Array(), { stream: true });
+  }
+  controller.abort();
+  assert.match(sseText, /control_meter_bridge/);
+  assert.match(sseText, /control_optics_bench/);
+});
+
+test("10. Multimodal Vision + Deterministic Lab Grader (/api/agent/grade-lab-photo & MCP grade_lab_observations)", async () => {
+  const graded = await sdkClient.gradeLabObservations({
+    practicalId: "meter_bridge",
+    readings: { knownR: 5.0, lengthCm: 40.0 },
+    expectedValue: 7.5,
+    language: "gu",
+  });
+  assert.equal(graded.success, true);
+  assert.equal(graded.measuredValue, 7.5);
+  assert.equal(graded.percentError, 0);
+  assert.equal(graded.accuracyPercent, 100);
+  assert.equal(graded.rubricGrade, "A+");
+  assert.match(graded.feedback, /ગ્રેડ A\+/);
+
+  const mcpGraded = await sdkClient.callMcpTool("grade_lab_observations", {
+    practicalId: "ohms_law",
+    readings: { voltage: 4.0, current: 0.4 },
+    expectedValue: 10.0,
+    language: "en",
+  });
+  assert.equal(mcpGraded.measuredValue, 10);
+  assert.equal(mcpGraded.rubricGrade, "A+");
+});
+
+test("11. OpenAPI 3.1.0 Schema (/openapi.json) & Live Viva Evaluator (/api/viva/evaluate)", async () => {
+  const openApiRes = await fetch(`${BASE_URL}/openapi.json`);
+  assert.equal(openApiRes.status, 200);
+  const spec = await openApiRes.json();
+  assert.equal(spec.openapi, "3.1.0");
+  assert.ok(spec.paths?.["/mcp"], "OpenAPI spec must include /mcp");
+  assert.ok(spec.paths?.["/api/agent/grade-lab-photo"], "OpenAPI spec must include /api/agent/grade-lab-photo");
+  assert.ok(spec.paths?.["/api/viva/evaluate"], "OpenAPI spec must include /api/viva/evaluate");
+
+  const vivaRes = await fetch(`${BASE_URL}/api/viva/evaluate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      practicalId: "ohms_law",
+      question: "State Ohm's Law and the condition under which it holds true.",
+      expectedAnswer: "At constant temperature, current through a metallic conductor is directly proportional to potential difference V = I R.",
+      studentAnswer: "At constant temperature, current is directly proportional to voltage across the conductor so V equals I times R.",
+      language: "en",
+    }),
+  });
+  assert.equal(vivaRes.status, 200);
+  const vivaData = await vivaRes.json();
+  assert.equal(vivaData.success, true);
+  assert.equal(typeof vivaData.score, "number");
+  assert.ok(vivaData.score >= 6 && vivaData.score <= 10, `Expected viva score 6..10, got ${vivaData.score}`);
+  assert.ok(typeof vivaData.verdict === "string" && vivaData.verdict.length > 0);
+  assert.ok(typeof vivaData.feedback === "string" && vivaData.feedback.length > 0);
 });

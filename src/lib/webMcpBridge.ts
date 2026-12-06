@@ -33,8 +33,45 @@ export interface AgentUiActions {
   saveVerifiedJournalNote?: (practicalId: string, note: string) => void;
 }
 
+export interface WebMcpActivityEntry {
+  id: string;
+  source: 'remote_mcp' | 'webmcp';
+  tool: string;
+  summary: string;
+  timestamp: string;
+}
+
 let activeActionsRef: AgentUiActions | null = null;
 let lastRegisteredTools: WebMcpToolDefinition[] = [];
+const activityLog: WebMcpActivityEntry[] = [];
+const activityListeners = new Set<() => void>();
+
+export function recordWebMcpActivity(
+  source: 'remote_mcp' | 'webmcp',
+  tool: string,
+  summary: string
+) {
+  activityLog.unshift({
+    id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    source,
+    tool,
+    summary,
+    timestamp: new Date().toLocaleTimeString(),
+  });
+  if (activityLog.length > 25) activityLog.length = 25;
+  activityListeners.forEach((fn) => fn());
+}
+
+export function getWebMcpActivityLog(): WebMcpActivityEntry[] {
+  return [...activityLog];
+}
+
+export function subscribeWebMcpActivity(fn: () => void): () => void {
+  activityListeners.add(fn);
+  return () => {
+    activityListeners.delete(fn);
+  };
+}
 
 export function getRegisteredWebMcpTools(): WebMcpToolDefinition[] {
   return lastRegisteredTools;
@@ -48,7 +85,9 @@ export async function executeWebMcpTool(
   if (!tool) {
     throw new Error(`Unknown WebMCP tool: ${name}`);
   }
-  return await tool.execute(args);
+  const out = await tool.execute(args);
+  recordWebMcpActivity('webmcp', name, JSON.stringify(args).slice(0, 90));
+  return out;
 }
 
 export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDefinition[] {
@@ -413,6 +452,81 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
         };
       },
     },
+    {
+      name: 'control_meter_bridge',
+      description:
+        'Physically operate the Meter Bridge (Wheatstone Bridge) apparatus: set resistance box R, sweep jockey to the galvanometer null point l, and log unknown wire resistance S.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['set_known_r', 'find_null_point', 'record_reading', 'run_full_demo'],
+            description: 'Wheatstone meter bridge automation action.',
+          },
+          knownR: {
+            type: 'number',
+            description: 'Known resistance box value R in Ohms (e.g. 2, 4, 5, 8, 10).',
+          },
+        },
+        required: ['action'],
+      },
+      execute: (args) => {
+        const command: SimulatorControlCommand = {
+          target: 'meter_bridge',
+          action: String(args.action || 'run_full_demo'),
+          knownR: typeof args.knownR === 'number' ? args.knownR : undefined,
+          issuedAt: Date.now(),
+          expiresAt: Date.now() + 20000,
+        };
+        dispatchSimulatorCommand(command);
+        return {
+          dispatched: true,
+          target: 'meter_bridge',
+          action: command.action,
+        };
+      },
+    },
+    {
+      name: 'control_optics_bench',
+      description:
+        'Physically operate the Prism & Ray Optics bench: select glass prism material, smoothly sweep incidence angle i to minimum deviation Dm, and plot the (i, δ) curve.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['set_material', 'set_incidence', 'sweep_minimum_deviation', 'plot_point'],
+            description: 'Optics & Prism bench automation action.',
+          },
+          materialId: {
+            type: 'string',
+            enum: ['crown', 'flint', 'water', 'diamond'],
+          },
+          incidenceAngle: {
+            type: 'number',
+            description: 'Incidence angle i in degrees (28 to 75).',
+          },
+        },
+        required: ['action'],
+      },
+      execute: (args) => {
+        const command: SimulatorControlCommand = {
+          target: 'optics',
+          action: String(args.action || 'sweep_minimum_deviation'),
+          materialId: typeof args.materialId === 'string' ? args.materialId : undefined,
+          incidenceAngle: typeof args.incidenceAngle === 'number' ? args.incidenceAngle : undefined,
+          issuedAt: Date.now(),
+          expiresAt: Date.now() + 20000,
+        };
+        dispatchSimulatorCommand(command);
+        return {
+          dispatched: true,
+          target: 'optics',
+          action: command.action,
+        };
+      },
+    },
   ];
 
   lastRegisteredTools = tools;
@@ -446,7 +560,7 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
       // Also expose clean read-only window inspection handle for judges & testing
       (window as any).__SCILAB12_AGENT_BRIDGE__ = {
         standard: 'Open Agentic Web / WebMCP',
-        version: '1.4.0',
+        version: '2.0.0',
         toolsCount: tools.length,
         tools: tools.map(({ name, description, inputSchema }) => ({
           name,
@@ -454,7 +568,39 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
           inputSchema,
         })),
         execute: executeWebMcpTool,
+        getActivityLog: getWebMcpActivityLog,
       };
+
+      // Subscribe once to Remote MCP -> Live Browser SSE Bridge (/api/agent/browser-events)
+      if (!(window as any).__SCILAB12_MCP_SSE_ATTACHED__ && typeof EventSource !== 'undefined') {
+        (window as any).__SCILAB12_MCP_SSE_ATTACHED__ = true;
+        const source = new EventSource('/api/agent/browser-events');
+        source.addEventListener('webmcp_command', async (event: MessageEvent) => {
+          try {
+            const cmd = JSON.parse(event.data || '{}');
+            if (!cmd?.tool) return;
+            if (cmd.tool === 'control_physics_circuit') {
+              await executeWebMcpTool('control_physics_circuit', cmd.args || {});
+              await executeWebMcpTool('open_practical_simulator', { experimentId: 'ohms_law' });
+            } else if (cmd.tool === 'control_titration_bench') {
+              await executeWebMcpTool('control_titration_bench', cmd.args || {});
+              await executeWebMcpTool('open_practical_simulator', { experimentId: 'titration_acid_base' });
+            } else if (cmd.tool === 'control_meter_bridge') {
+              await executeWebMcpTool('control_meter_bridge', cmd.args || {});
+              await executeWebMcpTool('open_practical_simulator', { experimentId: 'meter_bridge' });
+            } else if (cmd.tool === 'control_optics_bench') {
+              await executeWebMcpTool('control_optics_bench', cmd.args || {});
+              await executeWebMcpTool('open_practical_simulator', { experimentId: 'prism_deviation' });
+            } else {
+              await executeWebMcpTool(cmd.tool, cmd.args || {});
+            }
+            recordWebMcpActivity('remote_mcp', cmd.tool, JSON.stringify(cmd.args || {}).slice(0, 90));
+            window.dispatchEvent(new CustomEvent('scilab:remote-mcp-executed', { detail: cmd }));
+          } catch {
+            // ignore non-matching tool payload
+          }
+        });
+      }
     } catch {
       // Safe no-op on restricted browser runtimes
     }
@@ -464,11 +610,14 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
 }
 
 export interface SimulatorControlCommand {
-  target: 'ohms_law' | 'titration';
+  target: 'ohms_law' | 'titration' | 'meter_bridge' | 'optics';
   action: string;
   targetVoltage?: number;
   rheostatPercent?: number;
   recordTrial?: boolean;
+  knownR?: number;
+  materialId?: string;
+  incidenceAngle?: number;
   issuedAt: number;
   expiresAt: number;
 }
@@ -480,7 +629,7 @@ export function dispatchSimulatorCommand(command: SimulatorControlCommand) {
 }
 
 export function consumePendingSimulatorCommand(
-  target: 'ohms_law' | 'titration'
+  target: 'ohms_law' | 'titration' | 'meter_bridge' | 'optics'
 ): SimulatorControlCommand | null {
   if (typeof window === 'undefined') return null;
   const cmd = (window as any).__SCILAB12_PENDING_SIM_CMD__ as SimulatorControlCommand | undefined;

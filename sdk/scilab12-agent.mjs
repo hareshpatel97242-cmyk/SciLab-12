@@ -54,10 +54,69 @@ export class SciLab12AgentClient {
     return payload.result;
   }
 
+  /** Fetch /.well-known/mcp.json discovery card */
+  async discoverMcpCard() {
+    const res = await fetch(`${this.baseUrl}/.well-known/mcp.json`);
+    if (!res.ok) throw new Error(`MCP discovery failed (${res.status})`);
+    return await res.json();
+  }
+
   /** List all registered MCP / WebMCP tools */
   async listMcpTools() {
     const result = await this.rpc("tools/list", {});
     return result.tools || [];
+  }
+
+  /** List all MCP Resources */
+  async listMcpResources() {
+    const result = await this.rpc("resources/list", {});
+    return result.resources || [];
+  }
+
+  /** List MCP Resource Templates */
+  async listMcpResourceTemplates() {
+    const result = await this.rpc("resources/templates/list", {});
+    return result.resourceTemplates || [];
+  }
+
+  /** Read an MCP Resource by URI (e.g. scilab://practicals/ohms_law) */
+  async readMcpResource(uri) {
+    return await this.rpc("resources/read", { uri });
+  }
+
+  /** List MCP Prompts */
+  async listMcpPrompts() {
+    const result = await this.rpc("prompts/list", {});
+    return result.prompts || [];
+  }
+
+  /** Fetch a concrete MCP Prompt by name and arguments */
+  async getMcpPrompt(name, args = {}) {
+    return await this.rpc("prompts/get", { name, arguments: args });
+  }
+
+  /** Grade lab observations or notebook photos deterministically */
+  async gradeLabObservations({ practicalId, readings = {}, expectedValue, language = "en", image } = {}) {
+    const res = await fetch(`${this.baseUrl}/api/agent/grade-lab-photo`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ practicalId, readings, expectedValue, language, image }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data?.error || `Lab grader failed (${res.status})`);
+    }
+    return data;
+  }
+
+  /** Verify an external Open Agentic Web peer card (SSRF-safe) */
+  async pingA2APeer(peerUrl) {
+    const res = await fetch(`${this.baseUrl}/api/agent/a2a-ping`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ peerUrl }),
+    });
+    return await res.json();
   }
 
   /** Invoke an MCP tool and parse JSON text content automatically */

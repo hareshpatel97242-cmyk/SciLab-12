@@ -40,18 +40,19 @@ const DEVPOST_SUBMISSION_MARKDOWN = `## Inspiration
 Over 70% of resource-constrained schools lack expensive Physics apparatus (potentiometers, optical benches, photoelectric chambers) and fresh Chemistry reagents. Meanwhile, most virtual STEM labs isolate interactive simulations inside opaque DOM elements where AI agents, IDEs, and teachers cannot inspect, control, or verify experiments.
 
 ## What it does
-**SciLab 12** turns 29 Class 12 Physics & Chemistry simulators into a full **Open Agentic Web & Remote MCP platform**:
-1. **Remote Streamable HTTP MCP Server (\`/mcp\`)**: Full JSON-RPC 2.0 server (\`initialize\`, \`tools/list\`, \`tools/call\`) plug-and-play with Claude Desktop, Cursor, and Gemini CLI (\`mcp.json\`).
-2. **Deep Browser WebMCP Apparatus Control (10 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points onto the graph, while \`control_titration_bench\` pipettes samples, adds indicator, and drips burette reagents down to the pale pink endpoint.
-3. **Real-Time SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Streams \`step_start\`, \`step_done\`, and \`complete\` telemetry live across 4 coordinated agents (\`SciLab_Front_Coordinator\`, \`Physics/Chemistry Specialist\`, \`Calculation_Verifier_Agent\`, \`Journal_Scribe_Agent\`).
-4. **Agent Discovery & Cross-Site A2A Peer Network**: Publishes \`/agent-manifest.json\`, \`/.well-known/agent.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
-5. **Cross-Device Live Classroom & Cloud Firestore Persistence**: Supports both zero-login Express SSE classrooms (\`/?room=PHY12A\`) and authenticated Google Sign-In + Cloud Firestore journal & classroom sync with strict schema-validated security rules.
-6. **Zero-Dependency ESM SDK + Automated \`node:test\` Suite**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with \`npm test\`.
-7. **100% Trilingual Parity (English, Hindi, Gujarati)** + 2-Way Voice/Vision AI Tutor + Offline Single-File HTML Exports.
+**SciLab 12** turns 29 Class 12 Physics & Chemistry simulators into a full **Open Agentic Web & Remote MCP v2.0 platform**:
+1. **Complete Streamable HTTP MCP Server (\`/mcp\` + \`Mcp-Session-Id\`)**: Full JSON-RPC 2.0 server supporting **Tools (13 tools)**, **Resources & Templates** (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`), and **Prompts** (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`) plug-and-play with Claude Desktop, Cursor, and Gemini CLI (\`/.well-known/mcp.json\`).
+2. **Deep Browser WebMCP Apparatus Control (12 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points, \`control_meter_bridge\` balances Wheatstone null points, \`control_optics_bench\` sweeps incidence angle smoothly to prism minimum deviation \`Dm\`, and \`control_titration_bench\` drips burette reagents down to the pale pink endpoint.
+3. **Multimodal AI Vision + Deterministic Lab Grader (\`POST /api/agent/grade-lab-photo\`)**: Extracts experimental readings from uploaded student lab photos via Gemini Vision and grades accuracy %, percent error, and A+/A/B/C rubric deterministically in SI units.
+4. **1-Click 30-Second Judge Auto-Pilot & SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Single-click automated verification across OpenAPI 3.1, MCP v2.0 sessions, Resources/Prompts, 4-Agent SSE Swarm, Deterministic Grader, Viva Evaluator, and WebMCP Journal logging — plus live \`Control Circuit\` launch.
+5. **Interactive Live Board Viva Exam + SHA-256 Verified Certificate (\`POST /api/viva/evaluate\`)**: Oral mic/text Viva examination across all 29 experiments (**16–18 Viva Q&As per practical** in English, Hindi, and Gujarati + **custom 1–35 question quizzes**) issuing printable SHA-256 verified certificates.
+6. **Agent Discovery, OpenAPI 3.1.0 (\`/openapi.json\`) & Cross-Site A2A Peer Network**: Publishes \`/openapi.json\`, \`/.well-known/mcp.json\`, \`/.well-known/agent.json\`, \`/agent-manifest.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
+7. **Cross-Device Live Classroom & Cloud Firestore Persistence**: Zero-login Express SSE classrooms (\`/?room=PHY12A\`) paired with optional Google Sign-In + Cloud Firestore journal & classroom sync with schema-validated security rules.
+8. **Zero-Dependency ESM SDK + Automated \`node:test\` Suite**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with **11 tests** via \`npm test\`.
 
 ## How we built it
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Firebase Auth & Cloud Firestore SDK, custom SVG/Canvas simulators, real-time SSE telemetry console, and \`navigator.modelContext\` WebMCP bridge.
-- **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\`, SSE streaming swarm orchestration, deterministic calculation engine, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Firebase Auth & Cloud Firestore SDK, custom SVG/Canvas simulators, live Protocol Audit dashboard, and \`navigator.modelContext\` WebMCP bridge.
+- **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\` (Tools, Resources, Prompts), SSE streaming swarm & browser command bridge, Gemini Vision + deterministic SI lab grader, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
 
 ## Accomplishments that we're proud of
 - Achieved end-to-end interoperability across human learners, teachers, IDE MCP clients, and autonomous browser agents — designed, coded, tested, and deployed by a solo builder.`;
@@ -238,7 +239,7 @@ export const HackathonPitchModal: React.FC<HackathonPitchModalProps> = ({
   const copyDevpostPack = () => {
     const pack = `PROJECT NAME: SciLab 12 — Agentic Virtual Science Laboratory
 TAGLINE: An Open Agentic Web science lab with 29 live Physics & Chemistry simulators, WebMCP browser tools, /.well-known/agent.json, /llms.txt, and 3-language parity.
-BUILT WITH: react, typescript, tailwindcss, node.js, express, webmcp, llms-txt, a2a-agent-card, gemini-api, pwa
+BUILT WITH: react, typescript, tailwindcss, node.js, express, firebase, firestore, mcp, webmcp, llms-txt, a2a-agent-card, gemini-api, pwa
 
 ${DEVPOST_SUBMISSION_MARKDOWN}`;
     navigator.clipboard.writeText(pack);
@@ -380,7 +381,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
         <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-950/90 via-slate-950 to-indigo-950/90 border-b border-amber-500/30 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-lg">
-              <Trophy className="w-6 h-6 animate-bounce" />
+              <Trophy className="w-6 h-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -571,7 +572,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
                   className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Cpu className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="truncate">{tr('WebMCP 10', 'WebMCP (10)', 'WebMCP (10)')}</span>
+                  <span className="truncate">{`WebMCP (${webMcpTools.length})`}</span>
                 </button>
               </div>
 
@@ -679,7 +680,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Built With Tags</span>
                   <span className="text-cyan-300 font-mono text-[11px]">
-                    react, typescript, node.js, webmcp, llms-txt, a2a, gemini-api
+                    react, typescript, node.js, firebase, firestore, mcp, webmcp, llms-txt, a2a, gemini-api
                   </span>
                 </div>
               </div>

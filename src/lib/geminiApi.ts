@@ -218,35 +218,50 @@ export class GeminiApiClient {
   }
 
   /**
-   * Generate AI Quiz questions for a practical
+   * Generate AI Quiz questions for a practical (or full 29-practical mix) with exact requested count
    */
   public static async generateQuiz(
     practical: PracticalInfo,
-    numQuestions: number = 5,
+    numQuestions: number = 10,
     difficulty: 'standard' | 'board_exam' = 'board_exam',
-    language: 'gu' | 'en' | 'hi' = 'gu'
+    language: 'gu' | 'en' | 'hi' = 'gu',
+    mixAllPracticals: boolean = false
   ): Promise<{ questions: QuizQuestion[]; isOfflineFallback?: boolean }> {
-    const cacheKey = `quiz_${language}_${practical.id}_${numQuestions}_${difficulty}`;
+    const targetCount = Math.min(35, Math.max(1, Math.round(Number(numQuestions) || 10)));
+    const scopeKey = mixAllPracticals ? 'all_practicals' : practical.id;
+    const cacheKey = `quiz_${language}_${scopeKey}_${targetCount}_${difficulty}`;
     const cached = this.getCached<QuizQuestion[]>(cacheKey);
-    if (cached) {
+    if (cached && cached.length === targetCount) {
       return { questions: cached };
     }
 
     const locPractical = getLocalizedPractical(practical, language);
+    const titleForPrompt = mixAllPracticals
+      ? language === 'en'
+        ? 'All 29 Class 12 Physics & Chemistry Practicals (Mixed Mock Test)'
+        : language === 'hi'
+        ? 'कक्षा 12 भौतिक एवं रसायन विज्ञान के सभी 29 प्रयोग (मिश्रित परीक्षा)'
+        : 'ધોરણ-૧૨ ફિઝિક્સ અને કેમિસ્ટ્રીના તમામ ૨૯ પ્રયોગો (મિક્સ બોર્ડ ટેસ્ટ)'
+      : language === 'gu'
+      ? locPractical.gujaratiTitle
+      : locPractical.title;
 
     try {
       const response = await fetch('/api/quiz/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          experimentTitle: language === 'gu' ? locPractical.gujaratiTitle : locPractical.title,
-          aim: locPractical.aim,
+          experimentTitle: titleForPrompt,
+          aim: mixAllPracticals
+            ? 'Mixed board practical exam spanning Electricity, Optics, Semiconductors, Titration, Salt Analysis, Functional Groups, and Kinetics.'
+            : locPractical.aim,
           theory: locPractical.theory,
           formula: locPractical.formula,
           apparatus: locPractical.apparatus,
           chemicals: locPractical.chemicals,
           subject: locPractical.subject,
-          numQuestions,
+          numQuestions: targetCount,
+          mixAllPracticals,
           difficulty,
           language,
         }),
@@ -258,15 +273,52 @@ export class GeminiApiClient {
 
       const data = await response.json();
       if (data.success && Array.isArray(data.questions) && data.questions.length > 0) {
-        this.setCache(cacheKey, data.questions);
-        return { questions: data.questions };
+        const sanitized: QuizQuestion[] = data.questions
+          .filter(
+            (q: any) =>
+              q &&
+              typeof q.question === 'string' &&
+              Array.isArray(q.options) &&
+              q.options.length >= 4 &&
+              typeof q.correctAnswerIndex === 'number'
+          )
+          .map((q: any, i: number) => ({
+            id: q.id || `ai_${scopeKey}_${i}_${Date.now()}`,
+            question: q.question,
+            options: q.options.slice(0, 4),
+            correctAnswerIndex: Math.min(3, Math.max(0, Math.round(q.correctAnswerIndex))),
+            explanation: q.explanation || '',
+            conceptKey: q.conceptKey,
+          }));
+
+        if (sanitized.length >= targetCount) {
+          const exact = sanitized.slice(0, targetCount);
+          this.setCache(cacheKey, exact);
+          return { questions: exact };
+        }
+
+        if (sanitized.length > 0) {
+          const extras = getLocalizedQuizQuestions(scopeKey, language, targetCount + 5, mixAllPracticals);
+          const seenQ = new Set(sanitized.map((q) => q.question.trim().toLowerCase()));
+          const combined = [...sanitized];
+          for (const ex of extras) {
+            if (combined.length >= targetCount) break;
+            if (!seenQ.has(ex.question.trim().toLowerCase())) {
+              seenQ.add(ex.question.trim().toLowerCase());
+              combined.push(ex);
+            }
+          }
+          const exact = combined.slice(0, targetCount);
+          this.setCache(cacheKey, exact);
+          return { questions: exact };
+        }
       }
-      
-      const fallbackQuestions = getLocalizedQuizQuestions(practical.id, language);
+
+      const fallbackQuestions = getLocalizedQuizQuestions(scopeKey, language, targetCount, mixAllPracticals);
       return { questions: fallbackQuestions, isOfflineFallback: true };
     } catch (err) {
       console.warn('AI Quiz generation failed, serving curated curriculum questions:', err);
-      const fallbackQuestions = getLocalizedQuizQuestions(practical.id, language);
+      const fallbackQuestions = getLocalizedQuizQuestions(scopeKey, language, targetCount, mixAllPracticals);
       return { questions: fallbackQuestions, isOfflineFallback: true };
     }
   }

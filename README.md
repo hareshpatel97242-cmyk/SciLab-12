@@ -4,7 +4,7 @@
 **Creator:** Patel Jigar (Solo Innovator & Architect)  
 **License:** Apache-2.0 / MIT
 
-**SciLab 12** turns 29 interactive Class 12 Physics & Chemistry virtual labs into a complete **Open Agentic Web + Remote MCP platform**. Autonomous AI agents, IDE clients (Claude Desktop / Cursor / Gemini CLI), browser WebMCP runtimes, teachers, and students collaborate on the exact same live interactive experiments in **English, Hindi, and Gujarati**.
+**SciLab 12** turns **29 interactive Class 12 Physics & Chemistry virtual labs** into a complete **Open Agentic Web + Remote MCP v2.0 platform**. Autonomous AI agents, IDE clients (Claude Desktop / Cursor / Gemini CLI), browser WebMCP runtimes, teachers, and students collaborate on the exact same live interactive experiments in **English, Hindi, and Gujarati**.
 
 ---
 
@@ -12,13 +12,17 @@
 
 | Capability | Endpoint / Interface | Highlights |
 | --- | --- | --- |
-| **Remote Streamable HTTP MCP Server** | `POST /mcp` (`GET /mcp`) | JSON-RPC 2.0 (`initialize`, `ping`, `tools/list`, `tools/call`) compatible with Claude Desktop, Cursor & Gemini CLI |
+| **Remote Streamable HTTP MCP v2.0 Server** | `POST /mcp` (`GET/DELETE /mcp`) | Full JSON-RPC 2.0 (`initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `resources/templates/list`, `prompts/list`, `prompts/get`) with `Mcp-Session-Id` lifecycle & **13 MCP Tools** |
+| **OpenAPI 3.1.0 Machine Spec** | `GET /openapi.json` (`/.well-known/openapi.json`) | Complete OpenAPI 3.1.0 schema covering MCP, Swarm Orchestrator, Multimodal Lab Grader, Live Viva Evaluator, Classroom Sync & A2A endpoints |
+| **1-Click 30-Second Judge Auto-Pilot** | Agentic Hub UI (`30-Sec Judge Auto-Pilot`) | Automated 5-stage live verification running OpenAPI + MCP Session Init → Resources & Prompts → 4-Agent SSE Swarm → Deterministic Lab Grader → Live Viva + WebMCP Journal dispatch |
+| **Deep Browser WebMCP Control** | `navigator.modelContext` (**12 tools**) | Auto-wires all 7 Ohm's Law cables & plots V–I sweeps, balances Meter Bridge Wheatstone null points, sweeps Optics Bench to prism minimum deviation `Dm`, and drips Titration burette to pale pink endpoint |
+| **Multimodal Vision + Deterministic Lab Grader** | `POST /api/agent/grade-lab-photo` | Extracts readings from uploaded lab notebook/apparatus photos via Gemini Vision and grades accuracy %, % error & A+/A/B/C rubric in SI units |
+| **Live Board Viva Exam + SHA-256 Certificate** | `POST /api/viva/evaluate` + Viva Exam Tab | Voice/text oral Viva simulator with AI/deterministic 0–10 rubric grading and printable/downloadable SHA-256 verified completion certificates |
 | **Real-Time SSE Multi-Agent Swarm** | `POST /api/agent/orchestrate-stream` | 4-agent pipeline (`Coordinator → Domain Specialist → Deterministic Verifier → Journal Scribe`) streaming `step_start`, `step_done`, `complete` |
-| **Deep Browser WebMCP Control** | `navigator.modelContext` (**10 tools**) | Physically auto-wires all 7 Ohm's Law cables, sweeps rheostat, plots 3 V–I readings, pipettes titration flask & drips burette to pink endpoint |
-| **Discovery & A2A Peer Network** | `/agent-manifest.json`, `/.well-known/agent.json`, `/agents/scilab12.network.json`, `/llms.txt` | CORS-enabled manifests with `allowed_peers` and SSRF-hardened `POST /api/agent/a2a-ping` |
-| **Live Classroom Sync & Teacher Dashboard** | `/api/classroom/*` + SSE `/api/classroom/:code/stream` | Cross-device invite links (`/?room=PHY12A`), SHA-256 hashed teacher tokens, instant student submissions over SSE |
-| **Zero-Dependency ESM SDK** | `/sdk/scilab12-agent.mjs` | Ready-to-import `SciLab12AgentClient` for Node 18+ and browsers |
-| **Automated Integration Test Suite** | `npm test` (`tests/agentic.test.mjs`) | Uses Node built-in `node:test` verifying MCP, SSRF protection, deterministic math, SSE stream, and Classroom Sync |
+| **Discovery & A2A Peer Network** | `/agent-manifest.json`, `/.well-known/agent.json`, `/.well-known/mcp.json`, `/agents/scilab12.network.json`, `/llms.txt` | CORS-enabled manifests with `allowed_peers` and SSRF-hardened `POST /api/agent/a2a-ping` |
+| **29 Labs × Deep Viva & Custom Quiz Engine** | `vivaQuestionsBank` + `POST /api/quiz/generate` | **16–18 board-level Viva Q&As per practical** (all 29 labs × 3 languages) plus **custom 1–35 question practice quizzes** (Single Practical or Mix-All-29) |
+| **Live Classroom Sync & Cloud Firestore** | `/api/classroom/*` + SSE `/api/classroom/:code/stream` | Cross-device invite links (`/?room=PHY12A`), SHA-256 hashed teacher tokens, plus optional Google Sign-In & Cloud Firestore persistence |
+| **Zero-Dependency ESM SDK & `node:test` Suite** | `/sdk/scilab12-agent.mjs` (`npm test`) | Ready-to-import `SciLab12AgentClient` + **11 automated integration tests** covering MCP v2.0, OpenAPI 3.1, Viva Evaluator, SSRF, SSE Swarm, Grader & Classroom Sync |
 
 ---
 
@@ -37,18 +41,21 @@ Add SciLab 12 directly to your MCP client configuration (`mcp.json` or `claude_d
 }
 ```
 
-### Exposed MCP & WebMCP Tools (10 Tools)
+### Exposed MCP Tools (13 Server Tools) & Browser WebMCP Tools (12 Live UI Tools)
 1. `list_practicals` — Query all 29 Class 12 experiments in `en`, `hi`, or `gu`.
-2. `get_practical_protocol` — Full apparatus, reagent, theory, formula, precautions & viva data.
+2. `get_practical_protocol` — Full apparatus, reagent, theory, formula, precautions & 16–18 Viva Q&As.
 3. `calculate_lab_reading` — Deterministic SI-unit verification across 9 mathematical lab engines.
 4. `check_color_reaction` — Chemistry reagent indicator/precipitate color rules & balanced equations.
 5. `run_agent_workflow` — End-to-end 4-agent STEM swarm orchestrator + queued UI actions.
-6. `open_practical_simulator` — Launch Physics/Chemistry/Modern Physics simulators live.
-7. `open_practical_guide` — Jump directly to guide, observation table, viva, or quiz workspace.
-8. `switch_app_language` — Toggle UI dynamically across English, Hindi, and Gujarati.
-9. `control_physics_circuit` — Auto-wire Ohm's Law terminals, set voltage/rheostat, and sweep V–I graph points.
-10. `control_titration_bench` — Pipette sample, add indicator, drip burette to pale pink endpoint, and record trial.
-*(Plus `submit_classroom_result`, `open_student_journal`, and `record_verified_note`.)*
+6. `grade_lab_observations` — Deterministic SI-unit accuracy, percent error & A+/A/B/C rubric grader.
+7. `open_practical_simulator` — Launch Physics/Chemistry/Modern Physics simulators live.
+8. `open_practical_guide` — Jump directly to guide, observation table, viva, or quiz workspace.
+9. `switch_app_language` — Toggle UI dynamically across English, Hindi, and Gujarati.
+10. `control_physics_circuit` — Auto-wire Ohm's Law terminals, set voltage/rheostat, and sweep V–I graph points.
+11. `control_meter_bridge` — Balance Wheatstone Meter Bridge jockey to null point and verify unknown resistance `X`.
+12. `control_optics_bench` — Sweep angle of incidence `i` to minimum deviation `Dm` and compute prism refractive index `n`.
+13. `control_titration_bench` — Pipette sample, add indicator, drip burette to pale pink endpoint, and record trial.
+*(Browser WebMCP also exposes `submit_classroom_result`, `open_student_journal`, and `record_verified_note`.)*
 
 ---
 
@@ -56,7 +63,7 @@ Add SciLab 12 directly to your MCP client configuration (`mcp.json` or `claude_d
 
 ### Prerequisites
 - Node.js 20+
-- Optional `GEMINI_API_KEY` in `.env` (server falls back gracefully to deterministic routing when absent)
+- Optional `GEMINI_API_KEY` in `.env` (server falls back gracefully to deterministic routing & scoring when absent)
 
 ### Run Dev Server
 ```bash

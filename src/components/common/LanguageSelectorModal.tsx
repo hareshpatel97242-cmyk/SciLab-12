@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Globe, Check, ArrowRight, Atom, FlaskConical } from 'lucide-react';
+import { Globe, Check, ArrowRight, Atom, FlaskConical, X } from 'lucide-react';
 import { AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { unlockAudioPipeline } from '../../lib/speechAudio';
 
@@ -54,7 +54,18 @@ const LANGUAGE_OPTIONS: LanguageOption[] = [
 ];
 
 export const LanguageSelectorModal: React.FC = () => {
-  const { language, isLanguageModalOpen, selectLanguageAndClose } = useLanguage();
+  const { language, isLanguageModalOpen, selectLanguageAndClose, closeLanguageModal } = useLanguage();
+
+  useEffect(() => {
+    if (!isLanguageModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeLanguageModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLanguageModalOpen, closeLanguageModal]);
 
   const handleChoose = (lang: AppLanguage) => {
     try {
@@ -91,6 +102,14 @@ export const LanguageSelectorModal: React.FC = () => {
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="relative z-10 w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto"
           >
+            <button
+              type="button"
+              onClick={closeLanguageModal}
+              aria-label="Close language selector"
+              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
             {/* Brand Header */}
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-xl shadow-sky-950/60 overflow-hidden">

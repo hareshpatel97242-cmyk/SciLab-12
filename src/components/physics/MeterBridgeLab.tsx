@@ -13,6 +13,8 @@ import confetti from 'canvas-confetti';
 import { AnalogMeter } from '../common/AnalogMeter';
 import { MeterBridgeObservation } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
+import { appStorage } from '../../lib/storage';
 
 export const MeterBridgeLab: React.FC = () => {
   const { language } = useLanguage();
@@ -108,10 +110,102 @@ export const MeterBridgeLab: React.FC = () => {
     return Number((sum / readings.length).toFixed(2));
   }, [readings]);
 
+  // WebMCP Autonomous Apparatus Listener (control_meter_bridge)
+  const autoTimersRef = React.useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => {
+    const clearAutoTimers = () => {
+      autoTimersRef.current.forEach((id) => clearTimeout(id));
+      autoTimersRef.current = [];
+    };
+
+    const runCommand = (cmd: SimulatorControlCommand) => {
+      if (cmd.target !== 'meter_bridge') return;
+      clearAutoTimers();
+      setIsKeyPlugged(true);
+
+      const targetR = typeof cmd.knownR === 'number' && cmd.knownR > 0 ? cmd.knownR : knownR;
+      if (cmd.action === 'set_known_r') {
+        setKnownR(targetR);
+        return;
+      }
+
+      if (cmd.action === 'record_reading') {
+        handleAddReading();
+        return;
+      }
+
+      if (cmd.action === 'find_null_point' || cmd.action === 'run_full_demo') {
+        setKnownR(targetR);
+        const nullPoint = Number(((100 * targetR) / (targetR + unknownS)).toFixed(1));
+        setToastMsg({
+          text: tr(
+            `WebMCP ઓટોપાઇલટ: R = ${targetR} Ω માટે ગેલ્વેનોમીટર તટસ્થ બિંદુ l = ${nullPoint} cm શોધી રહ્યું છે...`,
+            `WebMCP Autopilot: Sweeping jockey for R = ${targetR} Ω toward Wheatstone null point l = ${nullPoint} cm...`,
+            `WebMCP ऑटोपायलट: R = ${targetR} Ω के लिए शून्य बिंदु l = ${nullPoint} cm खोजा जा रहा है...`
+          ),
+          isError: false,
+        });
+
+        const sweepStops = [20, 50, 75, nullPoint];
+        sweepStops.forEach((pos, idx) => {
+          const t = setTimeout(() => {
+            setJockeyPosition(pos);
+            if (idx === sweepStops.length - 1 && cmd.action === 'run_full_demo') {
+              const remL = Number((100 - nullPoint).toFixed(1));
+              const calcS = Number((targetR * (remL / nullPoint)).toFixed(2));
+              setReadings((prev) => [
+                ...prev,
+                {
+                  id: `mb_mcp_${Date.now()}`,
+                  srNo: prev.length + 1,
+                  knownResistanceR: targetR,
+                  balancingLengthL: nullPoint,
+                  remainingLength: remL,
+                  unknownResistanceS: calcS,
+                },
+              ]);
+              appStorage.saveNote(
+                'meter_bridge',
+                `[WebMCP Meter Bridge Verified] R=${targetR} Ω, null length l=${nullPoint} cm -> Unknown S=${calcS} Ω`
+              );
+              setToastMsg({
+                text: tr(
+                  `WebMCP મીટર બ્રિજ પૂર્ણ: l = ${nullPoint} cm પર તટસ્થ બિંદુ, અજ્ઞાત અવરોધ S = ${calcS} Ω`,
+                  `WebMCP Meter Bridge Complete: Null point at l = ${nullPoint} cm, S = ${calcS} Ω logged to Journal!`,
+                  `WebMCP मीटर ब्रिज पूर्ण: l = ${nullPoint} cm पर शून्य बिंदु, S = ${calcS} Ω दर्ज!`
+                ),
+                isError: false,
+              });
+              confetti({ particleCount: 30, spread: 50, origin: { y: 0.75 } });
+              setTimeout(() => setToastMsg(null), 3600);
+            }
+          }, (idx + 1) * 420);
+          autoTimersRef.current.push(t);
+        });
+      }
+    };
+
+    const pending = consumePendingSimulatorCommand('meter_bridge');
+    if (pending) runCommand(pending);
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<SimulatorControlCommand>).detail;
+      if (detail?.target === 'meter_bridge') {
+        (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+        runCommand(detail);
+      }
+    };
+    window.addEventListener('scilab:sim-control', onEvent);
+    return () => {
+      clearAutoTimers();
+      window.removeEventListener('scilab:sim-control', onEvent);
+    };
+  }, [knownR, unknownS, language]);
+
   return (
     <div className="space-y-6 pb-12">
       {toastMsg && (
-        <div className={`px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg animate-bounce border ${
+        <div className={`px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg border ${
           toastMsg.isError 
             ? 'bg-rose-950 border-rose-600 text-rose-200' 
             : 'bg-emerald-950 border-emerald-600 text-emerald-200'
@@ -199,7 +293,7 @@ export const MeterBridgeLab: React.FC = () => {
             />
             <div className={`mt-2 px-3 py-1 rounded-full text-xs font-bold ${
               isNullPoint 
-                ? 'bg-emerald-950 text-emerald-300 border border-emerald-600 animate-pulse' 
+                ? 'bg-emerald-950 text-emerald-300 border border-emerald-600' 
                 : 'bg-slate-950 text-slate-400 border border-slate-800'
             }`}>
               {isNullPoint

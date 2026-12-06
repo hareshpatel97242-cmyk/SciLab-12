@@ -5,10 +5,14 @@ import { ACADEMIC_TOPICS } from './academicTopics';
 import { PHYSICS_A_TRANSLATIONS } from './practicalsTranslationsPhysicsA';
 import { PHYSICS_B_TRANSLATIONS } from './practicalsTranslationsPhysicsB';
 import { CHEMISTRY_TRANSLATIONS, COLOR_TEST_TRANSLATIONS, TOPIC_TRANSLATIONS } from './practicalsTranslationsChemistry';
+import { getRichVivaQuestionsForPractical } from './vivaQuestionsBank';
 
 export function getLocalizedPractical(p: PracticalInfo, lang: AppLanguage): PracticalInfo {
   if (lang === 'gu') {
-    return p;
+    return {
+      ...p,
+      vivaQuestions: getRichVivaQuestionsForPractical(p, 'gu'),
+    };
   }
 
   const tr =
@@ -16,26 +20,29 @@ export function getLocalizedPractical(p: PracticalInfo, lang: AppLanguage): Prac
     PHYSICS_B_TRANSLATIONS[lang][p.id] ||
     CHEMISTRY_TRANSLATIONS[lang][p.id];
 
-  if (!tr) {
-    return p;
-  }
+  const merged: PracticalInfo = !tr
+    ? p
+    : {
+        ...p,
+        title: tr.title,
+        gujaratiTitle: tr.title,
+        section: tr.section as PracticalInfo['section'],
+        aim: tr.aim,
+        apparatus: tr.apparatus,
+        chemicals: tr.chemicals ?? p.chemicals,
+        theory: tr.theory,
+        formula: tr.formula,
+        procedure: tr.procedure,
+        observationTableHeaders: tr.observationTableHeaders ?? p.observationTableHeaders,
+        sampleReadings: tr.sampleReadings ?? p.sampleReadings,
+        calculationSample: tr.calculationSample ?? p.calculationSample,
+        precautions: tr.precautions,
+        vivaQuestions: tr.vivaQuestions ?? p.vivaQuestions,
+      };
 
   return {
-    ...p,
-    title: tr.title,
-    gujaratiTitle: tr.title,
-    section: tr.section as PracticalInfo['section'],
-    aim: tr.aim,
-    apparatus: tr.apparatus,
-    chemicals: tr.chemicals ?? p.chemicals,
-    theory: tr.theory,
-    formula: tr.formula,
-    procedure: tr.procedure,
-    observationTableHeaders: tr.observationTableHeaders ?? p.observationTableHeaders,
-    sampleReadings: tr.sampleReadings ?? p.sampleReadings,
-    calculationSample: tr.calculationSample ?? p.calculationSample,
-    precautions: tr.precautions,
-    vivaQuestions: tr.vivaQuestions ?? p.vivaQuestions,
+    ...merged,
+    vivaQuestions: getRichVivaQuestionsForPractical(merged, lang),
   };
 }
 

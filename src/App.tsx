@@ -28,7 +28,8 @@ import {
   Database,
   Search,
   Mic,
-  Trophy
+  Trophy,
+  Radio
 } from 'lucide-react';
 import { AiTutorMode } from './components/ai/AiTutorMode';
 import { ExtraPracticalsLab } from './components/physics/ExtraPracticalsLab';
@@ -39,6 +40,7 @@ import { AuthProvider } from './context/AuthContext';
 import { LanguageSelectorModal } from './components/common/LanguageSelectorModal';
 import { registerSciLabWebMcpTools } from './lib/webMcpBridge';
 import { ClassroomHubModal } from './components/classroom/ClassroomHubModal';
+import { AgentHubView } from './components/agentic/AgentHubView';
 
 const CHEMISTRY_EXP_IDS = new Set([
   'titration_acid_base',
@@ -62,7 +64,7 @@ function readInitialRouteState(): {
     const params = new URLSearchParams(window.location.search);
     const rawTab = params.get('tab');
     const rawExp = params.get('exp');
-    const validTabs: MainTab[] = ['assistant', 'physics', 'chemistry', 'journal', 'ai_mode', 'extra_practicals'];
+    const validTabs: MainTab[] = ['assistant', 'physics', 'chemistry', 'journal', 'ai_mode', 'extra_practicals', 'agentic'];
     const tab: MainTab = validTabs.includes(rawTab as MainTab) ? (rawTab as MainTab) : 'assistant';
 
     if (rawExp && CHEMISTRY_EXP_IDS.has(rawExp)) {
@@ -107,6 +109,7 @@ function AppContent() {
     return new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase() || '';
   }, []);
   const [isClassroomHubOpen, setIsClassroomHubOpen] = useState<boolean>(() => Boolean(initialRoomParam));
+  const [remoteMcpToast, setRemoteMcpToast] = useState<{ tool: string; argsPreview: string } | null>(null);
 
   // Selected practical in Assistant
   const [selectedPracticalId, setSelectedPracticalId] = useState<string>(initialRoute.experiment);
@@ -132,6 +135,26 @@ function AppContent() {
       saveVerifiedJournalNote: (practicalId, note) => appStorage.saveNote(practicalId, note),
     });
   }, [language, selectLanguageAndClose]);
+
+  // Listen for live Remote MCP -> SSE WebMCP commands executed in this browser tab
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onRemoteMcp = (e: Event) => {
+      const detail = (e as CustomEvent<{ tool?: string; args?: Record<string, any> }>).detail;
+      if (!detail?.tool) return;
+      setRemoteMcpToast({
+        tool: detail.tool,
+        argsPreview: JSON.stringify(detail.args || {}).slice(0, 72),
+      });
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setRemoteMcpToast(null), 4500);
+    };
+    window.addEventListener('scilab:remote-mcp-executed', onRemoteMcp);
+    return () => {
+      window.removeEventListener('scilab:remote-mcp-executed', onRemoteMcp);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   // Track initial practical view in storage
   useEffect(() => {
@@ -226,6 +249,25 @@ function AppContent() {
           onOpenPrivacy={() => setIsPrivacyOpen(true)}
         />
 
+        {/* Remote MCP Live Browser Telemetry Toast */}
+        {remoteMcpToast && (
+          <div className="fixed top-16 right-4 z-50 max-w-sm bg-slate-900/95 backdrop-blur-md border border-cyan-500/60 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs">
+            <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <div className="font-extrabold text-cyan-300 truncate">
+                {language === 'en'
+                  ? `Remote MCP Executed: ${remoteMcpToast.tool}`
+                  : language === 'hi'
+                  ? `रिमोट MCP निष्पादित: ${remoteMcpToast.tool}`
+                  : `રિમોટ MCP એક્ઝિક્યુટ: ${remoteMcpToast.tool}`}
+              </div>
+              <div className="text-[10px] font-mono text-slate-400 truncate">
+                {remoteMcpToast.argsPreview}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Main Content View with Smooth Framer Motion Tab Transitions */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 pt-3 sm:px-5 sm:pt-5 md:px-6 md:pt-6 pb-8">
           <div className="w-full">
@@ -293,6 +335,8 @@ function AppContent() {
               )}
 
               {activeTab === 'journal' && <StudentJournal />}
+
+              {activeTab === 'agentic' && <AgentHubView />}
           </div>
         </main>
 
@@ -387,7 +431,7 @@ function AppContent() {
               activeTab === 'ai_mode' ? 'text-amber-400' : 'text-amber-400/80 hover:text-amber-300'
             }`}
           >
-            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 animate-pulse shrink-0" />
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             <span className="truncate max-w-full">{t.mobileAi}</span>
           </button>
           <button

@@ -21,6 +21,7 @@ import { AnalogMeter } from '../common/AnalogMeter';
 import { OhmObservation, Wire } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
+import { appStorage } from '../../lib/storage';
 
 interface TerminalDef {
   id: string;
@@ -426,11 +427,15 @@ export const OhmsLawLab: React.FC = () => {
               },
             ]);
             if (idx === sweepPositions.length - 1) {
+              appStorage.saveNote(
+                'ohms_law',
+                `[WebMCP Circuit Autopilot] Auto-wired 7 terminals at ${vBatt}V battery; plotted 3 V-I points -> Mean R = ${resistorValue.toFixed(2)} Ω`
+              );
               setToastMsg(
                 tr(
-                  'WebMCP ઓટોપાઇલટ પૂર્ણ: 3 વેરિફાઇડ રીડિંગ્સ V-I ગ્રાફમાં પ્લોટ થયા!',
-                  'WebMCP Autopilot complete: 3 verified V-I points plotted on graph!',
-                  'WebMCP ऑटोपायलट पूर्ण: 3 सत्यापित रीडिंग V-I ग्राफ़ में प्लॉट हो गईं!'
+                  'WebMCP ઓટોપાઇલટ પૂર્ણ: 3 વેરિફાઇડ રીડિંગ્સ V-I ગ્રાફ અને જર્નલમાં નોંધાયા!',
+                  'WebMCP Autopilot complete: 3 verified V-I points plotted and logged to Student Journal!',
+                  'WebMCP ऑटोपायलट पूर्ण: 3 सत्यापित रीडिंग V-I ग्राफ़ व जर्नल में दर्ज हो गईं!'
                 )
               );
               setTimeout(() => setToastMsg(null), 3500);
@@ -461,7 +466,7 @@ export const OhmsLawLab: React.FC = () => {
   return (
     <div className="space-y-6 pb-12">
       {toastMsg && (
-        <div className="bg-emerald-950 border border-emerald-600 text-emerald-200 px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg animate-bounce">
+        <div className="bg-emerald-950 border border-emerald-600 text-emerald-200 px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMsg}</span>
         </div>

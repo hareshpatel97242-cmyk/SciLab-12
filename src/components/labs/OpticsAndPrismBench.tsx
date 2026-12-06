@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Sliders,
   Sparkles,
@@ -17,6 +17,8 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
+import { appStorage } from '../../lib/storage';
 
 interface OpticsAndPrismBenchProps {
   practicalId: string;
@@ -129,6 +131,91 @@ export const OpticsAndPrismBench: React.FC<OpticsAndPrismBenchProps> = ({
       ),
     });
   };
+
+  // WebMCP Autonomous Optics Listener (control_optics_bench)
+  const opticsTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => {
+    if (practicalId !== 'prism_deviation') return;
+    const clearTimers = () => {
+      opticsTimersRef.current.forEach((id) => clearTimeout(id));
+      opticsTimersRef.current = [];
+    };
+
+    const runCommand = (cmd: SimulatorControlCommand) => {
+      if (cmd.target !== 'optics') return;
+      clearTimers();
+
+      const nextMatId = cmd.materialId || prismMaterialId;
+      const matObj = PRISM_MATERIALS.find((m) => m.id === nextMatId) || PRISM_MATERIALS[0];
+      if (cmd.materialId) {
+        setPrismMysteryMode(false);
+        setPrismMaterialId(matObj.id);
+      }
+
+      if (cmd.action === 'set_incidence' && typeof cmd.incidenceAngle === 'number') {
+        setPrismIncidence(Math.min(75, Math.max(28, Math.round(cmd.incidenceAngle))));
+        return;
+      }
+
+      if (cmd.action === 'plot_point') {
+        handlePlotPrismPoint();
+        return;
+      }
+
+      if (cmd.action === 'sweep_minimum_deviation') {
+        const aRad = (prismApexA * Math.PI) / 180;
+        const sinHalf = matObj.mu * Math.sin(aRad / 2);
+        const dmDeg = sinHalf >= 1 ? 60 : Number((((2 * Math.asin(sinHalf) - aRad) * 180) / Math.PI).toFixed(1));
+        const targetI = Math.round((prismApexA + dmDeg) / 2);
+        const sweepAngles = [34, 40, targetI];
+        sweepAngles.forEach((ang, idx) => {
+          const timer = setTimeout(() => {
+            setPrismIncidence(ang);
+            const metrics = calcPrismDeviation(ang, matObj.mu);
+            if (!metrics.tir) {
+              setPlottedPrismPoints((prev) =>
+                prev.some((p) => p.i === ang) ? prev : [...prev, { i: ang, delta: metrics.delta }].sort((a, b) => a.i - b.i)
+              );
+              if (idx === sweepAngles.length - 1) {
+                onRecordReading({
+                  [tr('આપાતકોણ i (°)', 'Incidence i (°)', 'आपतन कोण i (°)')]: ang,
+                  [tr('નિર્ગમનકોણ e (°)', 'Emergence e (°)', 'निर्गत कोण e (°)')]: metrics.e,
+                  [tr('વિચલનકોણ δ (°)', 'Deviation δ (°)', 'विचलन कोण δ (°)')]: metrics.delta,
+                  'μ': Number(
+                    (
+                      Math.sin(((prismApexA + metrics.delta) * Math.PI) / 360) /
+                      Math.sin((prismApexA * Math.PI) / 360)
+                    ).toFixed(3)
+                  ),
+                });
+                appStorage.saveNote(
+                  'prism_deviation',
+                  `[WebMCP Prism Optics Verified] Material: ${matObj.en}, i=${ang}°, Minimum Deviation Dm=${metrics.delta}°, μ=${matObj.mu}`
+                );
+              }
+            }
+          }, (idx + 1) * 420);
+          opticsTimersRef.current.push(timer);
+        });
+      }
+    };
+
+    const pending = consumePendingSimulatorCommand('optics');
+    if (pending) runCommand(pending);
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<SimulatorControlCommand>).detail;
+      if (detail?.target === 'optics') {
+        (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+        runCommand(detail);
+      }
+    };
+    window.addEventListener('scilab:sim-control', onEvent);
+    return () => {
+      clearTimers();
+      window.removeEventListener('scilab:sim-control', onEvent);
+    };
+  }, [practicalId, prismMaterialId]);
 
   // =========================================================================
   // 2. LENSES & MIRRORS OPTICAL BENCH STATE
