@@ -161,6 +161,48 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
   const [noteSaved, setNoteSaved] = useState<boolean>(false);
   const [executedBrowserLog, setExecutedBrowserLog] = useState<string[]>([]);
 
+  const executeQueuedBrowserActions = async (data: OrchestrationResponse, navigate: boolean) => {
+    const logMessages: string[] = [];
+    for (const action of data.browserActions || []) {
+      if (action.tool === 'record_verified_note') {
+        const out = await executeWebMcpTool('record_verified_note', action.args);
+        if (out?.saved) {
+          setNoteSaved(true);
+          logMessages.push(`record_verified_note -> ${action.args.practicalId}`);
+        }
+      } else if (action.tool === 'switch_app_language') {
+        await executeWebMcpTool('switch_app_language', action.args);
+        logMessages.push(`switch_app_language -> ${action.args.language}`);
+      }
+    }
+
+    if (navigate) {
+      const simOrNav = (data.browserActions || []).find(
+        (a) =>
+          a.tool === 'open_practical_simulator' ||
+          a.tool === 'open_practical_guide' ||
+          a.tool === 'open_student_journal'
+      );
+      const apparatusControl = (data.browserActions || []).find(
+        (a) => a.tool === 'control_physics_circuit' || a.tool === 'control_titration_bench'
+      );
+      if (apparatusControl) {
+        await executeWebMcpTool(apparatusControl.tool, apparatusControl.args);
+        logMessages.push(`${apparatusControl.tool} -> queued`);
+      }
+      if (simOrNav) {
+        await executeWebMcpTool(simOrNav.tool, simOrNav.args);
+        logMessages.push(`${simOrNav.tool} -> executed`);
+        setExecutedBrowserLog(logMessages);
+        onNavigateAway?.();
+        return true;
+      }
+    }
+
+    setExecutedBrowserLog(logMessages);
+    return false;
+  };
+
   const handleRunMission = async (overrideGoal?: string) => {
     const activeGoal = (overrideGoal ?? goalInput).trim();
     if (!activeGoal || isRunning) return;
@@ -184,7 +226,7 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
     );
 
     try {
-      const response = await fetch('/api/agent/orchestrate', {
+      const response = await fetch('/api/agent/orchestrate-stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -194,59 +236,80 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
         }),
       });
 
-      const data: OrchestrationResponse = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error((data as any)?.error || 'Orchestrator request failed');
-      }
+      let finalPayload: OrchestrationResponse | null = null;
 
-      // Sequential reveal for observable telemetry without blocking
-      for (let i = 0; i < data.steps.length; i++) {
-        setSteps((prev) =>
-          prev.map((item, idx) => {
-            if (idx < i) return data.steps[idx];
-            if (idx === i) return { ...data.steps[idx], status: 'Running' };
-            return { ...DEFAULT_PENDING_STEPS[idx], status: 'Pending' };
-          })
-        );
-        await new Promise((r) => setTimeout(r, 120));
-      }
+      if (response.ok && response.body && response.headers.get('content-type')?.includes('text/event-stream')) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
 
-      setSteps(data.steps);
-      setResult(data);
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
 
-      // Always execute non-destructive background WebMCP tool actions (save verified note)
-      const logMessages: string[] = [];
-      for (const action of data.browserActions || []) {
-        if (action.tool === 'record_verified_note') {
-          const out = await executeWebMcpTool('record_verified_note', action.args);
-          if (out?.saved) {
-            setNoteSaved(true);
-            logMessages.push(`record_verified_note -> ${action.args.practicalId}`);
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() || '';
+
+          for (const block of blocks) {
+            const lines = block.split('\n');
+            let eventName = 'message';
+            let dataStr = '';
+            for (const line of lines) {
+              if (line.startsWith('event:')) eventName = line.slice(6).trim();
+              else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const parsed = JSON.parse(dataStr);
+
+            if (eventName === 'step_start') {
+              setSteps((prev) =>
+                prev.map((s) =>
+                  s.stepIndex === parsed.stepIndex
+                    ? {
+                        ...s,
+                        agentName: parsed.agentName || s.agentName,
+                        actionLabel: parsed.actionLabel || s.actionLabel,
+                        toolName: parsed.toolName || s.toolName,
+                        inputPayload: parsed.inputPayload || s.inputPayload,
+                        status: 'Running',
+                      }
+                    : s
+                )
+              );
+            } else if (eventName === 'step_done') {
+              setSteps((prev) =>
+                prev.map((s) => (s.stepIndex === parsed.stepIndex ? parsed : s))
+              );
+            } else if (eventName === 'complete') {
+              finalPayload = parsed as OrchestrationResponse;
+            } else if (eventName === 'error') {
+              throw new Error(parsed?.error || 'SSE stream error');
+            }
           }
-        } else if (action.tool === 'switch_app_language') {
-          await executeWebMcpTool('switch_app_language', action.args);
-          logMessages.push(`switch_app_language -> ${action.args.language}`);
         }
+      } else {
+        // Fallback to standard JSON endpoint if SSE is unavailable
+        const fallbackRes = await fetch('/api/agent/orchestrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            goal: activeGoal,
+            language,
+            autoExecuteBrowser: autoNavigateUi,
+          }),
+        });
+        finalPayload = await fallbackRes.json();
+        if (finalPayload?.steps) setSteps(finalPayload.steps);
       }
 
-      if (autoNavigateUi) {
-        const navAction = (data.browserActions || []).find(
-          (a) =>
-            a.tool === 'open_practical_simulator' ||
-            a.tool === 'open_practical_guide' ||
-            a.tool === 'open_student_journal'
-        );
-        if (navAction) {
-          await executeWebMcpTool(navAction.tool, navAction.args);
-          logMessages.push(`${navAction.tool} -> executed`);
-          setExecutedBrowserLog(logMessages);
-          onNavigateAway?.();
-          setIsRunning(false);
-          return;
-        }
+      if (!finalPayload || !finalPayload.success) {
+        throw new Error((finalPayload as any)?.error || 'Orchestrator request failed');
       }
 
-      setExecutedBrowserLog(logMessages);
+      setSteps(finalPayload.steps);
+      setResult(finalPayload);
+      await executeQueuedBrowserActions(finalPayload, autoNavigateUi);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to run multi-agent swarm workflow.');
       setSteps((prev) =>
@@ -258,7 +321,7 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
   };
 
   const handleTriggerWebMcpAction = async (
-    tool: 'open_practical_simulator' | 'open_practical_guide' | 'open_student_journal'
+    tool: 'open_practical_simulator' | 'open_practical_guide' | 'open_student_journal' | 'autopilot_apparatus'
   ) => {
     if (!result) return;
     if (tool === 'open_student_journal') {
@@ -267,6 +330,20 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
       await executeWebMcpTool('open_practical_guide', {
         practicalId: result.summary.practicalId,
         subTab: 'guide',
+      });
+    } else if (tool === 'autopilot_apparatus') {
+      const apparatusControl = (result.browserActions || []).find(
+        (a) => a.tool === 'control_physics_circuit' || a.tool === 'control_titration_bench'
+      );
+      if (apparatusControl) {
+        await executeWebMcpTool(apparatusControl.tool, apparatusControl.args);
+      } else if (result.summary.subject === 'chemistry') {
+        await executeWebMcpTool('control_titration_bench', { action: 'titrate_to_endpoint', recordTrial: true });
+      } else {
+        await executeWebMcpTool('control_physics_circuit', { action: 'run_full_demo', targetVoltage: 6 });
+      }
+      await executeWebMcpTool('open_practical_simulator', {
+        experimentId: result.summary.practicalId,
       });
     } else {
       await executeWebMcpTool('open_practical_simulator', {
@@ -307,7 +384,7 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
           </p>
         </div>
         <span className="text-[11px] font-mono tabular-nums text-cyan-400 border border-slate-800 bg-[#0F172A] px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 self-start sm:self-center">
-          POST /api/agent/orchestrate
+          SSE /api/agent/orchestrate-stream
         </span>
       </div>
 
@@ -517,8 +594,22 @@ export const AgentSwarmConsole: React.FC<AgentSwarmConsoleProps> = ({
             </div>
           </div>
 
-          {/* 1-Click WebMCP UI Replay Buttons */}
+          {/* 1-Click WebMCP UI Replay & Live Apparatus Autopilot Buttons */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
+            {(result.summary.practicalId === 'ohms_law' ||
+              result.summary.practicalId === 'titration_acid_base' ||
+              result.summary.practicalId === 'redox_titration_mohr' ||
+              result.summary.practicalId === 'redox_titration_oxalic') && (
+              <button
+                type="button"
+                onClick={() => handleTriggerWebMcpAction('autopilot_apparatus')}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{tr('ઓટોપાઇલટ લાઈવ ઉપકરણો ચલાવો', 'Autopilot Live Apparatus', 'लाइव उपकरण ऑटोपायलट चलाएँ')}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => handleTriggerWebMcpAction('open_practical_simulator')}

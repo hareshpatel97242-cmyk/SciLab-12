@@ -1,5 +1,8 @@
 import express from "express";
 import path from "path";
+import crypto from "crypto";
+import dns from "dns";
+import fs from "fs";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
@@ -16,7 +19,7 @@ const PORT = 3000;
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-// Open Agentic Web CORS Middleware (allows external agent runtimes & crawlers cross-origin access)
+// Open Agentic Web CORS Middleware (allows external agent runtimes, MCP clients & classrooms cross-origin access)
 app.use(
   [
     "/agent-manifest.json",
@@ -24,11 +27,14 @@ app.use(
     "/agents",
     "/llms.txt",
     "/api/agent",
+    "/mcp",
+    "/sdk",
+    "/api/classroom",
   ],
   (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Teacher-Token, Mcp-Session-Id");
     if (req.method === "OPTIONS") {
       return res.sendStatus(204);
     }
@@ -122,20 +128,25 @@ app.get("/llms.txt", (req, res) => {
   res.type("text/plain; charset=utf-8").send(
 `# SciLab 12 — Open Agentic Science Laboratory
 
-> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Multi-Agent Swarm Orchestrator, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
+> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Remote MCP Server (/mcp), Real-Time SSE Multi-Agent Swarm, Live Classroom Sync, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
 
-## Agentic Endpoints
+## Agentic & Developer Endpoints
+- Remote Streamable HTTP MCP Server (JSON-RPC 2.0): ${baseUrl}/mcp
 - Open Agentic Web Manifest: ${baseUrl}/agent-manifest.json
 - Portable Agent Network Definition: ${baseUrl}/agents/scilab12.network.json
 - Agent Card: ${baseUrl}/.well-known/agent.json
+- Cross-Site A2A Peer Ping Verifier (POST): ${baseUrl}/api/agent/a2a-ping
 - Agent Tool Registry (JSON Schema): ${baseUrl}/api/agent/tools
 - Agent Tool Execution API (POST): ${baseUrl}/api/agent/execute
-- Multi-Agent Swarm Orchestrator (POST): ${baseUrl}/api/agent/orchestrate
+- Multi-Agent Swarm Orchestrator (POST JSON): ${baseUrl}/api/agent/orchestrate
+- Real-Time Streaming Swarm Orchestrator (POST SSE): ${baseUrl}/api/agent/orchestrate-stream
+- Live Classroom Sync API & SSE: ${baseUrl}/api/classroom
+- Zero-Dependency JS/TS SDK Module: ${baseUrl}/sdk/scilab12-agent.mjs
 - Streaming AI Science Tutor (SSE): ${baseUrl}/api/assistant/chat-stream
 - Practice Quiz Generator (JSON): ${baseUrl}/api/quiz/generate
 
 ## Browser WebMCP Tools (navigator.modelContext)
-Pages loaded in Chromium/WebMCP-enabled browsers expose 8 live UI action tools:
+Pages loaded in Chromium/WebMCP-enabled browsers expose 10 live UI action & deep apparatus automation tools:
 - \`list_practicals\` — Query all 29 practicals in en, hi, or gu.
 - \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, burette titration, optical prisms, photoelectric chamber).
 - \`open_practical_guide\` — Navigate to 8-step guide, observation tables, viva questions, or quizzes.
@@ -143,7 +154,9 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 8 live UI action tools:
 - \`calculate_lab_reading\` — Compute deterministic physics & chemistry lab formulas with SI units.
 - \`open_student_journal\` — Open printable student practical journal & voice observations.
 - \`record_verified_note\` — Persist verified experiment readings and observations directly into the Student Journal.
-- \`run_agent_workflow\` — Trigger the 4-agent STEM swarm orchestrator for any natural-language mission and execute queued WebMCP browser actions live.
+- \`run_agent_workflow\` — Trigger the 4-agent STEM swarm orchestrator and execute queued WebMCP browser actions live.
+- \`control_physics_circuit\` — Physically auto-wire Ohm's Law cables, toggle battery/key, sweep rheostat, and plot 3 V-I graph readings.
+- \`control_titration_bench\` — Physically pipette sample solution, add indicator, drip burette down to pale pink endpoint, and log trials.
 
 ## Creator
 - Patel Jigar (Solo Innovator & Architect)
@@ -151,14 +164,33 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 8 live UI action tools:
   );
 });
 
+function buildAllowedA2APeers(baseUrl: string) {
+  return [
+    {
+      id: "scilab12-cloud-prod",
+      name: "SciLab 12 Cloud Run Production Node",
+      agent_card_url: "https://scilab-12-368646961693.asia-southeast1.run.app/.well-known/agent.json",
+      manifest_url: "https://scilab-12-368646961693.asia-southeast1.run.app/agent-manifest.json",
+      protocols: ["MCP-Streamable-HTTP", "WebMCP", "worldwide-agentic-web-mvp"],
+    },
+    {
+      id: "scilab12-active-node",
+      name: "SciLab 12 Active Runtime Node",
+      agent_card_url: `${baseUrl}/.well-known/agent.json`,
+      manifest_url: `${baseUrl}/agent-manifest.json`,
+      protocols: ["MCP-Streamable-HTTP", "WebMCP", "worldwide-agentic-web-mvp"],
+    },
+  ];
+}
+
 function buildAgentManifestPayload(baseUrl: string) {
   return {
-    schema_version: "0.3.0",
+    schema_version: "0.4.0",
     standard: "worldwide-agentic-web-mvp",
     site: {
       name: "SciLab 12",
       description:
-        "Open Agentic Web laboratory for 29 interactive Class 12 Physics & Chemistry virtual practicals, 4-agent STEM swarm orchestration, deterministic equation verification, WebMCP UI control, and 3-language parity (en, hi, gu).",
+        "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (10 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
       base_url: baseUrl,
       creator: {
         name: "Patel Jigar",
@@ -170,39 +202,48 @@ function buildAgentManifestPayload(baseUrl: string) {
         id: "scilab12_stem_lab",
         name: "SciLab 12 STEM Practical Network",
         description:
-          "Multi-agent Physics & Chemistry laboratory coordinator orchestrating domain specialists, deterministic equation verification, journal logging, and live WebMCP browser actions.",
+          "Multi-agent Physics & Chemistry laboratory coordinator orchestrating domain specialists, deterministic equation verification, journal logging, classroom sync, and live WebMCP apparatus automation.",
         front_agent: "SciLab_Front_Coordinator",
         network_path: "/agents/scilab12.network.json",
         network_url: `${baseUrl}/agents/scilab12.network.json`,
         protocols: [
+          "MCP-Streamable-HTTP/2024-11-05",
           "worldwide-agentic-web-mvp",
           "WebMCP/navigator.modelContext",
-          "MCP-JSON-Tools",
+          "SSE-EventStream",
           "REST-JSON-Tools",
           "llms.txt",
         ],
       },
     ],
     capabilities: {
+      mcp_streamable_http: true,
+      real_time_sse_swarm: true,
+      classroom_live_sync: true,
       streaming: true,
       multimodal_vision: true,
       multi_agent_orchestration: true,
       deterministic_lab_calculations: true,
       trilingual_parity: ["en", "hi", "gu"],
       browser_webmcp: true,
-      webmcp_tools_count: 8,
+      webmcp_tools_count: 10,
       cors_enabled: true,
     },
     endpoints: {
+      mcp_endpoint: `${baseUrl}/mcp`,
       agent_card: `${baseUrl}/.well-known/agent.json`,
       network_definition: `${baseUrl}/agents/scilab12.network.json`,
+      a2a_ping: `${baseUrl}/api/agent/a2a-ping`,
       tools_registry: `${baseUrl}/api/agent/tools`,
       tools_execute: `${baseUrl}/api/agent/execute`,
       agent_orchestrate: `${baseUrl}/api/agent/orchestrate`,
+      agent_orchestrate_stream: `${baseUrl}/api/agent/orchestrate-stream`,
+      classroom_api: `${baseUrl}/api/classroom`,
+      sdk_module: `${baseUrl}/sdk/scilab12-agent.mjs`,
       ai_tutor_stream: `${baseUrl}/api/assistant/chat-stream`,
       llms_txt: `${baseUrl}/llms.txt`,
     },
-    allowed_peers: [],
+    allowed_peers: buildAllowedA2APeers(baseUrl),
     tools: AGENT_TOOL_DEFINITIONS,
   };
 }
@@ -220,17 +261,17 @@ app.get("/.well-known/agent-manifest.json", (req, res) => {
 app.get("/agents/scilab12.network.json", (req, res) => {
   const baseUrl = resolveBaseUrl(req);
   res.json({
-    schema_version: "0.3.0",
+    schema_version: "0.4.0",
     network_id: "scilab12_stem_lab",
     name: "SciLab 12 STEM Practical Network",
     front_agent: "SciLab_Front_Coordinator",
     base_url: baseUrl,
     supported_languages: ["en", "hi", "gu"],
-    allowed_peers: [],
+    allowed_peers: buildAllowedA2APeers(baseUrl),
     agents: [
       {
         name: "SciLab_Front_Coordinator",
-        role: "Front-man orchestrator parsing natural-language STEM goals (en/hi/gu), delegating to lab specialists, and queueing WebMCP browser automation steps.",
+        role: "Front-man orchestrator parsing natural-language STEM goals (en/hi/gu), delegating to lab specialists, and queueing WebMCP browser apparatus automation steps.",
         instructions:
           "Identify the requested Physics or Chemistry experiment, resolve language preference (en, hi, gu), invoke specialized lab tools, verify calculations deterministically, and queue WebMCP actions.",
         downstream_agents: [
@@ -243,15 +284,15 @@ app.get("/agents/scilab12.network.json", (req, res) => {
       },
       {
         name: "Physics_Simulator_Agent",
-        role: "Specialist for Class 12 Physics electrical, optics, and modern physics experiments (Ohm Law, Meter Bridge, Potentiometer, Prism, Convex Lens, Photoelectric Effect, Logic Gates).",
-        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading"],
-        browser_actions: ["open_practical_simulator", "open_practical_guide"],
+        role: "Specialist for Class 12 Physics electrical, optics, and modern physics experiments (Ohm Law auto-wiring, Meter Bridge, Potentiometer, Prism, Convex Lens, Photoelectric Effect, Logic Gates).",
+        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading", "control_physics_circuit"],
+        browser_actions: ["open_practical_simulator", "control_physics_circuit", "open_practical_guide"],
       },
       {
         name: "Chemistry_Titration_Agent",
         role: "Specialist for volumetric acid-base titration, redox KMnO4 titration, chemical kinetics, and inorganic/organic qualitative color reaction tests.",
-        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading", "check_color_reaction"],
-        browser_actions: ["open_practical_simulator", "open_practical_guide"],
+        tools: ["list_practicals", "get_practical_protocol", "calculate_lab_reading", "check_color_reaction", "control_titration_bench"],
+        browser_actions: ["open_practical_simulator", "control_titration_bench", "open_practical_guide"],
       },
       {
         name: "Calculation_Verifier_Agent",
@@ -260,15 +301,20 @@ app.get("/agents/scilab12.network.json", (req, res) => {
       },
       {
         name: "Journal_Scribe_Agent",
-        role: "Formats verified numerical results in the active user language and dispatches WebMCP actions to persist Student Journal notes and navigate interactive benches.",
-        tools: ["record_verified_note", "open_student_journal", "switch_app_language"],
+        role: "Formats verified numerical results in the active user language and dispatches WebMCP/Classroom actions to persist Student Journal notes and sync teacher dashboards.",
+        tools: ["record_verified_note", "submit_classroom_result", "open_student_journal", "switch_app_language"],
         browser_actions: ["record_verified_note", "open_student_journal", "switch_app_language"],
       },
     ],
     tool_bindings: {
+      mcp_streamable_http: `${baseUrl}/mcp`,
       http_execute: `${baseUrl}/api/agent/execute`,
       http_orchestrate: `${baseUrl}/api/agent/orchestrate`,
+      http_orchestrate_stream: `${baseUrl}/api/agent/orchestrate-stream`,
       http_registry: `${baseUrl}/api/agent/tools`,
+      a2a_ping: `${baseUrl}/api/agent/a2a-ping`,
+      classroom_sync: `${baseUrl}/api/classroom`,
+      sdk_module: `${baseUrl}/sdk/scilab12-agent.mjs`,
       browser_webmcp: "navigator.modelContext",
     },
   });
@@ -278,12 +324,12 @@ app.get("/agents/scilab12.network.json", (req, res) => {
 app.get("/.well-known/agent.json", (req, res) => {
   const baseUrl = resolveBaseUrl(req);
   res.json({
-    schema_version: "1.0.0",
+    schema_version: "1.1.0",
     name: "SciLab 12 Agentic Science Lab",
     description:
-      "Open Agentic Web platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, 4-agent STEM workflow orchestration, deterministic lab calculation engines, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
+      "Open Agentic Web & Remote MCP platform for 29 interactive Class 12 Physics & Chemistry virtual practicals, SSE 4-agent STEM workflow orchestration, deep WebMCP apparatus automation, live Classroom Sync, trilingual curriculum access (en/hi/gu), and multimodal Gemini AI tutoring.",
     url: baseUrl,
-    version: "1.3.0",
+    version: "1.4.0",
     creator: {
       name: "Patel Jigar",
       email: "hareshpatel97242@gmail.com",
@@ -291,6 +337,7 @@ app.get("/.well-known/agent.json", (req, res) => {
     },
     supportedLanguages: ["en", "hi", "gu"],
     protocols: [
+      "MCP-Streamable-HTTP/2024-11-05",
       "worldwide-agentic-web-mvp",
       "WebMCP/navigator.modelContext",
       "REST-JSON-Tools",
@@ -298,24 +345,33 @@ app.get("/.well-known/agent.json", (req, res) => {
       "llms.txt",
     ],
     capabilities: {
+      mcpStreamableHttp: true,
+      realTimeSseSwarm: true,
+      classroomLiveSync: true,
       streaming: true,
       multimodalVision: true,
       multiAgentOrchestration: true,
       deterministicLabCalculations: true,
       trilingualParity: true,
       browserWebMcp: true,
-      webMcpToolsCount: 8,
+      webMcpToolsCount: 10,
     },
     endpoints: {
+      mcpServer: `${baseUrl}/mcp`,
       agentManifest: `${baseUrl}/agent-manifest.json`,
       networkDefinition: `${baseUrl}/agents/scilab12.network.json`,
+      a2aPing: `${baseUrl}/api/agent/a2a-ping`,
       toolsRegistry: `${baseUrl}/api/agent/tools`,
       toolsExecute: `${baseUrl}/api/agent/execute`,
       agentOrchestrate: `${baseUrl}/api/agent/orchestrate`,
+      agentOrchestrateStream: `${baseUrl}/api/agent/orchestrate-stream`,
+      classroomApi: `${baseUrl}/api/classroom`,
+      sdkModule: `${baseUrl}/sdk/scilab12-agent.mjs`,
       aiTutorStream: `${baseUrl}/api/assistant/chat-stream`,
       quizGenerate: `${baseUrl}/api/quiz/generate`,
       llmsTxt: `${baseUrl}/llms.txt`,
     },
+    allowed_peers: buildAllowedA2APeers(baseUrl),
     tools: AGENT_TOOL_DEFINITIONS,
   });
 });
@@ -597,6 +653,58 @@ const AGENT_TOOL_DEFINITIONS = [
       required: ["goal"],
     },
   },
+  {
+    name: "control_physics_circuit",
+    description:
+      "Browser WebMCP tool that physically operates the interactive Ohm's Law simulator: auto-wires all 7 breadboard/ammeter/voltmeter cables, sets battery voltage/rheostat position, or sweeps 3 readings onto the V-I graph.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["auto_wire", "set_voltage", "set_rheostat", "record_reading", "run_full_demo"],
+        },
+        targetVoltage: { type: "number" },
+        rheostatPercent: { type: "number" },
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "control_titration_bench",
+    description:
+      "Browser WebMCP tool that physically operates the Chemistry Volumetric Titration bench: pipettes sample into conical flask, adds indicator, drips burette smoothly down to the pale pink endpoint, and logs trials.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["pipette_sample", "add_indicator", "titrate_to_endpoint", "reset_trial"],
+        },
+        recordTrial: { type: "boolean" },
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "submit_classroom_result",
+    description:
+      "Submit verified lab observations, quiz score, or Student Journal summary into a live SciLab 12 Classroom room code synced in real time with teachers.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        roomCode: { type: "string" },
+        studentName: { type: "string" },
+        rollNo: { type: "string" },
+        practicalId: { type: "string" },
+        practicalTitle: { type: "string" },
+        verifiedResult: { type: "string" },
+        quizScore: { type: "string" },
+        journalNote: { type: "string" },
+      },
+      required: ["roomCode", "studentName", "practicalId", "verifiedResult"],
+    },
+  },
 ];
 
 function getServerLocalizedPractical(p: (typeof GSEB_PRACTICALS)[number], lang: SupportedLanguage) {
@@ -643,6 +751,8 @@ app.get("/api/health", (_req, res) => {
     service: "SciLab 12 Virtual Lab Assistant API",
     streaming: true,
     agenticWeb: true,
+    mcpServer: true,
+    classroomSync: true,
     toolsCount: AGENT_TOOL_DEFINITIONS.length,
   });
 });
@@ -972,29 +1082,38 @@ function formatVerifiedJournalNote(
   return `[Auto Agent Swarm Verified] ${practicalTitle} | Formula: ${formula} | Verified Result: ${metricPairs}${colorLine}`;
 }
 
-// Open Agentic Web: 4-Agent STEM Swarm Orchestrator + WebMCP Browser Action Planner
-app.post("/api/agent/orchestrate", async (req, res) => {
+interface OrchestrationStepRecord {
+  stepIndex: number;
+  agentName: string;
+  actionLabel: string;
+  toolName: string;
+  status: "Verified" | "Failed";
+  durationMs: number;
+  inputPayload: Record<string, any>;
+  outputPayload: Record<string, any>;
+}
+
+async function runOrchestrationPipeline(opts: {
+  goal: string;
+  language: SupportedLanguage;
+  onStepStart?: (stepMeta: { stepIndex: number; agentName: string; actionLabel: string; toolName: string; inputPayload: Record<string, any> }) => void;
+  onStepDone?: (step: OrchestrationStepRecord) => void;
+}) {
   const missionStart = Date.now();
-  const body = req.body || {};
-  const goal = String(body.goal || "").trim().slice(0, 1000);
-  const requestedLang = resolveLanguage(body.language || "en");
+  const goal = opts.goal.trim().slice(0, 1000);
+  const requestedLang = opts.language;
 
-  if (!goal) {
-    return res.status(400).json({ success: false, error: "Mission goal is required." });
-  }
-
-  const steps: Array<{
-    stepIndex: number;
-    agentName: string;
-    actionLabel: string;
-    toolName: string;
-    status: "Verified" | "Failed";
-    durationMs: number;
-    inputPayload: Record<string, any>;
-    outputPayload: Record<string, any>;
-  }> = [];
+  const steps: OrchestrationStepRecord[] = [];
 
   // Step 1: SciLab_Front_Coordinator (Gemini ultra-fast structured intent + argument planning)
+  opts.onStepStart?.({
+    stepIndex: 1,
+    agentName: "SciLab_Front_Coordinator",
+    actionLabel: "Route mission, resolve language & delegate lab specialists",
+    toolName: "run_agent_workflow",
+    inputPayload: { goal, requestedLanguage: requestedLang },
+  });
+
   const step1Start = Date.now();
   let plannerMode: "gemini-3.1-flash-lite" | "deterministic_fallback" = "gemini-3.1-flash-lite";
   let plannerModel = "gemini-3.1-flash-lite";
@@ -1147,7 +1266,7 @@ Numeric Extraction Rule:
     plan = deterministicFallbackPlan(goal, requestedLang);
   }
 
-  steps.push({
+  const step1Record: OrchestrationStepRecord = {
     stepIndex: 1,
     agentName: "SciLab_Front_Coordinator",
     actionLabel: "Route mission, resolve language & delegate lab specialists",
@@ -1163,25 +1282,37 @@ Numeric Extraction Rule:
       calculationExperimentType: plan.calculationExperimentType,
       colorTestId: plan.colorTestId || null,
     },
-  });
+  };
+  steps.push(step1Record);
+  opts.onStepDone?.(step1Record);
 
   // Step 2: Domain Specialist Agent (Physics_Simulator_Agent or Chemistry_Titration_Agent)
-  const step2Start = Date.now();
   const specialistAgentName =
     plan.subject === "chemistry" ? "Chemistry_Titration_Agent" : "Physics_Simulator_Agent";
+  const step2ActionLabel =
+    plan.subject === "chemistry"
+      ? "Load reagent protocol & qualitative color reaction"
+      : "Load circuit/optics protocol & apparatus parameters";
+
+  opts.onStepStart?.({
+    stepIndex: 2,
+    agentName: specialistAgentName,
+    actionLabel: step2ActionLabel,
+    toolName: "get_practical_protocol",
+    inputPayload: { practicalId: plan.practicalId, language: plan.targetLanguage },
+  });
+
+  const step2Start = Date.now();
   const protocol = executeGetPracticalProtocol(plan.practicalId, plan.targetLanguage);
   const colorTestResult =
     plan.subject === "chemistry" && plan.colorTestId
       ? executeCheckColorReaction(plan.colorTestId, plan.targetLanguage)
       : null;
 
-  steps.push({
+  const step2Record: OrchestrationStepRecord = {
     stepIndex: 2,
     agentName: specialistAgentName,
-    actionLabel:
-      plan.subject === "chemistry"
-        ? "Load reagent protocol & qualitative color reaction"
-        : "Load circuit/optics protocol & apparatus parameters",
+    actionLabel: step2ActionLabel,
     toolName: colorTestResult ? "get_practical_protocol + check_color_reaction" : "get_practical_protocol",
     status: "Verified",
     durationMs: Math.max(1, Date.now() - step2Start),
@@ -1204,14 +1335,24 @@ Numeric Extraction Rule:
           }
         : {}),
     },
-  });
+  };
+  steps.push(step2Record);
+  opts.onStepDone?.(step2Record);
 
   // Step 3: Calculation_Verifier_Agent (100% deterministic backend math verification)
+  opts.onStepStart?.({
+    stepIndex: 3,
+    agentName: "Calculation_Verifier_Agent",
+    actionLabel: "Verify equation computation with exact SI units",
+    toolName: "calculate_lab_reading",
+    inputPayload: { experimentType: plan.calculationExperimentType, inputs: plan.inputs },
+  });
+
   const step3Start = Date.now();
   const calcVerification = executeCalculateLabReading(plan.calculationExperimentType, plan.inputs);
   const verifiedResult = calcVerification.success ? calcVerification.result : { formula: protocol.formula, status: "protocol_verified" };
 
-  steps.push({
+  const step3Record: OrchestrationStepRecord = {
     stepIndex: 3,
     agentName: "Calculation_Verifier_Agent",
     actionLabel: "Verify equation computation with exact SI units",
@@ -1223,9 +1364,19 @@ Numeric Extraction Rule:
       inputs: plan.inputs,
     },
     outputPayload: verifiedResult,
+  };
+  steps.push(step3Record);
+  opts.onStepDone?.(step3Record);
+
+  // Step 4: Journal_Scribe_Agent (Formats localized observation note & prepares deep WebMCP actions)
+  opts.onStepStart?.({
+    stepIndex: 4,
+    agentName: "Journal_Scribe_Agent",
+    actionLabel: "Compose verified journal record & queue WebMCP apparatus actions",
+    toolName: "record_verified_note + WebMCP",
+    inputPayload: { practicalId: plan.practicalId },
   });
 
-  // Step 4: Journal_Scribe_Agent (Formats localized observation note & prepares WebMCP actions)
   const step4Start = Date.now();
   const formattedNote = formatVerifiedJournalNote(
     plan.targetLanguage,
@@ -1259,6 +1410,23 @@ Numeric Extraction Rule:
       args: { experimentId: plan.practicalId },
       label: `Launch Live Lab: ${plan.practicalId}`,
     });
+    if (plan.practicalId === "ohms_law") {
+      browserActions.push({
+        tool: "control_physics_circuit",
+        args: { action: "run_full_demo", targetVoltage: plan.inputs.voltage || 6.0 },
+        label: "Auto-wire Ohm's Law circuit & plot V-I readings",
+      });
+    } else if (
+      plan.practicalId === "titration_acid_base" ||
+      plan.practicalId === "redox_titration_mohr" ||
+      plan.practicalId === "redox_titration_oxalic"
+    ) {
+      browserActions.push({
+        tool: "control_titration_bench",
+        args: { action: "titrate_to_endpoint", recordTrial: true },
+        label: "Auto-pipette, add indicator & titrate to pale pink endpoint",
+      });
+    }
   }
   if (plan.shouldOpenJournal) {
     browserActions.push({
@@ -1268,10 +1436,10 @@ Numeric Extraction Rule:
     });
   }
 
-  steps.push({
+  const step4Record: OrchestrationStepRecord = {
     stepIndex: 4,
     agentName: "Journal_Scribe_Agent",
-    actionLabel: "Compose verified journal record & queue WebMCP actions",
+    actionLabel: "Compose verified journal record & queue WebMCP apparatus actions",
     toolName: "record_verified_note + WebMCP",
     status: "Verified",
     durationMs: Math.max(1, Date.now() - step4Start),
@@ -1283,9 +1451,11 @@ Numeric Extraction Rule:
       savedNotePreview: formattedNote,
       queuedTools: browserActions.map((b) => b.tool),
     },
-  });
+  };
+  steps.push(step4Record);
+  opts.onStepDone?.(step4Record);
 
-  return res.json({
+  return {
     success: true,
     missionId: `swarm_${Date.now()}`,
     goal,
@@ -1307,7 +1477,68 @@ Numeric Extraction Rule:
     steps,
     browserActions,
     totalDurationMs: Math.max(1, Date.now() - missionStart),
+  };
+}
+
+// Open Agentic Web: 4-Agent STEM Swarm Orchestrator + WebMCP Browser Action Planner
+app.post("/api/agent/orchestrate", async (req, res) => {
+  const body = req.body || {};
+  const goal = String(body.goal || "").trim().slice(0, 1000);
+  const requestedLang = resolveLanguage(body.language || "en");
+
+  if (!goal) {
+    return res.status(400).json({ success: false, error: "Mission goal is required." });
+  }
+
+  try {
+    const payload = await runOrchestrationPipeline({ goal, language: requestedLang });
+    return res.json(payload);
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || "Orchestrator failed." });
+  }
+});
+
+// Open Agentic Web: Real-Time SSE Streaming Multi-Agent Swarm Orchestrator
+app.post("/api/agent/orchestrate-stream", async (req, res) => {
+  const body = req.body || {};
+  const goal = String(body.goal || "").trim().slice(0, 1000);
+  const requestedLang = resolveLanguage(body.language || "en");
+
+  if (!goal) {
+    return res.status(400).json({ success: false, error: "Mission goal is required." });
+  }
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+
+  let closed = false;
+  res.on("close", () => {
+    closed = true;
   });
+
+  const emitSse = (event: string, data: any) => {
+    if (closed || res.writableEnded) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  try {
+    const finalPayload = await runOrchestrationPipeline({
+      goal,
+      language: requestedLang,
+      onStepStart: (stepMeta) => emitSse("step_start", stepMeta),
+      onStepDone: (step) => emitSse("step_done", step),
+    });
+    emitSse("complete", finalPayload);
+  } catch (err: any) {
+    emitSse("error", { success: false, error: err?.message || "Streaming swarm failure" });
+  } finally {
+    if (!res.writableEnded) {
+      res.end();
+    }
+  }
 });
 
 type SupportedLanguage = "gu" | "en" | "hi";
@@ -1885,6 +2116,622 @@ For each question return clean JSON with: question (in English), options (4 opti
   }
 });
 
+// =========================================================================
+// Classroom & Teacher Live Sync API (Express + File Persistence + SSE)
+// =========================================================================
+const CLASSROOM_STORE_PATH = "/tmp/scilab12_classrooms.json";
+
+interface ClassroomSubmission {
+  id: string;
+  studentName: string;
+  rollNo: string;
+  practicalId: string;
+  practicalTitle: string;
+  verifiedResult: string;
+  quizScore?: string;
+  journalNote?: string;
+  submittedAt: string;
+}
+
+interface ClassroomRoom {
+  code: string;
+  teacherName: string;
+  className: string;
+  assignedPracticals: string[];
+  teacherTokenHash: string;
+  createdAt: string;
+  submissions: ClassroomSubmission[];
+}
+
+const classroomsMap = new Map<string, ClassroomRoom>();
+const classroomSseClients = new Map<string, Set<express.Response>>();
+
+function loadClassroomsFromDisk() {
+  try {
+    if (fs.existsSync(CLASSROOM_STORE_PATH)) {
+      const raw = fs.readFileSync(CLASSROOM_STORE_PATH, "utf-8");
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const room of parsed) {
+          if (room?.code) {
+            classroomsMap.set(String(room.code).toUpperCase(), room);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("Classroom disk cache read skipped:", err);
+  }
+}
+
+function saveClassroomsToDisk() {
+  try {
+    const serialized = JSON.stringify(Array.from(classroomsMap.values()), null, 2);
+    fs.writeFileSync(CLASSROOM_STORE_PATH, serialized, "utf-8");
+  } catch (err) {
+    console.warn("Classroom disk persistence skipped:", err);
+  }
+}
+
+loadClassroomsFromDisk();
+
+// Seed a clean sample demo room only if none exists so first-time judges can join immediately if desired
+if (!classroomsMap.has("PHY12A")) {
+  const demoTokenHash = crypto.createHash("sha256").update("scilab12-demo-teacher").digest("hex");
+  classroomsMap.set("PHY12A", {
+    code: "PHY12A",
+    teacherName: "Patel Jigar",
+    className: "Class 12 Science — Physics & Chemistry Virtual Lab",
+    assignedPracticals: ["ohms_law", "redox_titration_mohr", "prism_deviation"],
+    teacherTokenHash: demoTokenHash,
+    createdAt: new Date().toISOString(),
+    submissions: [],
+  });
+  saveClassroomsToDisk();
+}
+
+function sanitizePublicRoom(room: ClassroomRoom) {
+  return {
+    code: room.code,
+    teacherName: room.teacherName,
+    className: room.className,
+    assignedPracticals: room.assignedPracticals,
+    createdAt: room.createdAt,
+    submissions: room.submissions,
+  };
+}
+
+function broadcastClassroomEvent(roomCode: string, event: string, data: any) {
+  const clients = classroomSseClients.get(roomCode);
+  if (!clients || clients.size === 0) return;
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of clients) {
+    try {
+      client.write(payload);
+    } catch {
+      clients.delete(client);
+    }
+  }
+}
+
+function appendClassroomSubmission(roomCode: string, payload: Record<string, any>) {
+  const code = String(roomCode || "").trim().toUpperCase();
+  const room = classroomsMap.get(code);
+  if (!room) {
+    return { ok: false as const, status: 404, error: `Classroom code "${code}" not found.` };
+  }
+
+  const studentName = String(payload.studentName || "").trim().slice(0, 80);
+  const rollNo = String(payload.rollNo || "01").trim().slice(0, 30);
+  const practicalId = String(payload.practicalId || "ohms_law").trim().slice(0, 60);
+  const practicalTitle = String(payload.practicalTitle || practicalId).trim().slice(0, 160);
+  const verifiedResult = String(payload.verifiedResult || "").trim().slice(0, 400);
+  const quizScore = payload.quizScore !== undefined ? String(payload.quizScore).trim().slice(0, 40) : undefined;
+  const journalNote = payload.journalNote ? String(payload.journalNote).trim().slice(0, 600) : undefined;
+
+  if (!studentName || !verifiedResult) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: "studentName and verifiedResult are required.",
+    };
+  }
+
+  const submission: ClassroomSubmission = {
+    id: `sub_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+    studentName,
+    rollNo,
+    practicalId,
+    practicalTitle,
+    verifiedResult,
+    ...(quizScore ? { quizScore } : {}),
+    ...(journalNote ? { journalNote } : {}),
+    submittedAt: new Date().toISOString(),
+  };
+
+  room.submissions = [submission, ...room.submissions].slice(0, 100);
+  saveClassroomsToDisk();
+  broadcastClassroomEvent(code, "submission_added", {
+    code,
+    submission,
+    totalSubmissions: room.submissions.length,
+  });
+
+  return { ok: true as const, room: sanitizePublicRoom(room), submission };
+}
+
+app.get("/api/classroom", (_req, res) => {
+  res.json({
+    success: true,
+    activeRoomsCount: classroomsMap.size,
+    rooms: Array.from(classroomsMap.values()).map((r) => ({
+      code: r.code,
+      className: r.className,
+      teacherName: r.teacherName,
+      submissionCount: r.submissions.length,
+      assignedCount: r.assignedPracticals.length,
+    })),
+  });
+});
+
+app.post("/api/classroom/create", (req, res) => {
+  const body = req.body || {};
+  const teacherName = String(body.teacherName || "").trim().slice(0, 80);
+  const className = String(body.className || "").trim().slice(0, 120);
+  const rawCode = String(body.roomCode || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+
+  if (!teacherName || !className) {
+    return res.status(400).json({ success: false, error: "teacherName and className are required." });
+  }
+
+  let code = rawCode;
+  if (code) {
+    if (!/^[A-Z0-9]{4,10}$/.test(code)) {
+      return res.status(400).json({ success: false, error: "roomCode must be 4-10 uppercase alphanumeric characters." });
+    }
+    if (classroomsMap.has(code)) {
+      return res.status(409).json({ success: false, error: `Room code ${code} already exists.` });
+    }
+  } else {
+    do {
+      code = `SCI${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+    } while (classroomsMap.has(code));
+  }
+
+  const assignedPracticals = Array.isArray(body.assignedPracticals)
+    ? body.assignedPracticals
+        .map((id: any) => String(id))
+        .filter((id: string) => VALID_PRACTICAL_IDS.has(id as any))
+        .slice(0, 15)
+    : ["ohms_law", "redox_titration_mohr"];
+
+  const teacherToken = crypto.randomBytes(16).toString("hex");
+  const teacherTokenHash = crypto.createHash("sha256").update(teacherToken).digest("hex");
+
+  const room: ClassroomRoom = {
+    code,
+    teacherName,
+    className,
+    assignedPracticals: assignedPracticals.length > 0 ? assignedPracticals : ["ohms_law"],
+    teacherTokenHash,
+    createdAt: new Date().toISOString(),
+    submissions: [],
+  };
+
+  classroomsMap.set(code, room);
+  saveClassroomsToDisk();
+
+  return res.status(201).json({
+    success: true,
+    teacherToken,
+    room: sanitizePublicRoom(room),
+  });
+});
+
+app.get("/api/classroom/:code", (req, res) => {
+  const code = String(req.params.code || "").trim().toUpperCase();
+  const room = classroomsMap.get(code);
+  if (!room) {
+    return res.status(404).json({ success: false, error: `Classroom ${code} not found.` });
+  }
+  return res.json({ success: true, room: sanitizePublicRoom(room) });
+});
+
+app.post("/api/classroom/:code/submit", (req, res) => {
+  const outcome = appendClassroomSubmission(req.params.code, req.body || {});
+  if (!outcome.ok) {
+    return res.status(outcome.status).json({ success: false, error: outcome.error });
+  }
+  return res.status(201).json({
+    success: true,
+    submission: outcome.submission,
+    room: outcome.room,
+  });
+});
+
+app.patch("/api/classroom/:code/assignments", (req, res) => {
+  const code = String(req.params.code || "").trim().toUpperCase();
+  const room = classroomsMap.get(code);
+  if (!room) {
+    return res.status(404).json({ success: false, error: `Classroom ${code} not found.` });
+  }
+  const providedToken = String(req.headers["x-teacher-token"] || req.body?.teacherToken || "");
+  if (!providedToken) {
+    return res.status(401).json({ success: false, error: "Teacher token required." });
+  }
+  const providedHash = crypto.createHash("sha256").update(providedToken).digest();
+  const expectedHash = Buffer.from(room.teacherTokenHash, "hex");
+  if (providedHash.length !== expectedHash.length || !crypto.timingSafeEqual(providedHash, expectedHash)) {
+    return res.status(403).json({ success: false, error: "Invalid teacher token." });
+  }
+
+  const nextPracticals = Array.isArray(req.body?.assignedPracticals)
+    ? req.body.assignedPracticals.map(String).filter((id: string) => VALID_PRACTICAL_IDS.has(id as any)).slice(0, 15)
+    : room.assignedPracticals;
+
+  room.assignedPracticals = nextPracticals;
+  saveClassroomsToDisk();
+  broadcastClassroomEvent(code, "room_updated", sanitizePublicRoom(room));
+
+  return res.json({ success: true, room: sanitizePublicRoom(room) });
+});
+
+app.get("/api/classroom/:code/stream", (req, res) => {
+  const code = String(req.params.code || "").trim().toUpperCase();
+  const room = classroomsMap.get(code);
+  if (!room) {
+    return res.status(404).json({ success: false, error: `Classroom ${code} not found.` });
+  }
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+
+  let set = classroomSseClients.get(code);
+  if (!set) {
+    set = new Set();
+    classroomSseClients.set(code, set);
+  }
+  set.add(res);
+
+  res.write(`event: snapshot\ndata: ${JSON.stringify(sanitizePublicRoom(room))}\n\n`);
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(`: keepalive\n\n`);
+    } catch {
+      clearInterval(keepAlive);
+    }
+  }, 25000);
+
+  req.on("close", () => {
+    clearInterval(keepAlive);
+    set?.delete(res);
+  });
+});
+
+// =========================================================================
+// Cross-Site A2A Peer Verifier (/api/agent/a2a-ping) with SSRF Defense
+// =========================================================================
+function isPrivateOrBlockedIp(ip: string): boolean {
+  const normalized = ip.toLowerCase();
+  if (
+    normalized === "::1" ||
+    normalized === "0:0:0:0:0:0:0:1" ||
+    normalized.startsWith("fc") ||
+    normalized.startsWith("fd") ||
+    normalized.startsWith("fe80:")
+  ) {
+    return true;
+  }
+  const v4 = normalized.startsWith("::ffff:") ? normalized.slice(7) : normalized;
+  const parts = v4.split(".").map(Number);
+  if (parts.length === 4 && parts.every((n) => !Number.isNaN(n) && n >= 0 && n <= 255)) {
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+app.post("/api/agent/a2a-ping", async (req, res) => {
+  const startedAt = Date.now();
+  const rawUrl = String(req.body?.peerUrl || "").trim();
+  if (!rawUrl) {
+    return res.status(400).json({ success: false, reachable: false, error: "peerUrl is required." });
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return res.status(400).json({ success: false, reachable: false, error: "Invalid peerUrl format." });
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return res.status(400).json({ success: false, reachable: false, error: "Only http/https protocols are allowed." });
+  }
+
+  const baseUrl = resolveBaseUrl(req);
+  const requestHost = req.get("host") || "";
+  const isSelfDiscoveryPath =
+    parsed.pathname === "/.well-known/agent.json" ||
+    parsed.pathname === "/agent-manifest.json" ||
+    parsed.pathname === "/agents/scilab12.network.json";
+  // Safe self-verification shortcut when pinging this same app's Agent Card / Manifest
+  if ((rawUrl.startsWith(baseUrl) || (requestHost && parsed.host === requestHost)) && isSelfDiscoveryPath) {
+    const localCard = buildAgentManifestPayload(baseUrl);
+    return res.json({
+      success: true,
+      reachable: true,
+      mode: "local_verified_node",
+      peerUrl: rawUrl,
+      roundTripMs: Math.max(1, Date.now() - startedAt),
+      agentName: localCard.site.name,
+      schemaVersion: localCard.schema_version,
+      protocols: localCard.networks[0].protocols,
+      toolsCount: localCard.tools.length,
+    });
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal") ||
+    isPrivateOrBlockedIp(hostname)
+  ) {
+    return res.status(403).json({
+      success: false,
+      reachable: false,
+      error: "Blocked private/loopback host for SSRF protection.",
+    });
+  }
+
+  try {
+    const resolved = await dns.promises.lookup(hostname);
+    if (isPrivateOrBlockedIp(resolved.address)) {
+      return res.status(403).json({
+        success: false,
+        reachable: false,
+        error: "Resolved address belongs to a protected private network.",
+      });
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const upstream = await fetch(parsed.toString(), {
+      method: "GET",
+      headers: { Accept: "application/json, text/plain" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const text = await upstream.text();
+    const trimmed = text.slice(0, 524288);
+    let parsedBody: any = null;
+    try {
+      parsedBody = JSON.parse(trimmed);
+    } catch {
+      parsedBody = null;
+    }
+
+    return res.json({
+      success: upstream.ok,
+      reachable: upstream.ok,
+      statusCode: upstream.status,
+      peerUrl: parsed.toString(),
+      roundTripMs: Math.max(1, Date.now() - startedAt),
+      agentName: parsedBody?.name || parsedBody?.site?.name || hostname,
+      schemaVersion: parsedBody?.schema_version || parsedBody?.version || "unknown",
+      protocols: parsedBody?.protocols || parsedBody?.networks?.[0]?.protocols || [],
+      toolsCount: Array.isArray(parsedBody?.tools) ? parsedBody.tools.length : 0,
+      sample: parsedBody ? { name: parsedBody.name || parsedBody.site?.name, endpoints: parsedBody.endpoints } : trimmed.slice(0, 240),
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      success: false,
+      reachable: false,
+      peerUrl: parsed.toString(),
+      roundTripMs: Math.max(1, Date.now() - startedAt),
+      error: err?.name === "AbortError" ? "Peer A2A request timed out (5000ms)." : err?.message || "Peer fetch failed.",
+    });
+  }
+});
+
+// =========================================================================
+// True Remote Streamable HTTP JSON-RPC 2.0 MCP Server (/mcp)
+// =========================================================================
+app.get("/mcp", (req, res) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.json({
+    protocol: "MCP Streamable HTTP",
+    protocolVersion: "2024-11-05",
+    serverInfo: {
+      name: "scilab12-mcp-server",
+      version: "1.4.0",
+    },
+    endpoint: `${baseUrl}/mcp`,
+    supportedMethods: ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"],
+    toolsCount: AGENT_TOOL_DEFINITIONS.length,
+    claudeDesktopConfig: {
+      mcpServers: {
+        scilab12: {
+          type: "http",
+          url: `${baseUrl}/mcp`,
+        },
+      },
+    },
+  });
+});
+
+app.post("/mcp", async (req, res) => {
+  const rpc = req.body;
+  if (!rpc || rpc.jsonrpc !== "2.0" || typeof rpc.method !== "string") {
+    return res.status(400).json({
+      jsonrpc: "2.0",
+      id: rpc?.id ?? null,
+      error: { code: -32600, message: "Invalid JSON-RPC 2.0 Request" },
+    });
+  }
+
+  const { id, method, params = {} } = rpc;
+
+  if (method === "notifications/initialized") {
+    return res.status(202).end();
+  }
+
+  if (method === "initialize") {
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        protocolVersion: "2024-11-05",
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "scilab12-mcp-server", version: "1.4.0" },
+        instructions:
+          "SciLab 12 Remote MCP Server exposes Class 12 Physics & Chemistry protocol lookup, deterministic SI equation calculations, chemical reaction rules, multi-agent workflow orchestration, and live Classroom submission.",
+      },
+    });
+  }
+
+  if (method === "ping") {
+    return res.json({ jsonrpc: "2.0", id, result: {} });
+  }
+
+  if (method === "tools/list") {
+    return res.json({
+      jsonrpc: "2.0",
+      id,
+      result: { tools: AGENT_TOOL_DEFINITIONS },
+    });
+  }
+
+  if (method === "tools/call") {
+    const toolName = String(params?.name || "");
+    const args = (params?.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, any>;
+    const lang = resolveLanguage(args.language || "en");
+
+    try {
+      let toolPayload: any;
+
+      if (toolName === "list_practicals") {
+        const items = executeListPracticals(args, lang);
+        toolPayload = { status: "ok", language: lang, count: items.length, practicals: items };
+      } else if (toolName === "get_practical_protocol") {
+        toolPayload = executeGetPracticalProtocol(String(args.practicalId || "ohms_law"), lang);
+      } else if (toolName === "check_color_reaction") {
+        toolPayload = executeCheckColorReaction(String(args.testId || ""), lang);
+      } else if (toolName === "calculate_lab_reading") {
+        const exp = String(args.experimentType || "ohms_law");
+        const calc = executeCalculateLabReading(exp, args.inputs || {});
+        if ("error" in calc) {
+          return res.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [{ type: "text", text: JSON.stringify({ error: calc.error }) }],
+              isError: true,
+            },
+          });
+        }
+        toolPayload = { experimentType: exp, ...calc.result };
+      } else if (toolName === "run_agent_workflow") {
+        const goal = String(args.goal || "").trim();
+        if (!goal) {
+          return res.json({
+            jsonrpc: "2.0",
+            id,
+            result: { content: [{ type: "text", text: "goal is required" }], isError: true },
+          });
+        }
+        toolPayload = await runOrchestrationPipeline({ goal, language: lang });
+      } else if (toolName === "submit_classroom_result") {
+        const outcome = appendClassroomSubmission(args.roomCode, args);
+        if (!outcome.ok) {
+          return res.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [{ type: "text", text: JSON.stringify({ error: outcome.error }) }],
+              isError: true,
+            },
+          });
+        }
+        toolPayload = { submitted: true, submission: outcome.submission };
+      } else if (
+        toolName === "open_practical_simulator" ||
+        toolName === "open_practical_guide" ||
+        toolName === "switch_app_language" ||
+        toolName === "open_student_journal" ||
+        toolName === "record_verified_note" ||
+        toolName === "control_physics_circuit" ||
+        toolName === "control_titration_bench"
+      ) {
+        const baseUrl = resolveBaseUrl(req);
+        const deepLinkExp = args.experimentId || args.practicalId || "ohms_law";
+        toolPayload = {
+          status: "delegated_to_browser_webmcp",
+          tool: toolName,
+          arguments: args,
+          browserDeepLink: `${baseUrl}/?exp=${encodeURIComponent(String(deepLinkExp))}`,
+          message: `Execute "${toolName}" inside an open SciLab 12 WebMCP browser tab via navigator.modelContext or window.__SCILAB12_AGENT_BRIDGE__.execute().`,
+        };
+      } else {
+        return res.json({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32601, message: `Unknown MCP tool: ${toolName}` },
+        });
+      }
+
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(toolPayload, null, 2) }],
+          isError: false,
+        },
+      });
+    } catch (err: any) {
+      return res.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          content: [{ type: "text", text: err?.message || "Tool execution failed" }],
+          isError: true,
+        },
+      });
+    }
+  }
+
+  return res.json({
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32601, message: `Method not found: ${method}` },
+  });
+});
+
+// =========================================================================
+// Open-Source Zero-Dependency JavaScript/ESM SDK (/sdk/scilab12-agent.mjs)
+// =========================================================================
+app.get("/sdk/scilab12-agent.mjs", (_req, res) => {
+  const sdkFilePath = path.join(process.cwd(), "sdk", "scilab12-agent.mjs");
+  res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  if (fs.existsSync(sdkFilePath)) {
+    return res.sendFile(sdkFilePath);
+  }
+  return res.status(404).send("// SDK module not found on server");
+});
 
 // Start Express and Vite
 async function startServer() {

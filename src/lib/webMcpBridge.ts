@@ -338,6 +338,81 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
         };
       },
     },
+    {
+      name: 'control_physics_circuit',
+      description:
+        "Physically operate the Ohm's Law interactive bench: auto-wire all 7 circuit cables, set battery voltage/rheostat position, record readings, or sweep 3 live V-I points onto the graph.",
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['auto_wire', 'set_voltage', 'set_rheostat', 'record_reading', 'run_full_demo'],
+            description: 'Physical circuit automation action.',
+          },
+          targetVoltage: {
+            type: 'number',
+            description: 'Optional battery DC voltage (2V to 12V).',
+          },
+          rheostatPercent: {
+            type: 'number',
+            description: 'Optional rheostat slider percent (0 to 100).',
+          },
+        },
+        required: ['action'],
+      },
+      execute: (args) => {
+        const command = {
+          target: 'ohms_law' as const,
+          action: String(args.action || 'run_full_demo'),
+          targetVoltage: typeof args.targetVoltage === 'number' ? args.targetVoltage : undefined,
+          rheostatPercent: typeof args.rheostatPercent === 'number' ? args.rheostatPercent : undefined,
+          issuedAt: Date.now(),
+          expiresAt: Date.now() + 20000,
+        };
+        dispatchSimulatorCommand(command);
+        return {
+          dispatched: true,
+          target: 'ohms_law',
+          action: command.action,
+        };
+      },
+    },
+    {
+      name: 'control_titration_bench',
+      description:
+        'Physically operate the volumetric Chemistry Titration lab bench: pipette sample into conical flask, add indicator, smoothly drip burette down to the pale pink endpoint, and record a verified trial.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['pipette_sample', 'add_indicator', 'titrate_to_endpoint', 'reset_trial'],
+            description: 'Physical glassware automation action.',
+          },
+          recordTrial: {
+            type: 'boolean',
+            description: 'Whether to save the completed endpoint trial into the Observation Table.',
+          },
+        },
+        required: ['action'],
+      },
+      execute: (args) => {
+        const command = {
+          target: 'titration' as const,
+          action: String(args.action || 'titrate_to_endpoint'),
+          recordTrial: args.recordTrial !== false,
+          issuedAt: Date.now(),
+          expiresAt: Date.now() + 20000,
+        };
+        dispatchSimulatorCommand(command);
+        return {
+          dispatched: true,
+          target: 'titration',
+          action: command.action,
+        };
+      },
+    },
   ];
 
   lastRegisteredTools = tools;
@@ -371,7 +446,7 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
       // Also expose clean read-only window inspection handle for judges & testing
       (window as any).__SCILAB12_AGENT_BRIDGE__ = {
         standard: 'Open Agentic Web / WebMCP',
-        version: '1.1.0',
+        version: '1.4.0',
         toolsCount: tools.length,
         tools: tools.map(({ name, description, inputSchema }) => ({
           name,
@@ -386,4 +461,34 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
   }
 
   return tools;
+}
+
+export interface SimulatorControlCommand {
+  target: 'ohms_law' | 'titration';
+  action: string;
+  targetVoltage?: number;
+  rheostatPercent?: number;
+  recordTrial?: boolean;
+  issuedAt: number;
+  expiresAt: number;
+}
+
+export function dispatchSimulatorCommand(command: SimulatorControlCommand) {
+  if (typeof window === 'undefined') return;
+  (window as any).__SCILAB12_PENDING_SIM_CMD__ = command;
+  window.dispatchEvent(new CustomEvent('scilab:sim-control', { detail: command }));
+}
+
+export function consumePendingSimulatorCommand(
+  target: 'ohms_law' | 'titration'
+): SimulatorControlCommand | null {
+  if (typeof window === 'undefined') return null;
+  const cmd = (window as any).__SCILAB12_PENDING_SIM_CMD__ as SimulatorControlCommand | undefined;
+  if (!cmd || cmd.target !== target) return null;
+  if (Date.now() > cmd.expiresAt) {
+    (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+    return null;
+  }
+  (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+  return cmd;
 }

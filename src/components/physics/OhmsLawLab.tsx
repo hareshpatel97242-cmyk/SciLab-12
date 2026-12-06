@@ -20,6 +20,7 @@ import confetti from 'canvas-confetti';
 import { AnalogMeter } from '../common/AnalogMeter';
 import { OhmObservation, Wire } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
 
 interface TerminalDef {
   id: string;
@@ -352,6 +353,110 @@ export const OhmsLawLab: React.FC = () => {
     if (den === 0) return null;
     return Number((num / den).toFixed(2));
   }, [observations]);
+
+  // WebMCP Autonomous Apparatus Listener (control_physics_circuit)
+  const sweepTimersRef = React.useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => {
+    const clearSweepTimers = () => {
+      sweepTimersRef.current.forEach((id) => clearTimeout(id));
+      sweepTimersRef.current = [];
+    };
+
+    const runCommand = (cmd: SimulatorControlCommand) => {
+      if (cmd.target !== 'ohms_law') return;
+      clearSweepTimers();
+
+      if (cmd.action === 'auto_wire') {
+        handleAutoWire();
+        setIsBatteryOn(true);
+        setIsKeyPlugged(true);
+        return;
+      }
+
+      if (cmd.action === 'set_voltage' && typeof cmd.targetVoltage === 'number') {
+        const clampedV = Math.min(12, Math.max(2, Math.round(cmd.targetVoltage)));
+        setBatteryVoltage(clampedV);
+        return;
+      }
+
+      if (cmd.action === 'set_rheostat' && typeof cmd.rheostatPercent === 'number') {
+        setRheostatPosition(Math.min(100, Math.max(0, cmd.rheostatPercent)));
+        return;
+      }
+
+      if (cmd.action === 'record_reading') {
+        handleAddObservation();
+        return;
+      }
+
+      if (cmd.action === 'run_full_demo') {
+        const vBatt = Math.min(12, Math.max(2, Number(cmd.targetVoltage || batteryVoltage || 6)));
+        handleAutoWire();
+        setBatteryVoltage(vBatt);
+        setIsBatteryOn(true);
+        setIsKeyPlugged(true);
+        setToastMsg(
+          tr(
+            'WebMCP ઓટોપાઇલટ: 7 વાયર જોડીને 3 V-I રીડિંગ્સ પ્લોટ થઈ રહ્યા છે...',
+            'WebMCP Autopilot: Auto-wired 7 terminals — sweeping rheostat for 3 V-I points...',
+            'WebMCP ऑटोपायलट: 7 तार जोड़कर 3 V-I रीडिंग प्लॉट की जा रही हैं...'
+          )
+        );
+
+        const sweepPositions = [20, 50, 80];
+        const locale = language === 'en' ? 'en-US' : language === 'hi' ? 'hi-IN' : 'gu-IN';
+
+        sweepPositions.forEach((pos, idx) => {
+          const timer = setTimeout(() => {
+            setRheostatPosition(pos);
+            const rheoR = (pos / 100) * 25.0;
+            const totalR = resistorValue + rheoR + 0.6;
+            const iVal = Number((vBatt / totalR).toFixed(3));
+            const vVal = Number((iVal * resistorValue).toFixed(3));
+            const rVal = iVal > 0 ? Number((vVal / iVal).toFixed(2)) : resistorValue;
+            setObservations((prev) => [
+              ...prev,
+              {
+                id: `obs_mcp_${Date.now()}_${idx}`,
+                srNo: prev.length + 1,
+                voltage: vVal,
+                current: iVal,
+                resistance: rVal,
+                timestamp: new Date().toLocaleTimeString(locale),
+              },
+            ]);
+            if (idx === sweepPositions.length - 1) {
+              setToastMsg(
+                tr(
+                  'WebMCP ઓટોપાઇલટ પૂર્ણ: 3 વેરિફાઇડ રીડિંગ્સ V-I ગ્રાફમાં પ્લોટ થયા!',
+                  'WebMCP Autopilot complete: 3 verified V-I points plotted on graph!',
+                  'WebMCP ऑटोपायलट पूर्ण: 3 सत्यापित रीडिंग V-I ग्राफ़ में प्लॉट हो गईं!'
+                )
+              );
+              setTimeout(() => setToastMsg(null), 3500);
+            }
+          }, (idx + 1) * 480);
+          sweepTimersRef.current.push(timer);
+        });
+      }
+    };
+
+    const pending = consumePendingSimulatorCommand('ohms_law');
+    if (pending) runCommand(pending);
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<SimulatorControlCommand>).detail;
+      if (detail?.target === 'ohms_law') {
+        (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+        runCommand(detail);
+      }
+    };
+    window.addEventListener('scilab:sim-control', onEvent);
+    return () => {
+      clearSweepTimers();
+      window.removeEventListener('scilab:sim-control', onEvent);
+    };
+  }, [resistorValue, batteryVoltage, language]);
 
   return (
     <div className="space-y-6 pb-12">

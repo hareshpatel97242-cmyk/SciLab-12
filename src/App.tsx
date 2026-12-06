@@ -37,6 +37,7 @@ import { PrivacyPolicyModal } from './components/common/PrivacyPolicyModal';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { LanguageSelectorModal } from './components/common/LanguageSelectorModal';
 import { registerSciLabWebMcpTools } from './lib/webMcpBridge';
+import { ClassroomHubModal } from './components/classroom/ClassroomHubModal';
 
 const CHEMISTRY_EXP_IDS = new Set([
   'titration_acid_base',
@@ -100,6 +101,11 @@ function AppContent() {
   const [isHackathonModalOpen, setIsHackathonModalOpen] = useState<boolean>(false);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
+  const initialRoomParam = React.useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase() || '';
+  }, []);
+  const [isClassroomHubOpen, setIsClassroomHubOpen] = useState<boolean>(() => Boolean(initialRoomParam));
 
   // Selected practical in Assistant
   const [selectedPracticalId, setSelectedPracticalId] = useState<string>(initialRoute.experiment);
@@ -339,6 +345,13 @@ function AppContent() {
         <PrivacyPolicyModal
           isOpen={isPrivacyOpen}
           onClose={() => setIsPrivacyOpen(false)}
+        />
+
+        {/* Classroom Live Sync & Teacher Dashboard Modal (auto-opens when ?room=CODE is shared) */}
+        <ClassroomHubModal
+          isOpen={isClassroomHubOpen}
+          onClose={() => setIsClassroomHubOpen(false)}
+          initialRoomCode={initialRoomParam}
         />
 
         {/* Offline Connectivity Indicator */}

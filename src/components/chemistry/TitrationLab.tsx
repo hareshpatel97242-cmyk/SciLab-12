@@ -17,6 +17,7 @@ import {
 import confetti from 'canvas-confetti';
 import { TitrationObservation } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { consumePendingSimulatorCommand, SimulatorControlCommand } from '../../lib/webMcpBridge';
 
 export type TitrationPracticalId =
   | 'titration_acid_base'
@@ -601,6 +602,110 @@ export const TitrationLab: React.FC<TitrationLabProps> = ({ practicalId = 'titra
   })();
 
   const calculatedMolarity = concordantReading > 0 ? modeConfig.computeUnknownMolarity(concordantReading) : 0;
+
+  // WebMCP Autonomous Glassware & Burette Listener (control_titration_bench)
+  const autoTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => {
+    const clearAutoTimers = () => {
+      autoTimersRef.current.forEach((id) => clearTimeout(id));
+      autoTimersRef.current = [];
+    };
+
+    const runCommand = (cmd: SimulatorControlCommand) => {
+      if (cmd.target !== 'titration') return;
+      clearAutoTimers();
+
+      if (cmd.action === 'reset_trial') {
+        handleResetForNextTrial();
+        return;
+      }
+
+      if (cmd.action === 'pipette_sample') {
+        setHasAcidInFlask(true);
+        setStep(2);
+        return;
+      }
+
+      if (cmd.action === 'add_indicator') {
+        setHasAcidInFlask(true);
+        setHasIndicatorInFlask(true);
+        setIndicatorDropCount(2);
+        setStep(3);
+        return;
+      }
+
+      if (cmd.action === 'titrate_to_endpoint') {
+        setFlowRate('off');
+        setHasAcidInFlask(true);
+        setStep(2);
+        setToastMsg({
+          text: tr(
+            'WebMCP ઓટોપાઇલટ: 10ml દ્રાવણ પીપેટ કરીને આછા ગુલાબી અંતિમ બિંદુ સુધી ટાઇટ્રેશન...',
+            'WebMCP Autopilot: Pipetting 10 mL sample and titrating smoothly to pale pink endpoint...',
+            'WebMCP ऑटोपायलट: 10 mL विलयन लेकर हल्के गुलाबी अंतिम बिंदु तक अनुमापन...'
+          ),
+          isError: false,
+        });
+
+        const t1 = setTimeout(() => {
+          setHasIndicatorInFlask(true);
+          setIndicatorDropCount(2);
+          setStep(3);
+        }, 350);
+
+        const targetEnd = endpointVolume || 10.0;
+        const checkpoints = [2.5, 5.5, 8.2, 9.5, targetEnd];
+        checkpoints.forEach((vol, idx) => {
+          const timer = setTimeout(() => {
+            setBuretteReading(Number(vol.toFixed(2)));
+            if (idx === checkpoints.length - 1 && cmd.recordTrial !== false) {
+              const recordTimer = setTimeout(() => {
+                setTrials((prev) => [
+                  ...prev,
+                  {
+                    id: `trial_mcp_${Date.now()}`,
+                    trialNo: prev.length + 1,
+                    initialReading: 0.0,
+                    finalReading: Number(targetEnd.toFixed(2)),
+                    volumeUsed: Number(targetEnd.toFixed(2)),
+                    isConcordant: prev.length > 0,
+                  },
+                ]);
+                setToastMsg({
+                  text: tr(
+                    `WebMCP ટાઇટ્રેશન પૂર્ણ! અંતિમ બિંદુ ${targetEnd.toFixed(1)} ml પર કાયમી આછો ગુલાબી રંગ.`,
+                    `WebMCP Titration Complete! Endpoint achieved at ${targetEnd.toFixed(1)} mL.`,
+                    `WebMCP अनुमापन पूर्ण! ${targetEnd.toFixed(1)} mL पर स्थायी हल्का गुलाबी रंग।`
+                  ),
+                  isError: false,
+                });
+                setTimeout(() => setToastMsg(null), 3500);
+              }, 450);
+              autoTimersRef.current.push(recordTimer);
+            }
+          }, 700 + idx * 320);
+          autoTimersRef.current.push(timer);
+        });
+        autoTimersRef.current.push(t1);
+      }
+    };
+
+    const pending = consumePendingSimulatorCommand('titration');
+    if (pending) runCommand(pending);
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<SimulatorControlCommand>).detail;
+      if (detail?.target === 'titration') {
+        (window as any).__SCILAB12_PENDING_SIM_CMD__ = null;
+        runCommand(detail);
+      }
+    };
+    window.addEventListener('scilab:sim-control', onEvent);
+    return () => {
+      clearAutoTimers();
+      window.removeEventListener('scilab:sim-control', onEvent);
+    };
+  }, [mode, endpointVolume]);
 
   return (
     <div className="space-y-6 pb-12">

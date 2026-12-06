@@ -4,6 +4,7 @@ import {
   Trash2,
   Download,
   User,
+  Users,
   CheckCircle,
   Sparkles,
   Mic,
@@ -24,6 +25,7 @@ import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { useLanguage } from '../../context/LanguageContext';
 import { appStorage } from '../../lib/storage';
 import { downloadHtmlSafely } from '../../utils/printHelper';
+import { ClassroomHubModal } from '../classroom/ClassroomHubModal';
 
 export const StudentJournal: React.FC = () => {
   const { t, language } = useLanguage();
@@ -51,6 +53,7 @@ export const StudentJournal: React.FC = () => {
   const [copiedNoteId, setCopiedNoteId] = useState<string | null>(null);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState<boolean>(true);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [isClassroomOpen, setIsClassroomOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -263,6 +266,13 @@ export const StudentJournal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setIsClassroomOpen(true)}
+              className="text-xs bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>{tr('લાઈવ ક્લાસરૂમ સિંક', 'Classroom Live Sync', 'लाइव क्लासरूम सिंक')}</span>
+            </button>
             <button
               onClick={handleSaveProfile}
               className="text-xs bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-2 rounded-xl transition shadow cursor-pointer"
@@ -763,6 +773,18 @@ export const StudentJournal: React.FC = () => {
         </div>
 
       </div>
+
+      <ClassroomHubModal
+        isOpen={isClassroomOpen}
+        onClose={() => setIsClassroomOpen(false)}
+        defaultStudentName={studentName}
+        defaultRollNo={rollNo}
+        defaultVerifiedSummary={
+          meanOhmR !== '--'
+            ? `Ohm's Law Mean R = ${meanOhmR} Ω | Concordant Titration V = ${concordantNaOH} mL`
+            : `SciLab 12 Journal Record — ${studentName}`
+        }
+      />
     </div>
   );
 };

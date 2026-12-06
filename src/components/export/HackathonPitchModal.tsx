@@ -28,6 +28,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { printHtmlSafely } from '../../utils/printHelper';
 import { executeWebMcpTool, getRegisteredWebMcpTools } from '../../lib/webMcpBridge';
 import { AgentSwarmConsole } from '../agentic/AgentSwarmConsole';
+import { ClassroomHubModal } from '../classroom/ClassroomHubModal';
 
 interface HackathonPitchModalProps {
   isOpen: boolean;
@@ -36,36 +37,24 @@ interface HackathonPitchModalProps {
 }
 
 const DEVPOST_SUBMISSION_MARKDOWN = `## Inspiration
-Over 70% of resource-constrained high schools lack expensive Physics equipment (potentiometers, optical benches, photoelectric vacuum chambers) and Chemistry reagents, leaving millions of learners to memorize formulas without hands-on experimentation. At the same time, today's web browsers and autonomous AI agents cannot meaningfully inspect or operate interactive science labs because traditional educational SPAs hide everything inside opaque canvas/DOM interactions.
+Over 70% of resource-constrained schools lack expensive Physics apparatus (potentiometers, optical benches, photoelectric chambers) and fresh Chemistry reagents. Meanwhile, most virtual STEM labs isolate interactive simulations inside opaque DOM elements where AI agents, IDEs, and teachers cannot inspect, control, or verify experiments.
 
 ## What it does
-**SciLab 12** bridges human STEM education and the **Open Agentic Web** inside a single zero-install laboratory platform:
-1. **29 Interactive Physics & Chemistry Virtual Labs**: Real-time circuit wiring (Ohm's Law, Meter Bridge, Potentiometer), dropwise titration with live phenolphthalein/KMnO4 endpoint color physics, optical benches, and modern physics chambers (Photoelectric Effect, Bohr Atom, Radioactive Decay, Logic Gates).
-2. **Native Open Agentic Web & Multi-Agent Swarm Infrastructure**:
-   - \`/agent-manifest.json\` & \`/agents/scilab12.network.json\`: Cognizant Open Agentic Web MVP manifest and 4-agent portable network graph (\`SciLab_Front_Coordinator\`, \`Physics_Simulator_Agent\`, \`Chemistry_Titration_Agent\`, \`Calculation_Verifier_Agent\`, \`Journal_Scribe_Agent\`) with CORS enabled.
-   - \`/.well-known/agent.json\`: Standard discoverable Agent Card declaring capabilities, schemas, and endpoints.
-   - \`/llms.txt\`: Machine-readable Markdown manual so LLM crawlers and browser agents immediately understand every simulator and formula.
-   - \`POST /api/agent/orchestrate\`: Server-side multi-agent STEM orchestrator pairing Gemini 4 Hydrogen structured intent planning with deterministic lab calculation verification and queued WebMCP UI actions.
-   - \`POST /api/agent/execute\` & \`GET /api/agent/tools\`: Deterministic backend calculation & color-reaction tool execution across verified Class 12 equations with exact SI units.
-   - **Browser WebMCP (\`navigator.modelContext\`)**: Exposes 8 live in-browser client tools (\`list_practicals\`, \`open_practical_simulator\`, \`open_practical_guide\`, \`switch_app_language\`, \`calculate_lab_reading\`, \`open_student_journal\`, \`record_verified_note\`, \`run_agent_workflow\`) so WebMCP-capable agents can autonomously run end-to-end lab missions alongside the student.
-3. **100% Trilingual Parity (English, Hindi, Gujarati)**: Every experiment, calculation engine, viva, quiz, and printable A4 laboratory PDF switches seamlessly without cross-language leakage.
-4. **Multimodal 2-Way Voice + Vision AI Tutor**: Learners speak or upload photos of numerical problems/circuits and receive interactive guidance.
+**SciLab 12** turns 29 Class 12 Physics & Chemistry simulators into a full **Open Agentic Web & Remote MCP platform**:
+1. **Remote Streamable HTTP MCP Server (\`/mcp\`)**: Full JSON-RPC 2.0 server (\`initialize\`, \`tools/list\`, \`tools/call\`) plug-and-play with Claude Desktop, Cursor, and Gemini CLI (\`mcp.json\`).
+2. **Deep Browser WebMCP Apparatus Control (10 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points onto the graph, while \`control_titration_bench\` pipettes samples, adds indicator, and drips burette reagents down to the pale pink endpoint.
+3. **Real-Time SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Streams \`step_start\`, \`step_done\`, and \`complete\` telemetry live across 4 coordinated agents (\`SciLab_Front_Coordinator\`, \`Physics/Chemistry Specialist\`, \`Calculation_Verifier_Agent\`, \`Journal_Scribe_Agent\`).
+4. **Agent Discovery & Cross-Site A2A Peer Network**: Publishes \`/agent-manifest.json\`, \`/.well-known/agent.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
+5. **Cross-Device Live Classroom Sync**: Teachers generate live room codes (\`/?room=PHY12A\`) and watch incoming student lab submissions update in real time via Express API + Server-Sent Events (\`/api/classroom/:code/stream\`).
+6. **Zero-Dependency ESM SDK + Automated \`node:test\` Suite**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with \`npm test\`.
+7. **100% Trilingual Parity (English, Hindi, Gujarati)** + 2-Way Voice/Vision AI Tutor + Offline Single-File HTML Exports.
 
 ## How we built it
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, custom SVG/Canvas physics & titration engines, live 4-agent telemetry console, and a W3C/Chrome WebMCP \`navigator.modelContext\` tool bridge.
-- **Backend**: Node.js + Express serving \`/api/agent/orchestrate\`, RESTful agent tools (\`/api/agent/tools\`, \`/api/agent/execute\`), \`/.well-known/agent.json\`, \`/llms.txt\`, and multimodal Gemini tutoring proxies.
-- **Offline Resilience**: Workbox PWA caching + 1-click standalone single-file HTML experiment exports for low-connectivity schools.
-
-## Challenges we ran into
-- Ensuring **deterministic numerical accuracy** for autonomous agents calling lab calculation endpoints while keeping the frontend SVG/Canvas simulators responsive at 60fps.
-- Maintaining strict **zero-leakage parity across 3 scripts** (English, Devanagari Hindi, Gujarati) across both human-facing modals and machine-facing JSON/Markdown agent outputs.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, custom SVG/Canvas simulators, real-time SSE telemetry console, Classroom Hub modal, and \`navigator.modelContext\` WebMCP bridge.
+- **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\`, SSE streaming swarm orchestration, deterministic calculation engine, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
 
 ## Accomplishments that we're proud of
-- Turned a 29-experiment interactive STEM simulator into a first-class **Open Agentic Web citizen** where AI agents and students collaborate in the exact same browser session via WebMCP, Agent Card discovery, and \`/llms.txt\`.
-- Designed, engineered, and verified the complete platform end-to-end as a solo builder.
-
-## What's next for SciLab 12
-- Expanding WebMCP tools so browser agents can step through multi-trial titration titrant additions and automatically plot error analysis curves inside the student's printable journal.`;
+- Achieved end-to-end interoperability across human learners, teachers, IDE MCP clients, and autonomous browser agents — designed, coded, tested, and deployed by a solo builder.`;
 
 export const HackathonPitchModal: React.FC<HackathonPitchModalProps> = ({
   isOpen,
@@ -79,6 +68,13 @@ export const HackathonPitchModal: React.FC<HackathonPitchModalProps> = ({
   const [activeSlide, setActiveSlide] = useState<number>(1);
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
   const [copiedDevpost, setCopiedDevpost] = useState<boolean>(false);
+  const [copiedMcpConfig, setCopiedMcpConfig] = useState<boolean>(false);
+  const [a2aPeerInput, setA2aPeerInput] = useState<string>(() =>
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/.well-known/agent.json`
+      : 'https://scilab-12-368646961693.asia-southeast1.run.app/.well-known/agent.json'
+  );
+  const [isClassroomOpen, setIsClassroomOpen] = useState<boolean>(false);
   const [inspectorTitle, setInspectorTitle] = useState<string>('');
   const [inspectorOutput, setInspectorOutput] = useState<string>('');
   const [inspectorLoading, setInspectorLoading] = useState<boolean>(false);
@@ -177,10 +173,66 @@ export const HackathonPitchModal: React.FC<HackathonPitchModalProps> = ({
     });
 
   const handleLaunchOhmsViaWebMcp = async () => {
+    await executeWebMcpTool('control_physics_circuit', {
+      action: 'run_full_demo',
+      targetVoltage: 6.0,
+    });
     await executeWebMcpTool('open_practical_simulator', {
       experimentId: 'ohms_law',
     });
     onClose();
+  };
+
+  const handleTestMcpJsonRpc = () =>
+    runLiveInspector('POST /mcp (JSON-RPC 2.0: initialize + tools/call)', async () => {
+      const res = await fetch('/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: Date.now(),
+          method: 'tools/call',
+          params: {
+            name: 'calculate_lab_reading',
+            arguments: {
+              experimentType: 'ohms_law',
+              inputs: { voltage: 6.0, current: 0.75 },
+            },
+          },
+        }),
+      });
+      const data = await res.json();
+      return JSON.stringify(data, null, 2);
+    });
+
+  const handleTestA2APing = () =>
+    runLiveInspector('POST /api/agent/a2a-ping (Cross-Site A2A Peer Check)', async () => {
+      const res = await fetch('/api/agent/a2a-ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ peerUrl: a2aPeerInput.trim() }),
+      });
+      const data = await res.json();
+      return JSON.stringify(data, null, 2);
+    });
+
+  const mcpClientSnippet = JSON.stringify(
+    {
+      mcpServers: {
+        scilab12: {
+          type: 'http',
+          url: `${typeof window !== 'undefined' ? window.location.origin : 'https://scilab-12-368646961693.asia-southeast1.run.app'}/mcp`,
+        },
+      },
+    },
+    null,
+    2
+  );
+
+  const handleCopyMcpSnippet = () => {
+    navigator.clipboard.writeText(mcpClientSnippet);
+    setCopiedMcpConfig(true);
+    setTimeout(() => setCopiedMcpConfig(false), 2200);
   };
 
   const copyDevpostPack = () => {
@@ -441,25 +493,42 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
                   </p>
                 </div>
 
-                <button
-                  onClick={handleLaunchOhmsViaWebMcp}
-                  className="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition shrink-0"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>
-                    {tr(
-                      'WebMCP થી ઓહ્મ લેબ ખોલો',
-                      "Launch Ohm's Law via WebMCP",
-                      'WebMCP से ओम लैब खोलें'
-                    )}
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setIsClassroomOpen(true)}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>{tr('લાઈવ ક્લાસરૂમ હબ', 'Live Classroom Hub', 'लाइव क्लासरूम हब')}</span>
+                  </button>
+                  <button
+                    onClick={handleLaunchOhmsViaWebMcp}
+                    className="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>
+                      {tr(
+                        'ઓટોપાઇલટ: ઓહ્મ સર્કિટ + 3 રીડિંગ્સ',
+                        "Autopilot Ohm's Circuit Demo",
+                        'ऑटोपायलट ओम सर्किट डेमो'
+                      )}
+                    </span>
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-bold">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
+                <button
+                  onClick={handleTestMcpJsonRpc}
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/50 text-emerald-200 transition text-left flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate">POST /mcp</span>
+                </button>
+
                 <button
                   onClick={handleCheckManifest}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/50 text-cyan-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/50 text-cyan-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span className="truncate">agent-manifest</span>
@@ -467,7 +536,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
 
                 <button
                   onClick={handleCheckNetwork}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/40 text-sky-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/40 text-sky-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Cpu className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span className="truncate">.network.json</span>
@@ -475,7 +544,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
 
                 <button
                   onClick={handleCheckAgentCard}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-teal-500/40 text-teal-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-teal-500/40 text-teal-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Terminal className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                   <span className="truncate">agent.json</span>
@@ -483,7 +552,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
 
                 <button
                   onClick={handleCheckLlmsTxt}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span className="truncate">/llms.txt</span>
@@ -491,7 +560,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
 
                 <button
                   onClick={handleRunBackendCalc}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span className="truncate">{tr('API ગણતરી', 'Run /api/agent', 'API गणना')}</span>
@@ -499,11 +568,61 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
 
                 <button
                   onClick={handleRunWebMcpList}
-                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 transition text-left flex items-center gap-1.5"
+                  className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 transition text-left flex items-center gap-1.5 cursor-pointer"
                 >
                   <Cpu className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="truncate">{tr('WebMCP ટૂલ', 'WebMCP Tools', 'WebMCP टूल')}</span>
+                  <span className="truncate">{tr('WebMCP 10', 'WebMCP (10)', 'WebMCP (10)')}</span>
                 </button>
+              </div>
+
+              {/* Remote MCP Snippet + Cross-Site A2A Verifier */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-cyan-300">
+                      Claude Desktop / Cursor / Gemini CLI (`mcp.json`)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyMcpSnippet}
+                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-200 flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedMcpConfig ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedMcpConfig ? 'Copied!' : 'Copy mcp.json'}</span>
+                    </button>
+                  </div>
+                  <pre className="text-[10px] font-mono text-slate-300 bg-slate-950 p-2 rounded-lg border border-slate-800 overflow-x-auto">
+                    {mcpClientSnippet}
+                  </pre>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                  <span className="text-[11px] font-bold text-emerald-300 block">
+                    {tr('ક્રોસ-સાઇટ A2A પીઅર પિંગ (SSRF સુરક્ષિત)', 'Cross-Site A2A Peer Verifier (SSRF-Safe)', 'क्रॉस-साइट A2A पीयर वेरिफ़ायर')}
+                  </span>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={a2aPeerInput}
+                      onChange={(e) => setA2aPeerInput(e.target.value)}
+                      className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-200 outline-none focus:border-cyan-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleTestA2APing}
+                      className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer"
+                    >
+                      Ping A2A
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-400">
+                    {tr(
+                      'કોઈપણ બાહ્ય Open Agentic Web સાઇટનું .well-known/agent.json કાર્ડ લાઈવ ચકાસો.',
+                      'Verify reachability & schemas of any peer agent node live from Express.',
+                      'किसी भी बाहरी एजेंट नोड का .well-known/agent.json कार्ड लाइव सत्यापित करें।'
+                    )}
+                  </p>
+                </div>
               </div>
 
               {inspectorTitle && (
@@ -656,14 +775,14 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
                 <div className="space-y-3">
                   <div className="flex justify-between items-center border-b border-slate-800 pb-2">
                     <h3 className="text-base font-extrabold text-amber-400">
-                      {tr('સ્લાઇડ ૩: ઓપન એજન્ટિક વેબ આર્કિટેક્ચર', 'Slide 3: Open Agentic Web Engineering', 'स्लाइड 3: ओपन एजेंटिक वेब तकनीक')}
+                      {tr('સ્લાઇડ ૩: ઓપન એજન્ટિક વેબ આર્કિટેક્ચર', 'Slide 3: Open Agentic Web & Remote MCP Engineering', 'स्लाइड 3: ओपन एजेंटिक वेब व MCP तकनीक')}
                     </h3>
-                    <span className="text-[11px] font-mono text-slate-400">A2A + WebMCP + /llms.txt</span>
+                    <span className="text-[11px] font-mono text-slate-400">/mcp + SSE Swarm + 10 WebMCP</span>
                   </div>
                   <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    <p><strong>1.</strong> {tr('/.well-known/agent.json (Agent Card) અને /llms.txt દ્વારા ઓટોમેટિક એજન્ટ ડિસ્કવરી.', 'Standard /.well-known/agent.json Agent Card and /llms.txt for instant agent & LLM crawler discovery.', '/.well-known/agent.json व /llms.txt के माध्यम से मानक एजेंट डिस्कवरी।')}</p>
-                    <p><strong>2.</strong> {tr('POST /api/agent/execute પર 9 પ્રયોગોની ચોક્કસ SI એકમો સાથેની સર્વર ગણતરી.', 'Deterministic /api/agent/execute backend engine verifying readings across 9 Physics/Chemistry models.', 'POST /api/agent/execute द्वारा सटीक SI इकाइयों सहित सर्वर गणना।')}</p>
-                    <p><strong>3.</strong> {tr('WebMCP (navigator.modelContext) સાથે ૬ ક્લાયન્ટ-સાઇડ ટૂલ્સ અને ૨-વે વૉઇસ/કેમેરા AI ટ્યુટર.', 'Browser WebMCP registration (6 tools) alongside 2-way voice & vision multimodal Gemini tutoring.', 'ब्राउज़र WebMCP पंजीकरण और 2-वे वॉइस/कैमरा मल्टीमॉडल AI ट्यूटर।')}</p>
+                    <p><strong>1.</strong> {tr('સત્તાવાર Remote JSON-RPC 2.0 MCP Server (/mcp), /.well-known/agent.json, .network.json અને /llms.txt.', 'Remote Streamable HTTP MCP Server (/mcp) + /.well-known/agent.json + A2A peer pinger (/api/agent/a2a-ping).', 'रिमोट MCP सर्वर (/mcp), /.well-known/agent.json, A2A पीयर जांच और /llms.txt।')}</p>
+                    <p><strong>2.</strong> {tr('SSE /api/agent/orchestrate-stream પર લાઈવ 4-એજન્ટ સ્વોર્મ + નિર્ધારિત SI ગણતરી + લાઈવ ક્લાસરૂમ SSE સિંક.', 'Real-time SSE 4-agent orchestration stream + deterministic SI math + Live Cross-Device Classroom Sync.', 'रीयल-टाइम SSE 4-एजेंट स्वार्म ऑर्केस्ट्रेशन और लाइव क्लासरूम सिंक।')}</p>
+                    <p><strong>3.</strong> {tr('WebMCP 10 ટૂલ્સ — ઓહ્મ સર્કિટના 7 વાયર જાતે જોડી ગ્રાફ પ્લોટ કરે છે અને ટાઇટ્રેશન બ્યુરેટ જાતે ચલાવે છે.', '10 WebMCP tools that physically wire Ohm Law breadboards, sweep 3 V-I points, and drip titrations to pale pink.', '10 WebMCP टूल्स जो स्वयं सर्किट वायरिंग व अनुमापन उपकरण चलाते हैं।')}</p>
                   </div>
                 </div>
               )}
@@ -857,6 +976,11 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
           </div>
         </div>
       </div>
+
+      <ClassroomHubModal
+        isOpen={isClassroomOpen}
+        onClose={() => setIsClassroomOpen(false)}
+      />
     </div>
   );
 };
