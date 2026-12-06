@@ -62,6 +62,9 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallbackDenylist: [
             /^\/api\//,
+            /^\/mcp/,
+            /^\/sdk\//,
+            /^\/openapi\.json/,
             /^\/privacy-policy/,
             /^\/robots\.txt/,
             /^\/sitemap\.xml/,
