@@ -130,18 +130,18 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-2xl px-2.5 sm:px-5 py-2.5 transition-all">
-      <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-2xl px-2 sm:px-4 py-2.5 transition-all">
+      <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between gap-1.5 sm:gap-2.5 min-w-0">
         
         {/* Brand & Title */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
           <motion.div 
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setActiveTab('assistant')}
-            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group"
+            className="flex items-center gap-2 cursor-pointer group"
           >
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-sky-950/60 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-200">
+            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-sky-950/60 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-200">
               <img
                 src="/logo.png"
                 alt="SciLab 12 Logo"
@@ -168,8 +168,8 @@ export const Header: React.FC<HeaderProps> = ({
           </motion.div>
         </div>
 
-        {/* Desktop Primary Navigation Tabs (min-w-0 overflow-x-auto guarantees right actions never clip) */}
-        <nav className="hidden lg:flex items-center gap-1 min-w-0 flex-1 max-w-fit overflow-x-auto scrollbar-none bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
+        {/* Desktop Primary Navigation Tabs */}
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto scrollbar-none bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -200,7 +200,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }
                   setActiveTab(item.id);
                 }}
-                className={`relative px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 xl:gap-1.5 z-10 whitespace-nowrap shrink-0 ${
+                className={`relative px-1.5 xl:px-2 2xl:px-3 py-1.5 rounded-xl text-[11px] 2xl:text-xs font-bold transition-all flex items-center gap-1 2xl:gap-1.5 z-10 whitespace-nowrap shrink-0 ${
                   isActive 
                     ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40` 
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
@@ -216,12 +216,12 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
           {/* Language Switcher Button */}
           <button
             type="button"
             onClick={openLanguageModal}
-            className="flex items-center gap-1 sm:gap-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1 bg-sky-950/80 hover:bg-sky-900 border border-sky-500/60 hover:border-sky-400 text-sky-200 px-2 py-1.5 rounded-xl text-[11px] font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap"
             title={t.languageSwitchBtn}
           >
             <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
@@ -235,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={onOpenHackathonModal}
-              className="flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1 bg-gradient-to-r from-amber-950 via-yellow-950 to-amber-900 hover:from-amber-900 hover:to-yellow-800 text-amber-300 border border-amber-500/60 hover:border-amber-400 font-extrabold px-2 py-1.5 rounded-xl text-[11px] transition shadow-md shadow-amber-950/50 cursor-pointer whitespace-nowrap"
               title={t.hackathonKitMobile}
             >
               <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -258,7 +258,7 @@ export const Header: React.FC<HeaderProps> = ({
             whileTap={{ scale: 0.97 }}
             id="global-search-btn"
             onClick={onOpenSearch}
-            className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group whitespace-nowrap"
+            className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-500/40 hover:border-sky-400 text-slate-200 px-2 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-sky-950/40 transition group whitespace-nowrap"
             title={`${t.searchBtn} (Ctrl+K)`}
           >
             <Search className="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform shrink-0" />
@@ -271,7 +271,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               disabled={authLoading}
               onClick={() => void signOutUser()}
-              className="hidden sm:flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-500/60 text-emerald-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex items-center gap-1 bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-500/60 text-emerald-200 px-2 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
               title={
                 language === 'en'
                   ? `Signed in as ${user.displayName || user.email} — Click to Sign Out`
@@ -281,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
               }
             >
               <Cloud className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="max-w-[90px] truncate">{user.displayName?.split(' ')[0] || 'Cloud'}</span>
+              <span className="hidden xl:inline max-w-[78px] truncate">{user.displayName?.split(' ')[0] || 'Cloud'}</span>
               <LogOut className="w-3 h-3 text-emerald-400/80 shrink-0" />
             </button>
           ) : (
@@ -289,7 +289,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               disabled={authLoading}
               onClick={() => void signInWithGoogle()}
-              className="hidden sm:flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex items-center gap-1 bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 px-2 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
               title={
                 language === 'en'
                   ? 'Google Sign-In for Cloud Firestore Sync'
@@ -299,7 +299,7 @@ export const Header: React.FC<HeaderProps> = ({
               }
             >
               <LogIn className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <span>{language === 'en' ? 'Sign In' : language === 'hi' ? 'साइन इन' : 'સાઇન ઇન'}</span>
+              <span className="hidden xl:inline">{language === 'en' ? 'Sign In' : language === 'hi' ? 'साइन इन' : 'સાઇન ઇન'}</span>
             </button>
           )}
 
