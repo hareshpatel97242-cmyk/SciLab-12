@@ -47,11 +47,17 @@ app.use(
 );
 // Dynamic SEO Endpoints (robots.txt & sitemap.xml)
 function resolveBaseUrl(req: express.Request): string {
+  const forwardedHost = (req.headers["x-forwarded-host"] as string)?.split(",")[0]?.trim();
+  const reqHost = forwardedHost || req.get("host") || "";
+  if (reqHost && !reqHost.includes("localhost") && !reqHost.startsWith("0.0.0.0") && !reqHost.startsWith("127.0.0.1")) {
+    const proto = (req.headers["x-forwarded-proto"] as string)?.split(",")[0]?.trim() || (reqHost.endsWith(".run.app") ? "https" : req.protocol || "https");
+    return `${proto}://${reqHost}`.replace(/\/$/, "");
+  }
   if (process.env.APP_URL) {
     return process.env.APP_URL.replace(/\/$/, "");
   }
   const proto = (req.headers["x-forwarded-proto"] as string)?.split(",")[0]?.trim() || req.protocol || "https";
-  const host = req.get("host") || "localhost:3000";
+  const host = reqHost || "localhost:3000";
   return `${proto}://${host}`.replace(/\/$/, "");
 }
 
@@ -80,6 +86,12 @@ app.get("/sitemap.xml", (req, res) => {
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>${baseUrl}/?tab=agentic</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>${baseUrl}/physics_master_lab.html</loc>
     <lastmod>${lastMod}</lastmod>
     <changefreq>monthly</changefreq>
@@ -104,6 +116,12 @@ app.get("/sitemap.xml", (req, res) => {
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>${baseUrl}/openapi.json</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>${baseUrl}/agent-manifest.json</loc>
     <lastmod>${lastMod}</lastmod>
     <changefreq>weekly</changefreq>
@@ -111,6 +129,12 @@ app.get("/sitemap.xml", (req, res) => {
   </url>
   <url>
     <loc>${baseUrl}/.well-known/agent.json</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/.well-known/mcp.json</loc>
     <lastmod>${lastMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>

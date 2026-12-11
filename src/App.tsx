@@ -163,7 +163,11 @@ function AppContent() {
 
   // Dynamically resolve canonical URL and og:url for SEO
   useEffect(() => {
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const isPreviewHost = window.location.hostname.startsWith('ais-');
+    const origin = isPreviewHost
+      ? 'https://scilab-12-368646961693.asia-southeast1.run.app'
+      : window.location.origin;
+    const canonicalUrl = `${origin}${window.location.pathname}`;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
