@@ -36,12 +36,15 @@ test("1. Agentic Discovery & Manifests (/agent-manifest.json, .well-known/agent.
   assert.equal(manifest.capabilities.mcp_streamable_http, true);
   assert.equal(manifest.capabilities.real_time_sse_swarm, true);
   assert.equal(manifest.capabilities.classroom_live_sync, true);
-  assert.equal(manifest.capabilities.webmcp_tools_count, 12);
+  assert.equal(manifest.capabilities.scoped_progress_api, true);
+  assert.equal(manifest.capabilities.adaptive_learning_engine, true);
+  assert.equal(manifest.capabilities.webmcp_tools_count, 14);
   assert.ok(Array.isArray(manifest.allowed_peers) && manifest.allowed_peers.length >= 2);
   assert.ok(card.endpoints.mcpServer.endsWith("/mcp"));
-  assert.equal(network.agents.length, 5);
+  assert.ok(network.agents.length >= 6);
   assert.match(llmsTxt, /control_physics_circuit/);
   assert.match(llmsTxt, /control_titration_bench/);
+  assert.match(llmsTxt, /recommend_next_experiment/);
 });
 
 test("2. Remote Streamable HTTP MCP Server (/mcp JSON-RPC 2.0 initialize, tools/list, tools/call)", async () => {
@@ -372,3 +375,103 @@ test("11. OpenAPI 3.1.0 Schema (/openapi.json) & Live Viva Evaluator (/api/viva/
   assert.ok(typeof vivaData.verdict === "string" && vivaData.verdict.length > 0);
   assert.ok(typeof vivaData.feedback === "string" && vivaData.feedback.length > 0);
 });
+
+test("12. External Agent Scoped Progress API (Zero PII) & Autonomous Adaptive Learning Engine", async () => {
+  // 1. Public anonymized cohort endpoint works read-only with zero PII
+  const cohortRes = await fetch(`${BASE_URL}/api/agent/progress`);
+  assert.equal(cohortRes.status, 200);
+  const cohortData = await cohortRes.json();
+  assert.equal(cohortData.success, true);
+  assert.equal(cohortData.security.piiExposed, false);
+  assert.equal(cohortData.security.readOnly, true);
+
+  // 2. Sync a learner snapshot containing an accidental email to verify strict PII redaction + Bearer scoping
+  const synced = await sdkClient.syncLearnerProgress({
+    learnerAlias: "AUTOTEST student.secret@example.com +91 9876543210",
+    studyStreakDays: 5,
+    completedPracticals: ["ohms_law", "titration_acid_base"],
+    observations: [
+      {
+        practicalId: "meter_bridge",
+        accuracyPercent: 77.6,
+        percentError: 22.4,
+        rubricGrade: "B",
+        vivaScore: 5,
+        errorNote: "Null point shifted to 22 cm",
+      },
+    ],
+    language: "en",
+  });
+  assert.equal(synced.success, true);
+  assert.ok(synced.shareId.startsWith("LRN_"));
+  assert.ok(synced.agentAccessToken.startsWith("sci_ro_"));
+  assert.ok(!synced.summary.learnerAlias.includes("student.secret@example.com"), "Email PII must be redacted");
+  assert.ok(!synced.summary.learnerAlias.includes("9876543210"), "Phone PII must be redacted");
+
+  // 3. Enforce token check: missing token -> 401, wrong token -> 403, valid Bearer -> 200
+  const unauthRes = await fetch(`${BASE_URL}/api/agent/progress?shareId=${encodeURIComponent(synced.shareId)}`);
+  assert.equal(unauthRes.status, 401);
+
+  const wrongTokRes = await fetch(`${BASE_URL}/api/agent/progress?shareId=${encodeURIComponent(synced.shareId)}`, {
+    headers: { Authorization: "Bearer sci_ro_invalid_token_xyz" },
+  });
+  assert.equal(wrongTokRes.status, 403);
+
+  const authProgress = await sdkClient.getScopedProgress({
+    shareId: synced.shareId,
+    accessToken: synced.agentAccessToken,
+    language: "en",
+  });
+  assert.equal(authProgress.security.piiExposed, false);
+  assert.equal(authProgress.weakPracticals[0].practicalId, "meter_bridge");
+
+  // 4. Verify Autonomous Adaptive Learning recommendation from scoped shareId + MCP tools
+  const rec = await sdkClient.recommendNextExperiment({
+    shareId: "AUTOTEST_SKIP_LLM_OVERRIDE",
+    recentErrors: [
+      {
+        practicalId: "meter_bridge",
+        percentError: 22.4,
+        vivaScore: 5,
+      },
+    ],
+    completedPracticals: ["ohms_law"],
+    language: "gu",
+  }).catch(() => null);
+  assert.equal(rec, null, "Non-existent explicit shareId should reject cleanly with 404");
+
+  const validRec = await sdkClient.recommendNextExperiment({
+    shareId: synced.shareId,
+    accessToken: synced.agentAccessToken,
+    language: "gu",
+  });
+  assert.equal(validRec.success, true);
+  assert.equal(validRec.autonomous, true);
+  assert.ok(validRec.diagnosedGaps.length >= 1);
+  assert.equal(validRec.diagnosedGaps[0].practicalId, "meter_bridge");
+  assert.ok(validRec.recommendedAction.nextPracticalId, "Adaptive agent must recommend a next practical");
+  assert.ok(validRec.recommendedAction.deepLink.startsWith("/?exp="));
+
+  // 5. Verify MCP tools & resources + OpenAPI 3.1.0 coverage
+  const mcpProgress = await sdkClient.callMcpTool("get_student_progress_summary", {
+    shareId: synced.shareId,
+    accessToken: synced.agentAccessToken,
+  });
+  assert.equal(mcpProgress.security.piiExposed, false);
+
+  const mcpAdaptive = await sdkClient.callMcpTool("recommend_next_experiment", {
+    recentErrors: [{ practicalId: "redox_titration_mohr", percentError: 18.5, vivaScore: 5 }],
+    completedPracticals: ["ohms_law"],
+    language: "en",
+  });
+  assert.equal(mcpAdaptive.recommendedAction.nextPracticalId, "titration_acid_base");
+
+  const progressResource = await sdkClient.readMcpResource("scilab://learner/progress-summary");
+  assert.ok(progressResource.contents[0].text.includes("DEMO_COHORT"));
+
+  const oaSpec = await (await fetch(`${BASE_URL}/openapi.json`)).json();
+  assert.ok(oaSpec.paths?.["/api/agent/progress"]);
+  assert.ok(oaSpec.paths?.["/api/agent/progress/sync"]);
+  assert.ok(oaSpec.paths?.["/api/agent/recommend-next"]);
+});
+

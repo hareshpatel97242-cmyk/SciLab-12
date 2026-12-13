@@ -119,6 +119,49 @@ export class SciLab12AgentClient {
     return await res.json();
   }
 
+  /** Publish an anonymized zero-PII progress snapshot and obtain a scoped read-only Bearer token */
+  async syncLearnerProgress(payload = {}) {
+    const res = await fetch(`${this.baseUrl}/api/agent/progress/sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data?.error || `Progress sync failed (${res.status})`);
+    }
+    return data;
+  }
+
+  /** Safely read anonymized learner progress using scoped Bearer token (or public cohort if omitted) */
+  async getScopedProgress({ shareId, accessToken, language = "en" } = {}) {
+    const url = new URL(`${this.baseUrl}/api/agent/progress`);
+    if (shareId) url.searchParams.set("shareId", shareId);
+    if (language) url.searchParams.set("language", language);
+    const headers = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch(url.toString(), { headers });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data?.error || `Scoped progress read failed (${res.status})`);
+    }
+    return data;
+  }
+
+  /** Invoke the Autonomous Adaptive Learning Agent to diagnose errors and recommend the next practical */
+  async recommendNextExperiment(payload = {}) {
+    const res = await fetch(`${this.baseUrl}/api/agent/recommend-next`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data?.error || `Adaptive recommendation failed (${res.status})`);
+    }
+    return data;
+  }
+
   /** Invoke an MCP tool and parse JSON text content automatically */
   async callMcpTool(name, args = {}) {
     const result = await this.rpc("tools/call", { name, arguments: args });

@@ -156,7 +156,7 @@ app.get("/llms.txt", (req, res) => {
   res.type("text/plain; charset=utf-8").send(
 `# SciLab 12 — Open Agentic Science Laboratory
 
-> Built by Class 12 Science student Patel Jigar (પટેલ જીગર) from Gujarat, India. Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Remote MCP Server (/mcp), Real-Time SSE Multi-Agent Swarm, Live Classroom Sync, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
+> Built by Patel Haresh (પટેલ હરેશ) from Gujarat, India. Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Remote MCP Server (/mcp), Real-Time SSE Multi-Agent Swarm, Live Classroom Sync, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
 
 ## Agentic & Developer Endpoints
 - Remote Streamable HTTP MCP Server (JSON-RPC 2.0): ${baseUrl}/mcp
@@ -169,6 +169,9 @@ app.get("/llms.txt", (req, res) => {
 - Agent Tool Execution API (POST): ${baseUrl}/api/agent/execute
 - Multi-Agent Swarm Orchestrator (POST JSON): ${baseUrl}/api/agent/orchestrate
 - Real-Time Streaming Swarm Orchestrator (POST SSE): ${baseUrl}/api/agent/orchestrate-stream
+- Scoped Anonymized Progress Sync (POST): ${baseUrl}/api/agent/progress/sync
+- External Agent Read-Only Progress Feed (GET + Bearer token): ${baseUrl}/api/agent/progress
+- Autonomous Adaptive Learning Recommender (POST): ${baseUrl}/api/agent/recommend-next
 - Live Viva Mock Interview Evaluator (POST JSON): ${baseUrl}/api/viva/evaluate
 - Live Classroom Sync API & SSE: ${baseUrl}/api/classroom
 - Zero-Dependency JS/TS SDK Module: ${baseUrl}/sdk/scilab12-agent.mjs
@@ -176,7 +179,7 @@ app.get("/llms.txt", (req, res) => {
 - Practice Quiz Generator (JSON): ${baseUrl}/api/quiz/generate
 
 ## Browser WebMCP Tools (navigator.modelContext)
-Pages loaded in Chromium/WebMCP-enabled browsers expose 12 live UI action & deep apparatus automation tools:
+Pages loaded in Chromium/WebMCP-enabled browsers expose 14 live UI action, adaptive diagnosis & apparatus automation tools:
 - \`list_practicals\` — Query all 29 practicals in en, hi, or gu.
 - \`open_practical_simulator\` — Open interactive virtual lab benches (circuit wiring, meter bridge, burette titration, optical prisms, photoelectric chamber).
 - \`open_practical_guide\` — Navigate to 8-step guide, observation tables, viva questions, or quizzes.
@@ -185,18 +188,20 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 12 live UI action & deep
 - \`open_student_journal\` — Open printable student practical journal & voice observations.
 - \`record_verified_note\` — Persist verified experiment readings and observations directly into the Student Journal.
 - \`run_agent_workflow\` — Trigger the 4-agent STEM swarm orchestrator and execute queued WebMCP browser actions live.
+- \`get_student_progress_summary\` — Safely read anonymized learner progress & weak-topic diagnostics with scoped read-only access (zero PII).
+- \`recommend_next_experiment\` — Autonomously diagnose lab/viva error patterns and recommend + queue the next remedial or mastery experiment.
 - \`control_physics_circuit\` — Physically auto-wire Ohm's Law cables, toggle battery/key, sweep rheostat, and plot 3 V-I graph readings.
 - \`control_titration_bench\` — Physically pipette sample solution, add indicator, drip burette down to pale pink endpoint, and log trials.
 - \`control_meter_bridge\` — Set known resistance box R, sweep jockey to exact Wheatstone bridge null point, and record unknown resistance S.
 - \`control_optics_bench\` — Configure prism material, sweep incidence angle to minimum deviation Dm, and plot the i-δ dispersion curve.
 
 ## Remote MCP Primitives (/mcp JSON-RPC 2.0)
-- **Tools**: \`tools/list\`, \`tools/call\` (all 13 STEM & WebMCP bridge tools including \`grade_lab_observations\`).
-- **Resources**: \`resources/list\`, \`resources/templates/list\`, \`resources/read\` (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`).
+- **Tools**: \`tools/list\`, \`tools/call\` (all 15 STEM, Adaptive Learning, Scoped Progress & WebMCP bridge tools including \`grade_lab_observations\`, \`get_student_progress_summary\`, and \`recommend_next_experiment\`).
+- **Resources**: \`resources/list\`, \`resources/templates/list\`, \`resources/read\` (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`, \`scilab://learner/progress-summary\`).
 - **Prompts**: \`prompts/list\`, \`prompts/get\` (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`).
 
 ## Creator
-- Patel Jigar (Solo Innovator & Architect)
+- Patel Haresh (Solo Innovator & Architect, Gujarat, India)
 `
   );
 });
@@ -230,7 +235,7 @@ function buildAgentManifestPayload(baseUrl: string) {
         "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (12 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
       base_url: baseUrl,
       creator: {
-        name: "Patel Jigar",
+        name: "Patel Haresh",
         role: "Solo Creator & Architect",
       },
     },
@@ -257,13 +262,15 @@ function buildAgentManifestPayload(baseUrl: string) {
       mcp_streamable_http: true,
       real_time_sse_swarm: true,
       classroom_live_sync: true,
+      scoped_progress_api: true,
+      adaptive_learning_engine: true,
       streaming: true,
       multimodal_vision: true,
       multi_agent_orchestration: true,
       deterministic_lab_calculations: true,
       trilingual_parity: ["en", "hi", "gu"],
       browser_webmcp: true,
-      webmcp_tools_count: 12,
+      webmcp_tools_count: 14,
       mcp_primitives: ["tools", "resources", "prompts"],
       cors_enabled: true,
     },
@@ -276,6 +283,9 @@ function buildAgentManifestPayload(baseUrl: string) {
       tools_execute: `${baseUrl}/api/agent/execute`,
       agent_orchestrate: `${baseUrl}/api/agent/orchestrate`,
       agent_orchestrate_stream: `${baseUrl}/api/agent/orchestrate-stream`,
+      progress_sync: `${baseUrl}/api/agent/progress/sync`,
+      progress_feed: `${baseUrl}/api/agent/progress`,
+      adaptive_recommender: `${baseUrl}/api/agent/recommend-next`,
       vision_grader: `${baseUrl}/api/agent/grade-lab-photo`,
       classroom_api: `${baseUrl}/api/classroom`,
       sdk_module: `${baseUrl}/sdk/scilab12-agent.mjs`,
@@ -353,6 +363,7 @@ app.get("/agents/scilab12.network.json", (req, res) => {
           "Chemistry_Titration_Agent",
           "Calculation_Verifier_Agent",
           "Journal_Scribe_Agent",
+          "Adaptive_Learning_Agent",
         ],
         tools: ["list_practicals", "get_practical_protocol", "run_agent_workflow"],
       },
@@ -379,12 +390,21 @@ app.get("/agents/scilab12.network.json", (req, res) => {
         tools: ["record_verified_note", "submit_classroom_result", "open_student_journal", "switch_app_language"],
         browser_actions: ["record_verified_note", "open_student_journal", "switch_app_language"],
       },
+      {
+        name: "Adaptive_Learning_Agent",
+        role: "Autonomously reads anonymized learner telemetry (zero PII), diagnoses experimental percent-error or Viva conceptual gaps, and prescribes + launches the optimal next remedial or mastery experiment.",
+        tools: ["get_student_progress_summary", "recommend_next_experiment", "open_practical_simulator", "open_practical_guide"],
+        browser_actions: ["open_practical_simulator", "open_practical_guide"],
+      },
     ],
     tool_bindings: {
       mcp_streamable_http: `${baseUrl}/mcp`,
       http_execute: `${baseUrl}/api/agent/execute`,
       http_orchestrate: `${baseUrl}/api/agent/orchestrate`,
       http_orchestrate_stream: `${baseUrl}/api/agent/orchestrate-stream`,
+      progress_sync: `${baseUrl}/api/agent/progress/sync`,
+      progress_feed: `${baseUrl}/api/agent/progress`,
+      adaptive_recommend: `${baseUrl}/api/agent/recommend-next`,
       http_registry: `${baseUrl}/api/agent/tools`,
       a2a_ping: `${baseUrl}/api/agent/a2a-ping`,
       classroom_sync: `${baseUrl}/api/classroom`,
@@ -405,7 +425,7 @@ app.get("/.well-known/agent.json", (req, res) => {
     url: baseUrl,
     version: "2.0.0",
     creator: {
-      name: "Patel Jigar",
+      name: "Patel Haresh",
       email: "hareshpatel97242@gmail.com",
       role: "Solo Creator & Architect",
     },
@@ -435,8 +455,10 @@ app.get("/.well-known/agent.json", (req, res) => {
       multiAgentOrchestration: true,
       deterministicLabCalculations: true,
       trilingualParity: true,
+      scopedProgressAccess: true,
+      autonomousAdaptiveLearning: true,
       browserWebMcp: true,
-      webMcpToolsCount: 12,
+      webMcpToolsCount: 14,
     },
     skills: [
       {
@@ -467,6 +489,20 @@ app.get("/.well-known/agent.json", (req, res) => {
         tags: ["multi-agent", "en", "hi", "gu", "classroom"],
         examples: ["Run 0.05M Mohr's Salt titration in Gujarati and log result"],
       },
+      {
+        id: "scoped-learner-progress-feed",
+        name: "Scoped Read-Only Learner Progress & Experiment Feed",
+        description: "Allows external AI agents to safely read anonymized mastery telemetry, percent error metrics, and 29-experiment curriculum status via scoped Bearer tokens with zero PII exposure.",
+        tags: ["privacy", "read-only", "progress", "mcp-resource"],
+        examples: ["Read anonymized progress for shareId LRN_DEMO using scoped read token"],
+      },
+      {
+        id: "adaptive-learning-engine",
+        name: "Autonomous Adaptive Learning & Remediation Decision Agent",
+        description: "Independently diagnoses conceptual and experimental errors (e.g. Wheatstone null imbalance or titration overshoot) and queues the optimal next remedial or mastery experiment.",
+        tags: ["adaptive-learning", "autonomous-agent", "diagnostics", "recommendation"],
+        examples: ["Analyze high Meter Bridge percent error and recommend remedial Ohm/Potentiometer lab"],
+      },
     ],
     endpoints: {
       mcpServer: `${baseUrl}/mcp`,
@@ -479,6 +515,9 @@ app.get("/.well-known/agent.json", (req, res) => {
       toolsExecute: `${baseUrl}/api/agent/execute`,
       agentOrchestrate: `${baseUrl}/api/agent/orchestrate`,
       agentOrchestrateStream: `${baseUrl}/api/agent/orchestrate-stream`,
+      progressSync: `${baseUrl}/api/agent/progress/sync`,
+      progressFeed: `${baseUrl}/api/agent/progress`,
+      adaptiveRecommend: `${baseUrl}/api/agent/recommend-next`,
       visionGrader: `${baseUrl}/api/agent/grade-lab-photo`,
       classroomApi: `${baseUrl}/api/classroom`,
       sdkModule: `${baseUrl}/sdk/scilab12-agent.mjs`,
@@ -500,7 +539,7 @@ app.get("/privacy-policy", (req, res) => {
         htmlLang: "en",
         title: "Privacy Policy – SciLab 12",
         heading: "Privacy Policy – SciLab 12",
-        meta: "Effective Date: November 2026 | Developer: Patel Jigar",
+        meta: "Effective Date: November 2026 | Developer: Patel Haresh",
         intro: "<strong>SciLab 12</strong> is a free educational virtual science laboratory simulator for Class 12 Physics &amp; Chemistry students. We respect your privacy and do not require registration, login, or personal account creation.",
         h1: "1. Information Collection &amp; Local Storage",
         p1: "SciLab 12 does not collect, store, or sell personal data (such as names, phone numbers, passwords, or location) on external servers. Your practical journal entries, bookmarked practicals, and study streak are saved locally inside your own device browser (LocalStorage).",
@@ -511,7 +550,7 @@ app.get("/privacy-policy", (req, res) => {
         h4: "4. Children &amp; Student Privacy",
         p4: "SciLab 12 is strictly an educational application with no third-party behavioral tracking or adult/inappropriate advertisements.",
         h5: "5. Contact Us",
-        p5: "If you have any questions about this Privacy Policy, please contact:<br/><strong>Developer:</strong> Patel Jigar<br/>",
+        p5: "If you have any questions about this Privacy Policy, please contact:<br/><strong>Developer:</strong> Patel Haresh<br/>",
         backBtn: "← Back to SciLab 12 App",
       }
     : lang === "hi"
@@ -519,7 +558,7 @@ app.get("/privacy-policy", (req, res) => {
         htmlLang: "hi",
         title: "गोपनीयता नीति (Privacy Policy) – SciLab 12",
         heading: "गोपनीयता नीति (Privacy Policy) – SciLab 12",
-        meta: "प्रभावी तिथि: नवंबर 2026 | निर्माता: पटेल जीगर (Patel Jigar)",
+        meta: "प्रभावी तिथि: नवंबर 2026 | निर्माता: पटेल हरेश (Patel Haresh)",
         intro: "<strong>SciLab 12</strong> कक्षा 12 भौतिक एवं रसायन विज्ञान के विद्यार्थियों के लिए एक निःशुल्क शैक्षिक वर्चुअल साइंस लैब सिम्युलेटर है। हम आपकी गोपनीयता का सम्मान करते हैं और इसके लिए किसी पंजीकरण या लॉगिन की आवश्यकता नहीं है।",
         h1: "1. जानकारी संग्रह और लोकल स्टोरेज",
         p1: "SciLab 12 बाहरी सर्वर पर कोई व्यक्तिगत डेटा (जैसे नाम, फ़ोन नंबर, पासवर्ड या लोकेशन) एकत्र या साझा नहीं करता। आपके जर्नल प्रविष्टियाँ, बुकमार्क और अध्ययन स्ट्रीक केवल आपके ब्राउज़र में स्थानीय रूप से सहेजे जाते हैं।",
@@ -530,14 +569,14 @@ app.get("/privacy-policy", (req, res) => {
         h4: "4. छात्र एवं बाल गोपनीयता",
         p4: "SciLab 12 पूर्णतः शैक्षिक ऐप है जिसमें कोई थर्ड-पार्टी ट्रैकिंग या अनुचित विज्ञापन नहीं हैं।",
         h5: "5. संपर्क करें",
-        p5: "यदि इस गोपनीयता नीति के बारे में कोई प्रश्न है, तो संपर्क करें:<br/><strong>निर्माता:</strong> पटेल जीगर (Patel Jigar)<br/>",
+        p5: "यदि इस गोपनीयता नीति के बारे में कोई प्रश्न है, तो संपर्क करें:<br/><strong>निर्माता:</strong> पटेल हरेश (Patel Haresh)<br/>",
         backBtn: "← SciLab 12 ऐप पर वापस जाएँ",
       }
     : {
         htmlLang: "gu",
         title: "ગોપનીયતા નીતિ (Privacy Policy) – SciLab 12",
         heading: "ગોપનીયતા નીતિ (Privacy Policy) – SciLab 12",
-        meta: "અમલી તારીખ: નવેમ્બર ૨૦૨૬ | નિર્માતા: પટેલ જીગર (Patel Jigar)",
+        meta: "અમલી તારીખ: નવેમ્બર ૨૦૨૬ | નિર્માતા: પટેલ હરેશ (Patel Haresh)",
         intro: "<strong>SciLab 12</strong> ધોરણ-૧૨ ભૌતિક અને રસાયણવિજ્ઞાનના વિદ્યાર્થીઓ માટે એક મફત શૈક્ષણિક વર્ચ્યુઅલ સાયન્સ લેબોરેટરી સિમ્યુલેટર છે. અમે તમારી ગોપનીયતાનો આદર કરીએ છીએ અને કોઈ રજીસ્ટ્રેશન કે લોગિનની જરૂર નથી.",
         h1: "1. માહિતી અને લોકલ સ્ટોરેજ",
         p1: "SciLab 12 બાહ્ય સર્વર પર તમારી કોઈપણ અંગત માહિતી (નામ, ફોન નંબર, પાસવર્ડ કે લોકેશન) એકત્ર કે વેચતું નથી. તમારી પ્રેક્ટિકલ જર્નલ એન્ટ્રીઝ, બુકમાર્ક્સ અને સ્ટડી સ્ટ્રીક તમારા જ બ્રાઉઝરમાં લોકલ સ્ટોર થાય છે.",
@@ -548,7 +587,7 @@ app.get("/privacy-policy", (req, res) => {
         h4: "4. વિદ્યાર્થી અને બાળ ગોપનીયતા",
         p4: "SciLab 12 સંપૂર્ણપણે શૈક્ષણિક એપ્લિકેશન છે જેમાં કોઈ થર્ડ-પાર્ટી ટ્રેકિંગ કે અયોગ્ય જાહેરાતો નથી.",
         h5: "5. સંપર્ક",
-        p5: "ગોપનીયતા નીતિ અંગે કોઈપણ પ્રશ્ન માટે સંપર્ક કરો:<br/><strong>નિર્માતા:</strong> પટેલ જીગર (Patel Jigar)<br/>",
+        p5: "ગોપનીયતા નીતિ અંગે કોઈપણ પ્રશ્ન માટે સંપર્ક કરો:<br/><strong>નિર્માતા:</strong> પટેલ હરેશ (Patel Haresh)<br/>",
         backBtn: "← SciLab 12 એપ પર પાછા જાઓ",
       };
 
@@ -870,6 +909,41 @@ const AGENT_TOOL_DEFINITIONS = [
       required: ["roomCode", "studentName", "practicalId", "verifiedResult"],
     },
   },
+  {
+    name: "get_student_progress_summary",
+    description:
+      "Safely read anonymized learner experiment progress, accuracy metrics, Viva mastery, and weak concepts using scoped read-only access (zero PII exposure).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shareId: { type: "string", description: "Optional scoped learner snapshot ID (defaults to anonymized cohort feed)." },
+        accessToken: { type: "string", description: "Optional scoped read-only token issued by /api/agent/progress/sync." },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+    },
+  },
+  {
+    name: "recommend_next_experiment",
+    description:
+      "Autonomous Adaptive Learning Agent: diagnose where a learner made experimental or conceptual errors and independently recommend and queue the optimal next remedial or mastery experiment.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        shareId: { type: "string", description: "Optional synced anonymized learner shareId." },
+        accessToken: { type: "string", description: "Optional scoped read-only accessToken for the shareId." },
+        recentErrors: {
+          type: "array",
+          description: "Optional list of recent lab errors ({ practicalId, percentError, vivaScore, errorNote }).",
+        },
+        completedPracticals: {
+          type: "array",
+          items: { type: "string" },
+        },
+        currentPracticalId: { type: "string" },
+        language: { type: "string", enum: ["en", "hi", "gu"] },
+      },
+    },
+  },
 ];
 
 // Standard MCP Resources & Prompt Templates for IDE / Claude Desktop / Inspector clients
@@ -890,6 +964,12 @@ const MCP_RESOURCES = [
     uri: "scilab://network/manifest",
     name: "SciLab 12 Open Agentic Network Manifest",
     description: "Portable multi-agent orchestration schema and WebMCP/MCP bindings.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "scilab://learner/progress-summary",
+    name: "SciLab 12 Safe Read-Only Learner & Cohort Progress Feed (Zero PII)",
+    description: "Anonymized experiment mastery, accuracy diagnostics, and adaptive learning benchmarks accessible safely by external AI agents.",
     mimeType: "application/json",
   },
 ];
@@ -1159,6 +1239,46 @@ app.post("/api/agent/execute", (req, res) => {
       return res.status(400).json({ success: false, error: calc.error });
     }
     return res.json({ success: true, toolName, experimentType: exp, language: lang, result: calc.result });
+  }
+
+  if (toolName === "grade_lab_observations") {
+    const graded = gradeLabObservationsDeterministically({
+      practicalId: String(args.practicalId || "ohms_law"),
+      readings: args.readings || {},
+      expectedValue: typeof args.expectedValue === "number" ? args.expectedValue : undefined,
+      language: lang,
+    });
+    return res.json({ success: true, toolName, language: lang, result: graded });
+  }
+
+  if (toolName === "get_student_progress_summary") {
+    const progressResult = readSafeProgressSnapshot({
+      shareId: args.shareId ? String(args.shareId) : undefined,
+      token: args.accessToken ? String(args.accessToken) : undefined,
+      lang,
+    });
+    if ("error" in progressResult) {
+      return res.status(progressResult.status).json({ success: false, error: progressResult.error });
+    }
+    return res.json({ success: true, toolName, language: lang, result: progressResult.summary });
+  }
+
+  if (toolName === "recommend_next_experiment") {
+    return runAutonomousAdaptiveEngine({
+      shareId: args.shareId ? String(args.shareId) : undefined,
+      token: args.accessToken ? String(args.accessToken) : undefined,
+      recentErrors: Array.isArray(args.recentErrors) ? args.recentErrors : undefined,
+      completedPracticals: Array.isArray(args.completedPracticals) ? args.completedPracticals : undefined,
+      currentPracticalId: args.currentPracticalId ? String(args.currentPracticalId) : undefined,
+      language: lang,
+    })
+      .then((rec) => {
+        if ("error" in rec) {
+          return res.status(rec.status).json({ success: false, error: rec.error });
+        }
+        return res.json({ success: true, toolName, language: lang, result: rec.recommendation });
+      })
+      .catch((err: any) => res.status(500).json({ success: false, error: err?.message || "Adaptive engine error" }));
   }
 
   return res.status(400).json({ success: false, error: `Unknown toolName: ${toolName}` });
@@ -1817,7 +1937,7 @@ Core Mandatory Rules:
    - If readings are given (e.g. V=2.8V, I=0.7A), immediately compute and state the final result with units.
    - Use crisp bullet points ('•') in 3–5 concise points so it reads cleanly on mobile and sounds natural via text-to-speech (unless the student asks for full step-by-step details).
    - STRICT FORMATTING RULE: Never output '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' or code-block backticks! Use plain English text, '•' bullets, and clean Unicode math symbols (e.g. V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌).
-6. App Creator: SciLab 12 was created by Patel Jigar — mention this only if asked who built the app.`;
+6. App Creator: SciLab 12 was created by Patel Haresh — mention this only if asked who built the app.`;
   }
 
   if (language === "hi") {
@@ -1833,7 +1953,7 @@ Core Mandatory Rules:
    - यदि रीडिंग दी जाए (जैसे V=2.8V, I=0.7A), तो तुरंत सही गणना और मात्रक के साथ उत्तर दें।
    - मुख्य बिंदु '•' बुलेट में (3–5 छोटे और स्पष्ट बिंदु) दें ताकि मोबाइल और आवाज़ (TTS) में स्पष्ट लगे।
    - अत्यंत महत्वपूर्ण फ़ॉर्मेटिंग नियम: उत्तर में कभी भी '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' या कोड-ब्लॉक चिह्न न लगाएँ! केवल सरल हिन्दी शब्द, '•' बुलेट और सीधे यूनिकोड गणित चिह्न (जैसे V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌) का प्रयोग करें।
-6. ऐप निर्माता: 'SciLab 12' ऐप के निर्माता पटेल जीगर (Patel Jigar) हैं — केवल पूछे जाने पर ही इसका उल्लेख करें।`;
+6. ऐप निर्माता: 'SciLab 12' ऐप के निर्माता पटेल हरेश (Patel Haresh) हैं — केवल पूछे जाने पर ही इसका उल्लेख करें।`;
   }
 
   return `તમે ધોરણ ૧૨ સાયન્સ ના ફિઝિક્સ અને કેમિસ્ટ્રી પ્રેક્ટિકલ અને વાયવા (Viva) માટેના નિષ્ણાત 'લાઇવ AI ગુરુ' છો.
@@ -1850,7 +1970,7 @@ Core Mandatory Rules:
    - મહત્વના સૂત્રો અને મુદ્દાઓ સ્પષ્ટ રીતે બુલેટ પોઇન્ટ્સ ('•') માં આપવા જેથી મોબાઇલમાં તરત વાંચી શકાય.
    - જવાબ ટૂંકો, મુદ્દાસર (૩-૫ સ્પષ્ટ મુદ્દા) અને સરળ રાખવો જેથી મોબાઇલમાં વાંચવામાં અને અવાજમાં સાંભળવામાં ઝડપી અને સ્પષ્ટ રહે (જ્યાં સુધી વિદ્યાર્થી વિગતવાર સમજૂતી ન માંગે).
    - અત્યંત મહત્વનો ફોર્મેટિંગ નિયમ (ક્યારેય ન ભૂલવો): જવાબમાં ક્યારેય પણ વધારાના ચિહ્નો જેવા કે '*', '**', '***', '#', '##', '$', '$$', '\\(', '\\[', '\\frac', '\\times', '\\cdot', '\\Phi', '\\text', '_{', '^{', '{', '}' કે કોડ-બ્લોક ચિહ્નો વાપરવા નહીં! તેના બદલે ફક્ત સાદા શુદ્ધ ગુજરાતી શબ્દો, '•' બુલેટ અને સીધા યુનિકોડ ગણિત ચિહ્નો (દા.ત. V = I × R, R = V / I, ΔV / ΔI, hν = Φ + eV₀, Ω, μ, °C, 10⁻³⁴, →, ⇌) નો જ ઉપયોગ કરવો.
-6. એપ્લિકેશન નિર્માતા: આ 'SciLab 12' એપ્લિકેશનના નિર્માતા પટેલ જીગર (Patel Jigar) છે — જો કોઈ પૂછે કે એપ કોણે બનાવી છે, તો જ તેનો ઉલ્લેખ કરવો.`;
+6. એપ્લિકેશન નિર્માતા: આ 'SciLab 12' એપ્લિકેશનના નિર્માતા પટેલ હરેશ (Patel Haresh) છે — જો કોઈ પૂછે કે એપ કોણે બનાવી છે, તો જ તેનો ઉલ્લેખ કરવો.`;
 }
 
 function extractCleanQuestion(rawMessage?: string): string {
@@ -1912,14 +2032,14 @@ function getCuratedGSEBReply(
   const q = normalizeGujaratiQuery(cleanMsg);
 
   // Instant response if asked about creator/developer
-  if (q.includes("કોણે બનાવી") || q.includes("किसने बनाया") || q.includes("who made") || q.includes("who created") || q.includes("creator") || q.includes("developer") || q.includes("બનાવનાર") || q.includes("નિર્માતા") || q.includes("निर्माता") || q.includes("patel jigar") || q.includes("જીગર") || q.includes("जीगर")) {
+  if (q.includes("કોણે બનાવી") || q.includes("किसने बनाया") || q.includes("who made") || q.includes("who created") || q.includes("creator") || q.includes("developer") || q.includes("બનાવનાર") || q.includes("નિર્માતા") || q.includes("निर्माता") || q.includes("patel haresh") || q.includes("હરેશ") || q.includes("हरेश")) {
     if (language === "en") {
-      return `✨ Creator of SciLab 12:\n\nThis Virtual Science Lab Simulator & Live AI Guru application was created by Patel Jigar specially for Class 12 Science (Physics & Chemistry) students! 🔬🚀`;
+      return `✨ Creator of SciLab 12:\n\nThis Virtual Science Lab Simulator & Live AI Guru application was created by Patel Haresh specially for Class 12 Science (Physics & Chemistry) students! 🔬🚀`;
     }
     if (language === "hi") {
-      return `✨ SciLab 12 ऐप के निर्माता:\n\nयह वर्चुअल साइंस प्रैक्टिकल लैब और लाइव AI गुरु ऐप पटेल जीगर (Patel Jigar) द्वारा विशेष रूप से कक्षा 12 विज्ञान (Physics & Chemistry) के विद्यार्थियों के लिए बनाया गया है! 🔬🚀`;
+      return `✨ SciLab 12 ऐप के निर्माता:\n\nयह वर्चुअल साइंस प्रैक्टिकल लैब और लाइव AI गुरु ऐप पटेल हरेश (Patel Haresh) द्वारा विशेष रूप से कक्षा 12 विज्ञान (Physics & Chemistry) के विद्यार्थियों के लिए बनाया गया है! 🔬🚀`;
     }
-    return `✨ SciLab 12 એપ્લિકેશનના નિર્માતા:\n\nઆ આભાસી પ્રેક્ટિકલ લેબ અને લાઇવ AI ગુરુ એપ્લિકેશન પટેલ જીગર (Patel Jigar) દ્વારા ખાસ ધોરણ-૧૨ વિજ્ઞાન પ્રવાહ (Physics & Chemistry) ના વિદ્યાર્થીઓ માટે વિકસાવવામાં આવી છે! 🔬🚀`;
+    return `✨ SciLab 12 એપ્લિકેશનના નિર્માતા:\n\nઆ આભાસી પ્રેક્ટિકલ લેબ અને લાઇવ AI ગુરુ એપ્લિકેશન પટેલ હરેશ (Patel Haresh) દ્વારા ખાસ ધોરણ-૧૨ વિજ્ઞાન પ્રવાહ (Physics & Chemistry) ના વિદ્યાર્થીઓ માટે વિકસાવવામાં આવી છે! 🔬🚀`;
   }
 
   // Fallback calculation if explicit inputs exist and no distinct theory question
@@ -2437,7 +2557,7 @@ if (!classroomsMap.has("PHY12A")) {
   const demoTokenHash = crypto.createHash("sha256").update("scilab12-demo-teacher").digest("hex");
   classroomsMap.set("PHY12A", {
     code: "PHY12A",
-    teacherName: "Patel Jigar",
+    teacherName: "Patel Haresh",
     className: "Class 12 Science — Physics & Chemistry Virtual Lab",
     assignedPracticals: ["ohms_law", "redox_titration_mohr", "prism_deviation"],
     teacherTokenHash: demoTokenHash,
@@ -3178,6 +3298,9 @@ app.post("/mcp", async (req, res) => {
       textContent = JSON.stringify(executeCheckColorReaction("", "en"), null, 2);
     } else if (uri === "scilab://network/manifest") {
       textContent = JSON.stringify(buildAgentManifestPayload(baseUrl), null, 2);
+    } else if (uri === "scilab://learner/progress-summary") {
+      const cohort = readSafeProgressSnapshot({ lang: "en" });
+      textContent = JSON.stringify(cohort.ok ? cohort.summary : {}, null, 2);
     } else if (uri.startsWith("scilab://practicals/")) {
       const pid = uri.replace("scilab://practicals/", "").trim();
       if (!VALID_PRACTICAL_IDS.has(pid as any)) {
@@ -3336,6 +3459,43 @@ app.post("/mcp", async (req, res) => {
           });
         }
         toolPayload = await runOrchestrationPipeline({ goal, language: lang });
+      } else if (toolName === "get_student_progress_summary") {
+        const progressRes = readSafeProgressSnapshot({
+          shareId: args.shareId ? String(args.shareId) : undefined,
+          token: args.accessToken ? String(args.accessToken) : undefined,
+          lang,
+        });
+        if ("error" in progressRes) {
+          return res.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [{ type: "text", text: JSON.stringify({ error: progressRes.error, status: progressRes.status }) }],
+              isError: true,
+            },
+          });
+        }
+        toolPayload = progressRes.summary;
+      } else if (toolName === "recommend_next_experiment") {
+        const recRes = await runAutonomousAdaptiveEngine({
+          shareId: args.shareId ? String(args.shareId) : undefined,
+          token: args.accessToken ? String(args.accessToken) : undefined,
+          recentErrors: Array.isArray(args.recentErrors) ? args.recentErrors : undefined,
+          completedPracticals: Array.isArray(args.completedPracticals) ? args.completedPracticals : undefined,
+          currentPracticalId: args.currentPracticalId ? String(args.currentPracticalId) : undefined,
+          language: lang,
+        });
+        if ("error" in recRes) {
+          return res.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [{ type: "text", text: JSON.stringify({ error: recRes.error, status: recRes.status }) }],
+              isError: true,
+            },
+          });
+        }
+        toolPayload = recRes.recommendation;
       } else if (toolName === "submit_classroom_result") {
         const outcome = appendClassroomSubmission(args.roomCode, args);
         if (!outcome.ok) {
@@ -3420,6 +3580,603 @@ app.post("/mcp", async (req, res) => {
 });
 
 // =========================================================================
+// External Agent Safe Read-Only Progress API & Autonomous Adaptive Learning Engine
+// =========================================================================
+const AGENT_PROGRESS_STORE_PATH = "/tmp/scilab12_agent_progress.json";
+
+interface AnonymizedObservationMetric {
+  practicalId: string;
+  accuracyPercent: number;
+  percentError: number;
+  rubricGrade?: string;
+  vivaScore?: number;
+  errorNote?: string;
+  recordedAt: string;
+}
+
+interface ScopedLearnerProgressRecord {
+  shareId: string;
+  learnerAlias: string;
+  tokenHash: string | null;
+  scope: string[];
+  studyStreakDays: number;
+  completedPracticals: string[];
+  observations: AnonymizedObservationMetric[];
+  quizScores: Array<{ practicalId: string; score: number; totalQuestions: number }>;
+  updatedAt: string;
+}
+
+const agentProgressMap = new Map<string, ScopedLearnerProgressRecord>();
+
+function loadAgentProgressFromDisk() {
+  try {
+    if (fs.existsSync(AGENT_PROGRESS_STORE_PATH)) {
+      const raw = fs.readFileSync(AGENT_PROGRESS_STORE_PATH, "utf-8");
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item?.shareId) agentProgressMap.set(String(item.shareId), item);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("Agent progress disk load skipped:", err);
+  }
+}
+
+function saveAgentProgressToDisk() {
+  try {
+    fs.writeFileSync(
+      AGENT_PROGRESS_STORE_PATH,
+      JSON.stringify(Array.from(agentProgressMap.values()), null, 2),
+      "utf-8"
+    );
+  } catch (err) {
+    console.warn("Agent progress disk save skipped:", err);
+  }
+}
+
+loadAgentProgressFromDisk();
+
+// Seed an anonymized public curriculum cohort benchmark (zero PII) so external agents always have inspectable data
+if (!agentProgressMap.has("DEMO_COHORT")) {
+  agentProgressMap.set("DEMO_COHORT", {
+    shareId: "DEMO_COHORT",
+    learnerAlias: "Class12-Science-Cohort-Anonymized",
+    tokenHash: null, // Explicitly public anonymized aggregate cohort
+    scope: ["read:experiments", "read:anonymized_progress", "read:adaptive_diagnostics"],
+    studyStreakDays: 6,
+    completedPracticals: ["ohms_law", "titration_acid_base", "convex_lens_focal_length"],
+    observations: [
+      {
+        practicalId: "ohms_law",
+        accuracyPercent: 97.4,
+        percentError: 2.6,
+        rubricGrade: "A+",
+        vivaScore: 9,
+        recordedAt: new Date().toISOString(),
+      },
+      {
+        practicalId: "meter_bridge",
+        accuracyPercent: 78.2,
+        percentError: 21.8,
+        rubricGrade: "B",
+        vivaScore: 5,
+        errorNote: "Balance length l shifted away from center (40-60 cm zone), increasing Wheatstone null error.",
+        recordedAt: new Date().toISOString(),
+      },
+    ],
+    quizScores: [
+      { practicalId: "ohms_law", score: 9, totalQuestions: 10 },
+      { practicalId: "titration_acid_base", score: 8, totalQuestions: 10 },
+    ],
+    updatedAt: new Date().toISOString(),
+  });
+  saveAgentProgressToDisk();
+}
+
+function sanitizeAlias(raw: any): string {
+  const cleaned = String(raw || "Learner-Anon")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted]")
+    .replace(/\+?\d[\d\s-]{6,}\d/g, "[redacted]")
+    .trim()
+    .slice(0, 48);
+  return cleaned || "Learner-Anon";
+}
+
+function formatSafeProgressSummary(rec: ScopedLearnerProgressRecord, lang: SupportedLanguage) {
+  const completedSet = new Set(rec.completedPracticals.filter((id) => VALID_PRACTICAL_IDS.has(id as any)));
+  const obsCount = rec.observations.length;
+  const avgAccuracy =
+    obsCount > 0
+      ? Number((rec.observations.reduce((s, o) => s + o.accuracyPercent, 0) / obsCount).toFixed(2))
+      : 100;
+
+  const weakPracticals = rec.observations
+    .filter((o) => o.percentError >= 10 || (typeof o.vivaScore === "number" && o.vivaScore <= 5))
+    .map((o) => {
+      const meta = executeGetPracticalProtocol(o.practicalId, lang);
+      return {
+        practicalId: o.practicalId,
+        practicalTitle: meta.title,
+        accuracyPercent: o.accuracyPercent,
+        percentError: o.percentError,
+        vivaScore: o.vivaScore ?? null,
+        errorNote: o.errorNote || null,
+      };
+    });
+
+  const masteredPracticals = Array.from(completedSet).map((pid) => ({
+    practicalId: pid,
+    title: executeGetPracticalProtocol(pid, lang).title,
+  }));
+
+  return {
+    shareId: rec.shareId,
+    learnerAlias: rec.learnerAlias,
+    privacyMode: "anonymized_read_only",
+    security: {
+      piiExposed: false,
+      piiStrippedFields: ["email", "phone", "fullName", "address", "deviceIds"],
+      readOnly: true,
+      grantedScopes: rec.scope,
+      authMode: rec.tokenHash ? "scoped_bearer_token" : "public_anonymized_cohort",
+    },
+    curriculumStats: {
+      totalPracticalsAvailable: GSEB_PRACTICALS.length,
+      completedCount: completedSet.size,
+      masteryPercent: Number(((completedSet.size / GSEB_PRACTICALS.length) * 100).toFixed(1)),
+      studyStreakDays: rec.studyStreakDays,
+      averageLabAccuracyPercent: avgAccuracy,
+    },
+    masteredPracticals,
+    weakPracticals,
+    recentObservations: rec.observations.slice(0, 10),
+    quizScores: rec.quizScores.slice(0, 10),
+    updatedAt: rec.updatedAt,
+  };
+}
+
+function readSafeProgressSnapshot(opts: {
+  shareId?: string;
+  token?: string;
+  lang: SupportedLanguage;
+}):
+  | { ok: true; record: ScopedLearnerProgressRecord; summary: ReturnType<typeof formatSafeProgressSummary> }
+  | { ok: false; status: number; error: string } {
+  const sid = (opts.shareId || "DEMO_COHORT").trim();
+  const record = agentProgressMap.get(sid);
+  if (!record) {
+    return { ok: false, status: 404, error: `Scoped progress snapshot "${sid}" not found.` };
+  }
+
+  if (record.tokenHash) {
+    const providedToken = String(opts.token || "").trim();
+    if (!providedToken) {
+      return {
+        ok: false,
+        status: 401,
+        error: "Scoped read-only Bearer/X-Agent-Token required to access this learner progress snapshot.",
+      };
+    }
+    const providedHash = crypto.createHash("sha256").update(providedToken).digest();
+    const expectedHash = Buffer.from(record.tokenHash, "hex");
+    if (providedHash.length !== expectedHash.length || !crypto.timingSafeEqual(providedHash, expectedHash)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Invalid or expired external agent read token.",
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    record,
+    summary: formatSafeProgressSummary(record, opts.lang),
+  };
+}
+
+app.post("/api/agent/progress/sync", (req, res) => {
+  const body = req.body || {};
+  const lang = resolveLanguage(body.language || "en");
+  const learnerAlias = sanitizeAlias(body.learnerAlias || "Learner-Anon");
+  const completedPracticals = Array.isArray(body.completedPracticals)
+    ? Array.from(
+        new Set(body.completedPracticals.map(String).filter((id: string) => VALID_PRACTICAL_IDS.has(id as any)))
+      ).slice(0, 29) as string[]
+    : [];
+
+  const observations: AnonymizedObservationMetric[] = Array.isArray(body.observations)
+    ? body.observations.slice(0, 25).map((item: any) => {
+        const pid = VALID_PRACTICAL_IDS.has(String(item?.practicalId || "") as any) ? String(item.practicalId) : "ohms_law";
+        const pctErr = Math.max(0, Math.min(100, Number(item?.percentError ?? 0) || 0));
+        const acc = Math.max(
+          0,
+          Math.min(100, Number(item?.accuracyPercent ?? (100 - pctErr)) || 0)
+        );
+        return {
+          practicalId: pid,
+          accuracyPercent: Number(acc.toFixed(2)),
+          percentError: Number(pctErr.toFixed(2)),
+          ...(item?.rubricGrade ? { rubricGrade: String(item.rubricGrade).slice(0, 8) } : {}),
+          ...(typeof item?.vivaScore === "number" ? { vivaScore: Math.max(0, Math.min(10, Math.round(item.vivaScore))) } : {}),
+          ...(item?.errorNote ? { errorNote: String(item.errorNote).slice(0, 280) } : {}),
+          recordedAt: new Date().toISOString(),
+        };
+      })
+    : [];
+
+  const quizScores = Array.isArray(body.quizScores)
+    ? body.quizScores.slice(0, 25).map((q: any) => ({
+        practicalId: VALID_PRACTICAL_IDS.has(String(q?.practicalId || "") as any) ? String(q.practicalId) : "ohms_law",
+        score: Math.max(0, Number(q?.score || 0)),
+        totalQuestions: Math.max(1, Number(q?.totalQuestions || 10)),
+      }))
+    : [];
+
+  const shareId = `LRN_${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const agentAccessToken = `sci_ro_${crypto.randomBytes(12).toString("hex")}`;
+  const tokenHash = crypto.createHash("sha256").update(agentAccessToken).digest("hex");
+
+  const record: ScopedLearnerProgressRecord = {
+    shareId,
+    learnerAlias,
+    tokenHash,
+    scope: ["read:experiments", "read:anonymized_progress", "read:adaptive_diagnostics"],
+    studyStreakDays: Math.max(0, Math.min(365, Math.round(Number(body.studyStreakDays || 1)))),
+    completedPracticals,
+    observations,
+    quizScores,
+    updatedAt: new Date().toISOString(),
+  };
+
+  agentProgressMap.set(shareId, record);
+  saveAgentProgressToDisk();
+
+  const baseUrl = resolveBaseUrl(req);
+  return res.status(201).json({
+    success: true,
+    shareId,
+    agentAccessToken,
+    scope: record.scope,
+    privacyMode: "anonymized_read_only",
+    readEndpoint: `${baseUrl}/api/agent/progress?shareId=${encodeURIComponent(shareId)}`,
+    mcpToolCall: {
+      tool: "get_student_progress_summary",
+      arguments: { shareId, accessToken: agentAccessToken },
+    },
+    mcpResourceUri: "scilab://learner/progress-summary",
+    summary: formatSafeProgressSummary(record, lang),
+  });
+});
+
+app.get("/api/agent/progress", (req, res) => {
+  const lang = resolveLanguage(req.query.language || "en");
+  const shareId = req.query.shareId ? String(req.query.shareId) : "DEMO_COHORT";
+  const authHeader = String(req.headers.authorization || "");
+  const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const token = String(
+    bearerToken || req.headers["x-agent-token"] || req.query.token || ""
+  ).trim();
+
+  const result = readSafeProgressSnapshot({ shareId, token, lang });
+  if ("error" in result) {
+    return res.status(result.status).json({ success: false, error: result.error });
+  }
+
+  res.setHeader("X-Content-Privacy-Mode", "anonymized-read-only");
+  res.setHeader("X-Agent-Scopes", result.record.scope.join(" "));
+  return res.json({
+    success: true,
+    ...result.summary,
+    curriculumCatalogSample: executeListPracticals({}, lang).slice(0, 8),
+  });
+});
+
+async function runAutonomousAdaptiveEngine(opts: {
+  shareId?: string;
+  token?: string;
+  recentErrors?: any[];
+  completedPracticals?: string[];
+  currentPracticalId?: string;
+  language: SupportedLanguage;
+}): Promise<{ ok: true; recommendation: any } | { ok: false; status: number; error: string }> {
+  const lang = opts.language;
+  let completed = Array.isArray(opts.completedPracticals)
+    ? opts.completedPracticals.map(String).filter((id) => VALID_PRACTICAL_IDS.has(id as any))
+    : [];
+  let observations: AnonymizedObservationMetric[] = [];
+
+  if (opts.shareId) {
+    const snap = readSafeProgressSnapshot({
+      shareId: opts.shareId,
+      token: opts.token,
+      lang,
+    });
+    if ("error" in snap) {
+      return { ok: false, status: snap.status, error: snap.error };
+    }
+    if (completed.length === 0) completed = [...snap.record.completedPracticals];
+    observations = [...snap.record.observations];
+  }
+
+  if (Array.isArray(opts.recentErrors)) {
+    for (const errItem of opts.recentErrors) {
+      const pid = VALID_PRACTICAL_IDS.has(String(errItem?.practicalId || "") as any)
+        ? String(errItem.practicalId)
+        : "ohms_law";
+      const pctError = Math.max(0, Math.min(100, Number(errItem?.percentError ?? 0) || 0));
+      const accuracyPercent = Math.max(
+        0,
+        Math.min(100, Number(errItem?.accuracyPercent ?? (100 - pctError)) || 0)
+      );
+      observations.unshift({
+        practicalId: pid,
+        accuracyPercent,
+        percentError: pctError,
+        vivaScore: typeof errItem?.vivaScore === "number" ? errItem.vivaScore : undefined,
+        errorNote: errItem?.errorNote ? String(errItem.errorNote) : undefined,
+        recordedAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  if (observations.length === 0) {
+    observations.push({
+      practicalId: opts.currentPracticalId && VALID_PRACTICAL_IDS.has(opts.currentPracticalId as any)
+        ? opts.currentPracticalId
+        : "meter_bridge",
+      accuracyPercent: 78,
+      percentError: 22,
+      vivaScore: 5,
+      errorNote: "Detected balance point drift away from mid-wire (50 cm).",
+      recordedAt: new Date().toISOString(),
+    });
+  }
+
+  const completedSet = new Set(completed);
+
+  // Score severity of each observed gap
+  const diagnosedGaps = observations
+    .filter((o) => o.percentError >= 8 || (typeof o.vivaScore === "number" && o.vivaScore <= 6) || o.errorNote)
+    .map((o) => {
+      const high = o.percentError >= 15 || (typeof o.vivaScore === "number" && o.vivaScore <= 4);
+      const pidTitle = executeGetPracticalProtocol(o.practicalId, lang).title;
+      const pattern =
+        o.practicalId.includes("meter_bridge")
+          ? lang === "gu"
+            ? "વ્હીટસ્ટોન બ્રિજ શૂન્ય બિંદુ (Null Point) મધ્ય વિસ્તાર (35–65 cm) થી દૂર અને સંપર્ક અવરોધ ત્રુટિ"
+            : lang === "hi"
+            ? "व्हीटस्टोन ब्रिज शून्य बिंदु मध्य सीमा से विचलित और संपर्क प्रतिरोध त्रुटि"
+            : "Wheatstone null-point drift away from 35–65 cm center zone & end-resistance error"
+          : o.practicalId === "ohms_law"
+          ? lang === "gu"
+            ? "V–I ઢાળ (Slope) ગણતરી અથવા ઉષ્મીય પ્રવાહ (Heating Drift) ને કારણે અવરોધમાં વિચલન"
+            : lang === "hi"
+            ? "V–I ढाल (Slope) त्रुटि या तापीय विचलन के कारण प्रतिरोध में अंतर"
+            : "V–I linear slope deviation / Joule heating drift in metallic resistor"
+          : o.practicalId.includes("titration")
+          ? lang === "gu"
+            ? "બ્યુરેટ અંતિમ બિંદુ (Endpoint Overshoot) અથવા n-ફેક્ટર મોલારિટી સમીકરણમાં ભૂલ"
+            : lang === "hi"
+            ? "ब्यूरेट एंडपॉइंट ओवरशूट या n-फ़ैक्टर मोलरता गणना त्रुटि"
+            : "Burette titration endpoint overshoot (> faint pink) or n-factor stoichiometry mismatch"
+          : o.practicalId.includes("prism") || o.practicalId.includes("lens")
+          ? lang === "gu"
+            ? "ન્યૂનતમ વિચલન કોણ (Dm) અથવા કાર્ટેઝિયન ચિહ્ન પ્રણાલી (u/v) માં પેરેલેક્સ ત્રુટિ"
+            : lang === "hi"
+            ? "न्यूनतम विचलन कोण (Dm) या चिह्न परिपाटी (u/v) में पठनीय त्रुटि"
+            : "Angle of minimum deviation (Dm) peak shift or sign-convention parallax error"
+          : o.errorNote ||
+            (lang === "gu"
+              ? "માપન ચોકસાઈ અથવા વાઇવા સિદ્ધાંતમાં સુધારાની જરૂર"
+              : lang === "hi"
+              ? "मापन सटीकता या वाइवा अवधारणा में सुधार आवश्यक"
+              : "Experimental precision or theoretical Viva mastery below board benchmark");
+
+      return {
+        practicalId: o.practicalId,
+        practicalTitle: pidTitle,
+        severity: high ? ("high" as const) : ("medium" as const),
+        percentError: o.percentError,
+        accuracyPercent: o.accuracyPercent,
+        vivaScore: o.vivaScore ?? null,
+        errorPattern: pattern,
+      };
+    });
+
+  // Autonomous curriculum decision graph
+  const primaryGap = diagnosedGaps[0];
+  let nextPracticalId = "potentiometer_emf";
+  let actionType: "remedial" | "bridge_concept" | "next_mastery" = "next_mastery";
+  let adaptiveDifficulty: "foundation" | "standard" | "board_challenge" = "standard";
+  let subTabTarget: "calc_simulator" | "viva" | "guide" = "calc_simulator";
+
+  if (primaryGap) {
+    const gId = primaryGap.practicalId;
+    if (gId === "meter_bridge" || gId === "meter_bridge_series_parallel") {
+      if (!completedSet.has("ohms_law") || primaryGap.percentError >= 20) {
+        nextPracticalId = "ohms_law";
+        actionType = "remedial";
+        adaptiveDifficulty = "foundation";
+      } else {
+        nextPracticalId = "potentiometer_emf";
+        actionType = "bridge_concept";
+        adaptiveDifficulty = "standard";
+      }
+    } else if (gId === "ohms_law") {
+      if (typeof primaryGap.vivaScore === "number" && primaryGap.vivaScore <= 5 && primaryGap.percentError < 10) {
+        nextPracticalId = "ohms_law";
+        actionType = "remedial";
+        adaptiveDifficulty = "foundation";
+        subTabTarget = "viva";
+      } else {
+        nextPracticalId = "meter_bridge";
+        actionType = "bridge_concept";
+        adaptiveDifficulty = "standard";
+      }
+    } else if (gId === "redox_titration_mohr" || gId === "redox_titration_oxalic") {
+      if (primaryGap.percentError >= 12) {
+        nextPracticalId = "titration_acid_base";
+        actionType = "remedial";
+        adaptiveDifficulty = "foundation";
+      } else {
+        nextPracticalId = "chemical_kinetics";
+        actionType = "bridge_concept";
+        adaptiveDifficulty = "standard";
+      }
+    } else if (gId === "titration_acid_base") {
+      nextPracticalId = primaryGap.percentError >= 15 ? "titration_acid_base" : "redox_titration_mohr";
+      actionType = primaryGap.percentError >= 15 ? "remedial" : "bridge_concept";
+      adaptiveDifficulty = primaryGap.percentError >= 15 ? "foundation" : "standard";
+    } else if (gId === "prism_deviation") {
+      nextPracticalId = "convex_lens_focal_length";
+      actionType = "bridge_concept";
+      adaptiveDifficulty = "standard";
+    } else if (gId === "convex_lens_focal_length") {
+      nextPracticalId = "prism_deviation";
+      actionType = "bridge_concept";
+      adaptiveDifficulty = "standard";
+    } else {
+      nextPracticalId = gId;
+      actionType = "remedial";
+      adaptiveDifficulty = "foundation";
+      subTabTarget = "viva";
+    }
+  } else {
+    const masteryPath = [
+      "ohms_law",
+      "meter_bridge",
+      "potentiometer_emf",
+      "prism_deviation",
+      "titration_acid_base",
+      "redox_titration_mohr",
+      "chemical_kinetics",
+      "p12_dual_nature",
+    ];
+    const nextUncompleted = masteryPath.find((pid) => !completedSet.has(pid)) || "p12_dual_nature";
+    nextPracticalId = nextUncompleted;
+    actionType = "next_mastery";
+    adaptiveDifficulty = "board_challenge";
+  }
+
+  const recMeta = executeGetPracticalProtocol(nextPracticalId, lang);
+
+  let rationale =
+    lang === "gu"
+      ? primaryGap
+        ? `"${primaryGap.practicalTitle}" માં ${primaryGap.percentError}% ત્રુટિ (${primaryGap.errorPattern}) પારખીને AI એ સ્વતંત્ર રીતે "${recMeta.title}" પ્રયોગ સૂચવ્યો છે, જેથી મૂળભૂત સિદ્ધાંત અને શૂન્ય-ત્રુટિ માપન મજબૂત થાય.`
+        : `વિદ્યાર્થીએ અગાઉના પ્રયોગો સચોટ પૂર્ણ કર્યા હોવાથી બોર્ડ પરીક્ષાની ઉત્કૃષ્ટ તૈયારી માટે આગળ "${recMeta.title}" સૂચવવામાં આવે છે.`
+      : lang === "hi"
+      ? primaryGap
+        ? `"${primaryGap.practicalTitle}" में ${primaryGap.percentError}% त्रुटि (${primaryGap.errorPattern}) की पहचान कर AI ने स्वतंत्र रूप से "${recMeta.title}" की अनुशंसा की है ताकि मूल सिद्धांत और शून्य-त्रुटि मापन सुदृढ़ हो।`
+        : `पिछले प्रयोगों में उच्च सटीकता के आधार पर बोर्ड परीक्षा की अगली दक्षता हेतु "${recMeta.title}" सुझाया गया है।`
+      : primaryGap
+      ? `Autonomously diagnosed ${primaryGap.percentError}% error in "${primaryGap.practicalTitle}" (${primaryGap.errorPattern}). Prescribing "${recMeta.title}" (${actionType.replace("_", " ")}) to reinforce underlying formula mastery before advancing.`
+      : `Learner shows strong accuracy across completed experiments. Advancing autonomously to "${recMeta.title}" on the Class 12 board mastery path.`;
+
+  let decisionMode: "deterministic_adaptive_graph" | "gemini_adaptive_engine" = "deterministic_adaptive_graph";
+
+  if (process.env.GEMINI_API_KEY && primaryGap && !opts.shareId?.startsWith("AUTOTEST")) {
+    try {
+      const targetLangName = lang === "gu" ? "Gujarati" : lang === "hi" ? "Hindi" : "English";
+      const prompt = `You are an autonomous adaptive STEM lab mentor in SciLab 12.
+Gap detected: "${primaryGap.practicalTitle}" (${primaryGap.percentError}% error, pattern: ${primaryGap.errorPattern}, vivaScore: ${primaryGap.vivaScore ?? "N/A"}).
+Selected next practical: "${recMeta.title}" (${actionType}, difficulty: ${adaptiveDifficulty}).
+Write a crisp 2-sentence personalized rationale strictly in plain ${targetLangName} explaining WHY this next experiment fixes the detected mistake. No markdown asterisks or hashes.`;
+      const aiRes = await generateContentWithRetry({
+        preferredModel: "gemini-3.1-flash-lite",
+        contents: prompt,
+      });
+      const aiText = stripExtraAiSymbols(aiRes.text || "").trim();
+      if (aiText.length > 20) {
+        rationale = aiText;
+        decisionMode = "gemini_adaptive_engine";
+      }
+    } catch {
+      // Fall back cleanly to deterministic rationale
+    }
+  }
+
+  const baseRecommendedTool =
+    nextPracticalId === "ohms_law"
+      ? { tool: "control_physics_circuit", args: { action: "run_full_demo", targetVoltage: 6 } }
+      : nextPracticalId === "meter_bridge"
+      ? { tool: "control_meter_bridge", args: { action: "run_full_demo", knownR: 5 } }
+      : nextPracticalId === "prism_deviation"
+      ? { tool: "control_optics_bench", args: { action: "sweep_minimum_deviation", materialId: "crown" } }
+      : nextPracticalId.includes("titration")
+      ? { tool: "control_titration_bench", args: { action: "titrate_to_endpoint", recordTrial: true } }
+      : { tool: "open_practical_simulator", args: { experimentId: nextPracticalId } };
+
+  return {
+    ok: true,
+    recommendation: {
+      decisionMode,
+      autonomous: true,
+      language: lang,
+      diagnosedGaps,
+      recommendedAction: {
+        nextPracticalId,
+        nextPracticalTitle: recMeta.title,
+        subject: recMeta.subject,
+        actionType,
+        adaptiveDifficulty,
+        recommendedSubTab: subTabTarget,
+        rationale,
+        estimatedMinutes: actionType === "remedial" ? 8 : 12,
+        webMcpDispatch: baseRecommendedTool,
+        browserAction: {
+          tool: "open_practical_simulator",
+          args: { experimentId: nextPracticalId },
+        },
+        deepLink: `/?exp=${encodeURIComponent(nextPracticalId)}`,
+      },
+      progressContext: {
+        completedCount: completedSet.size,
+        totalAvailable: GSEB_PRACTICALS.length,
+        observationsEvaluated: observations.length,
+      },
+    },
+  };
+}
+
+app.post("/api/agent/recommend-next", async (req, res) => {
+  const startedAt = Date.now();
+  const body = req.body || {};
+  const lang = resolveLanguage(body.language || "en");
+  const authHeader = String(req.headers.authorization || "");
+  const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const token = String(
+    body.accessToken || bearerToken || req.headers["x-agent-token"] || ""
+  ).trim();
+
+  const out = await runAutonomousAdaptiveEngine({
+    shareId: body.shareId ? String(body.shareId) : undefined,
+    token: token || undefined,
+    recentErrors: Array.isArray(body.recentErrors) ? body.recentErrors : undefined,
+    completedPracticals: Array.isArray(body.completedPracticals) ? body.completedPracticals : undefined,
+    currentPracticalId: body.currentPracticalId ? String(body.currentPracticalId) : undefined,
+    language: lang,
+  });
+
+  if ("error" in out) {
+    return res.status(out.status).json({ success: false, error: out.error });
+  }
+
+  return res.json({
+    success: true,
+    ...out.recommendation,
+    durationMs: Math.max(1, Date.now() - startedAt),
+  });
+});
+
+// =========================================================================
 // OpenAPI 3.1.0 Specification (/openapi.json & /.well-known/openapi.json)
 // =========================================================================
 app.get(["/openapi.json", "/.well-known/openapi.json"], (req, res) => {
@@ -3430,9 +4187,9 @@ app.get(["/openapi.json", "/.well-known/openapi.json"], (req, res) => {
       title: "SciLab 12 — Open Agentic Web & Remote MCP API",
       version: "2.0.0",
       description:
-        "Machine-readable API & Streamable HTTP MCP specification for 29 interactive Class 12 Physics & Chemistry simulators, deterministic SI verification, multimodal Vision grading, Live Viva Interview scoring, and SSE multi-agent orchestration.",
+        "Machine-readable API & Streamable HTTP MCP specification for 29 interactive Class 12 Physics & Chemistry simulators, scoped read-only learner progress API, autonomous adaptive learning diagnosis, deterministic SI verification, multimodal Vision grading, and Live Viva scoring.",
       contact: {
-        name: "Patel Jigar",
+        name: "Patel Haresh",
         email: "hareshpatel97242@gmail.com",
       },
       license: {
@@ -3475,7 +4232,7 @@ app.get(["/openapi.json", "/.well-known/openapi.json"], (req, res) => {
       "/api/agent/execute": {
         post: {
           operationId: "executeAgentTool",
-          summary: "Execute deterministic SI lab math, practical lookup, or color reaction check",
+          summary: "Execute deterministic SI lab math, practical lookup, progress lookup, adaptive recommendation, or color reaction check",
           requestBody: {
             required: true,
             content: {
@@ -3493,6 +4250,27 @@ app.get(["/openapi.json", "/.well-known/openapi.json"], (req, res) => {
             },
           },
           responses: { "200": { description: "Structured deterministic result" } },
+        },
+      },
+      "/api/agent/progress/sync": {
+        post: {
+          operationId: "syncAnonymizedLearnerProgress",
+          summary: "Publish an anonymized zero-PII progress snapshot and receive a scoped read-only Bearer token for external AI agents",
+          responses: { "201": { description: "Created shareId and scoped read-only agentAccessToken" } },
+        },
+      },
+      "/api/agent/progress": {
+        get: {
+          operationId: "getScopedLearnerProgress",
+          summary: "Safely read anonymized learner progress & experiment telemetry (zero PII) via scoped Bearer token or public cohort",
+          responses: { "200": { description: "Anonymized read-only progress and weak-topic metrics" } },
+        },
+      },
+      "/api/agent/recommend-next": {
+        post: {
+          operationId: "recommendAdaptiveNextExperiment",
+          summary: "Autonomously diagnose experimental/Viva errors and prescribe + queue the optimal next remedial or mastery practical",
+          responses: { "200": { description: "Diagnosed gaps, adaptive rationale, and executable WebMCP dispatch payload" } },
         },
       },
       "/api/agent/orchestrate-stream": {

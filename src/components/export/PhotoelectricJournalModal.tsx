@@ -103,9 +103,9 @@ export const PhotoelectricJournalModal: React.FC<PhotoelectricJournalModalProps>
     'क्वार्ट्ज विंडो फोटोसेल ट्यूब, एकवर्णी प्रकाश स्रोत/फिल्टर, संवेदनशील माइक्रो-अमीटर (0 - 50 μA), परिवर्ती वोल्टेज स्रोत (-4.0 V से +4.0 V), डिजिटल वोल्टमीटर और संयोजक तार।'
   );
   const creatorWatermark = tr(
-    'SciLab 12 • ભૌતિક વિજ્ઞાન આભાસી લેબોરેટરી • નિર્માતા: પટેલ જીગર (Patel Jigar)',
-    'SciLab 12 Virtual Lab • Created by Patel Jigar • Official Practical Record Format',
-    'SciLab 12 वर्चुअल लैब • निर्माता: पटेल जिगर (Patel Jigar) • मानक प्रैक्टिकल रिकॉर्ड प्रारूप'
+    'SciLab 12 • ભૌતિક વિજ્ઞાન આભાસી લેબોરેટરી • નિર્માતા: પટેલ હરેશ (Patel Haresh)',
+    'SciLab 12 Virtual Lab • Created by Patel Haresh • Official Practical Record Format',
+    'SciLab 12 वर्चुअल लैब • निर्माता: पटेल हरेश (Patel Haresh) • मानक प्रैक्टिकल रिकॉर्ड प्रारूप'
   );
 
   const generateJournalHTML = () => {

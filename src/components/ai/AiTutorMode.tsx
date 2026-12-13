@@ -545,7 +545,7 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-sm">
               <span>{t.aiCandidateLabel}</span>
-              <span className="font-extrabold text-amber-200">Patel Jigar</span>
+              <span className="font-extrabold text-amber-200">Patel Haresh</span>
             </span>
 
             {/* Auto Spoken Voice Toggle */}

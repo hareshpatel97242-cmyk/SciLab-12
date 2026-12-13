@@ -41,21 +41,22 @@ Over 70% of resource-constrained schools lack expensive Physics apparatus (poten
 
 ## What it does
 **SciLab 12** turns 29 Class 12 Physics & Chemistry simulators into a full **Open Agentic Web & Remote MCP v2.0 platform**:
-1. **Complete Streamable HTTP MCP Server (\`/mcp\` + \`Mcp-Session-Id\`)**: Full JSON-RPC 2.0 server supporting **Tools (13 tools)**, **Resources & Templates** (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`), and **Prompts** (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`) plug-and-play with Claude Desktop, Cursor, and Gemini CLI (\`/.well-known/mcp.json\`).
-2. **Deep Browser WebMCP Apparatus Control (12 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points, \`control_meter_bridge\` balances Wheatstone null points, \`control_optics_bench\` sweeps incidence angle smoothly to prism minimum deviation \`Dm\`, and \`control_titration_bench\` drips burette reagents down to the pale pink endpoint.
-3. **Multimodal AI Vision + Deterministic Lab Grader (\`POST /api/agent/grade-lab-photo\`)**: Extracts experimental readings from uploaded student lab photos via Gemini Vision and grades accuracy %, percent error, and A+/A/B/C rubric deterministically in SI units.
-4. **1-Click 30-Second Judge Auto-Pilot & SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Single-click automated verification across OpenAPI 3.1, MCP v2.0 sessions, Resources/Prompts, 4-Agent SSE Swarm, Deterministic Grader, Viva Evaluator, and WebMCP Journal logging — plus live \`Control Circuit\` launch.
-5. **Interactive Live Board Viva Exam + SHA-256 Verified Certificate (\`POST /api/viva/evaluate\`)**: Oral mic/text Viva examination across all 29 experiments (**16–18 Viva Q&As per practical** in English, Hindi, and Gujarati + **custom 1–35 question quizzes**) issuing printable SHA-256 verified certificates.
-6. **Agent Discovery, OpenAPI 3.1.0 (\`/openapi.json\`) & Cross-Site A2A Peer Network**: Publishes \`/openapi.json\`, \`/.well-known/mcp.json\`, \`/.well-known/agent.json\`, \`/agent-manifest.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
-7. **Cross-Device Live Classroom & Cloud Firestore Persistence**: Zero-login Express SSE classrooms (\`/?room=PHY12A\`) paired with optional Google Sign-In + Cloud Firestore journal & classroom sync with schema-validated security rules.
-8. **Zero-Dependency ESM SDK + Automated \`node:test\` Suite**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with **11 tests** via \`npm test\`.
+1. **Complete Streamable HTTP MCP Server (\`/mcp\` + \`Mcp-Session-Id\`)**: Full JSON-RPC 2.0 server supporting **Tools (15 tools)**, **Resources & Templates** (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`, \`scilab://learner/progress-summary\`), and **Prompts** (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`) plug-and-play with Claude Desktop, Cursor, and Gemini CLI (\`/.well-known/mcp.json\`).
+2. **External Agent Safe Progress & Experiment API (\`GET /api/agent/progress\` + Scoped Bearer Tokens)**: External AI agents safely inspect experiment catalogs and anonymized student mastery/error diagnostics with strict zero-PII enforcement via scoped read-only Bearer tokens or MCP \`get_student_progress_summary\`.
+3. **Autonomous Adaptive Learning Decision Agent (\`POST /api/agent/recommend-next\`)**: Goes beyond Q&A — independently detects where a learner made experimental/Viva errors (e.g., Meter Bridge null drift or titration endpoint overshoot) and autonomously prescribes + launches the exact next remedial or mastery experiment via WebMCP.
+4. **Deep Browser WebMCP Apparatus Control (14 live tools)**: Autonomous agents do not just open pages — \`control_physics_circuit\` physically wires all 7 Ohm's Law cables and sweeps 3 V–I points, \`control_meter_bridge\` balances Wheatstone null points, \`control_optics_bench\` sweeps incidence angle smoothly to prism minimum deviation \`Dm\`, and \`control_titration_bench\` drips burette reagents down to the pale pink endpoint.
+5. **Multimodal AI Vision + Deterministic Lab Grader (\`POST /api/agent/grade-lab-photo\`)**: Extracts experimental readings from uploaded student lab photos via Gemini Vision and grades accuracy %, percent error, and A+/A/B/C rubric deterministically in SI units.
+6. **1-Click 30-Second Judge Auto-Pilot & SSE Multi-Agent Swarm (\`POST /api/agent/orchestrate-stream\`)**: Single-click 6-stage verification across OpenAPI 3.1, MCP v2.0 sessions, Resources/Prompts, 4-Agent SSE Swarm, Deterministic Grader, Viva Evaluator, Scoped Progress API, and Autonomous Adaptive Experiment Recommender.
+7. **Interactive Live Board Viva Exam + SHA-256 Verified Certificate (\`POST /api/viva/evaluate\`)**: Oral mic/text Viva examination across all 29 experiments (**16–18 Viva Q&As per practical** in English, Hindi, and Gujarati + **custom 1–35 question quizzes**) issuing printable SHA-256 verified certificates.
+8. **Agent Discovery, OpenAPI 3.1.0 (\`/openapi.json\`) & Cross-Site A2A Peer Network**: Publishes \`/openapi.json\`, \`/.well-known/mcp.json\`, \`/.well-known/agent.json\`, \`/agent-manifest.json\`, \`/agents/scilab12.network.json\`, \`/llms.txt\`, and an SSRF-hardened \`POST /api/agent/a2a-ping\` peer verifier.
+9. **Cross-Device Live Classroom, Zero-Dependency ESM SDK & 12 \`node:test\` Integration Tests**: Published at \`/sdk/scilab12-agent.mjs\` and verified end-to-end with **12 tests** via \`npm test\`.
 
 ## How we built it
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Firebase Auth & Cloud Firestore SDK, custom SVG/Canvas simulators, live Protocol Audit dashboard, and \`navigator.modelContext\` WebMCP bridge.
-- **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\` (Tools, Resources, Prompts), SSE streaming swarm & browser command bridge, Gemini Vision + deterministic SI lab grader, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Firebase Auth & Cloud Firestore SDK, custom SVG/Canvas simulators, live Protocol Audit dashboard, Adaptive Learning console, and \`navigator.modelContext\` WebMCP bridge.
+- **Backend**: Node.js + Express serving JSON-RPC 2.0 \`/mcp\` (Tools, Resources, Prompts), scoped read-only Bearer progress feed, autonomous adaptive curriculum decision graph, SSE streaming swarm & browser command bridge, Gemini Vision + deterministic SI lab grader, SSRF-protected A2A ping, Classroom Sync API, and Gemini proxy routes.
 
 ## Accomplishments that we're proud of
-- Achieved end-to-end interoperability across human learners, teachers, IDE MCP clients, and autonomous browser agents — designed, coded, tested, and deployed by a solo builder.`;
+- Achieved end-to-end interoperability across human learners, teachers, IDE MCP clients, external AI agents, and autonomous browser agents — designed, coded, tested, and deployed by a solo builder.`;
 
 export const HackathonPitchModal: React.FC<HackathonPitchModalProps> = ({
   isOpen,
@@ -280,7 +281,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
               <li>${tr('બહુભાષી (EN/HI/GU) વર્ચ્યુઅલ લેબ અને સ્ટાન્ડર્ડ એજન્ટ પ્રોટોકોલ્સનું સંયોજન ઉપલબ્ધ નથી.', 'Rarely do educational platforms combine 100% vernacular + global language parity with native WebMCP and Agent Card discovery.', 'बहुभाषी डिजिटल लैब और मानक एजेंट प्रोटोकॉल का एक साथ मिलना दुर्लभ है।')}</li>
             </ul>
           </div>
-          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ જીગર (Solo Builder)', 'Creator: Patel Jigar (Solo Builder)', 'निर्माता: पटेल जिगर (Solo Builder)')}</span></div>
+          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ હરેશ (Solo Builder)', 'Creator: Patel Haresh (Solo Builder)', 'निर्माता: पटेल हरेश (Solo Builder)')}</span></div>
         </div>
 
         <div class="slide">
@@ -296,7 +297,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
               <li>${tr('ત્રણ ભાષાઓ (અંગ્રેજી, હિન્દી અને ગુજરાતી) માં સંપૂર્ણ આંતરિક અને બાહ્ય અનુવાદ + PDF જર્નલ.', 'Complete 3-language parity (English, Hindi, Gujarati) across experiments, calculators, viva, quizzes, and printable A4 records.', 'अंग्रेज़ी, हिंदी और गुजराती — तीनों भाषाओं में प्रयोग से लेकर क्विज़ और जर्नल तक पूर्ण समर्थन।')}</li>
             </ul>
           </div>
-          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ જીગર (Solo Builder)', 'Creator: Patel Jigar (Solo Builder)', 'निर्माता: पटेल जिगर (Solo Builder)')}</span></div>
+          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ હરેશ (Solo Builder)', 'Creator: Patel Haresh (Solo Builder)', 'निर्माता: पटेल हरेश (Solo Builder)')}</span></div>
         </div>
 
         <div class="slide">
@@ -312,7 +313,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
               <li>${tr('૨-વે વૉઇસ + કેમેરા AI ગુરુ અને ઓફલાઇન સિંગલ-ફાઇલ HTML નિકાસ.', '2-way Voice & Vision AI tutor paired with standalone offline HTML experiment exports.', '2-वे वॉइस व कैमरा AI गुरु और ऑफलाइन HTML प्रयोग डाउनलोड सुविधा।')}</li>
             </ul>
           </div>
-          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ જીગર (Solo Builder)', 'Creator: Patel Jigar (Solo Builder)', 'निर्माता: पटेल जिगर (Solo Builder)')}</span></div>
+          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ હરેશ (Solo Builder)', 'Creator: Patel Haresh (Solo Builder)', 'निर्माता: पटेल हरेश (Solo Builder)')}</span></div>
         </div>
 
         <div class="slide">
@@ -327,7 +328,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
               <li>${tr('એજન્ટ-ટુ-એજન્ટ (A2A) અને WebMCP ઇકોસિસ્ટમમાં સીધું જોડાણ.', 'Immediately discoverable and callable by third-party AI tutors, classroom assistants, and browser agents.', 'थर्ड-पार्टी AI ट्यूटर और ब्राउज़र एजेंट्स द्वारा तुरंत खोजने और उपयोग करने योग्य।')}</li>
             </ul>
           </div>
-          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ જીગર (Solo Builder)', 'Creator: Patel Jigar (Solo Builder)', 'निर्माता: पटेल जिगर (Solo Builder)')}</span></div>
+          <div class="footer"><span>SciLab 12 • Open Agentic Web Lab</span><span>${tr('નિર્માતા: પટેલ હરેશ (Solo Builder)', 'Creator: Patel Haresh (Solo Builder)', 'निर्माता: पटेल हरेश (Solo Builder)')}</span></div>
         </div>
       </body>
       </html>
@@ -946,7 +947,7 @@ ${DEVPOST_SUBMISSION_MARKDOWN}`;
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
               <div>
                 <span className="font-bold text-slate-200 block">{tr('પ્રોજેક્ટ નિર્માતા સત્તાવાર ક્રેડિટ:', 'Official Creator Credit:', 'परियोजना निर्माता क्रेडिट:')}</span>
-                <span className="text-amber-300 font-mono">Patel Jigar — Solo Creator & Lead Architect</span>
+                <span className="text-amber-300 font-mono">Patel Haresh — Solo Creator & Lead Architect</span>
               </div>
               <span className="px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full font-bold">
                 {tr('વેરિફાઇડ', 'Verified', 'सत्यापित')}

@@ -34,9 +34,9 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
               </h2>
               <p className="text-[11px] text-slate-400">
                 {tr(
-                  'છેલ્લું અપડેટ: નવેમ્બર ૨૦૨૬ • નિર્માતા: પટેલ જીગર (Patel Jigar)',
-                  'Last Updated: November 2026 • Creator: Patel Jigar',
-                  'अंतिम अपडेट: नवंबर 2026 • निर्माता: पटेल जिगर (Patel Jigar)'
+                  'છેલ્લું અપડેટ: નવેમ્બર ૨૦૨૬ • નિર્માતા: પટેલ હરેશ (Patel Haresh)',
+                  'Last Updated: November 2026 • Creator: Patel Haresh',
+                  'अंतिम अपडेट: नवंबर 2026 • निर्माता: पटेल हरेश (Patel Haresh)'
                 )}
               </p>
             </div>
@@ -161,7 +161,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             <div className="font-bold text-slate-200">{tr('૭. સંપર્ક (Contact Developer):', '7. Contact Developer:', '7. डेवलपर संपर्क (Contact):')}</div>
             <p className="text-slate-400">
               {tr('આ ગોપનીયતા નીતિ અંગે કોઈ પ્રશ્ન હોય તો સંપર્ક કરો: ', 'For privacy questions, please contact: ', 'इस गोपनीयता नीति से संबंधित किसी भी प्रश्न के लिए संपर्क करें: ')}
-              <strong className="text-sky-300">{tr('પટેલ જીગર (Patel Jigar)', 'Patel Jigar', 'पटेल जिगर (Patel Jigar)')}</strong> — Email:{' '}
+              <strong className="text-sky-300">{tr('પટેલ હરેશ (Patel Haresh)', 'Patel Haresh', 'पटेल हरेश (Patel Haresh)')}</strong> — Email:{' '}
               <a href="mailto:hareshpatel97242@gmail.com" className="text-sky-400 underline">
                 hareshpatel97242@gmail.com
               </a>

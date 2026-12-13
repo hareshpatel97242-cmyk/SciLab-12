@@ -23,8 +23,8 @@ const TRANSLATIONS = {
     // Header & Nav
     appSubtitle: 'આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (ગુજરાતી માધ્યમ)',
     boardClassBadge: 'ધોરણ-૧૨ સાયન્સ',
-    creatorPrefix: '✨ નિર્માતા: પટેલ જીગર (Patel Jigar)',
-    creatorFooter: '✨ બનાવનાર: પટેલ જીગર (Patel Jigar • ધોરણ-૧૨ સાયન્સ વિદ્યાર્થી)',
+    creatorPrefix: '✨ નિર્માતા: પટેલ હરેશ (Patel Haresh)',
+    creatorFooter: '✨ બનાવનાર: પટેલ હરેશ (Patel Haresh • ગુજરાત, ભારત)',
     navAiMode: '✨ AI વોઇસ',
     navAssistant: 'લેબ આસિસ્ટન્ટ',
     navExtraLab: '⭐ એક્સ્ટ્રા પ્રયોગો',
@@ -191,8 +191,8 @@ const TRANSLATIONS = {
     // Header & Nav
     appSubtitle: 'Virtual Practical Lab Assistant (English Medium)',
     boardClassBadge: 'Class 12 Science',
-    creatorPrefix: '✨ Creator: Patel Jigar',
-    creatorFooter: '✨ Created by Patel Jigar (Class 12 Science Student)',
+    creatorPrefix: '✨ Creator: Patel Haresh',
+    creatorFooter: '✨ Created by Patel Haresh (Gujarat, India)',
     navAiMode: '✨ AI Voice',
     navAssistant: 'Lab Assistant',
     navExtraLab: '⭐ Extra Labs',
@@ -359,8 +359,8 @@ const TRANSLATIONS = {
     // Header & Nav
     appSubtitle: 'वर्चुअल प्रैक्टिकल लैब असिस्टेंट (हिन्दी माध्यम)',
     boardClassBadge: 'कक्षा 12 विज्ञान',
-    creatorPrefix: '✨ निर्माता: पटेल जीगर (Patel Jigar)',
-    creatorFooter: '✨ निर्माता: पटेल जीगर (Patel Jigar • कक्षा 12 विज्ञान छात्र)',
+    creatorPrefix: '✨ निर्माता: पटेल हरेश (Patel Haresh)',
+    creatorFooter: '✨ निर्माता: पटेल हरेश (Patel Haresh • गुजरात, भारत)',
     navAiMode: '✨ AI वॉयस',
     navAssistant: 'लैब असिस्टेंट',
     navExtraLab: '⭐ एक्स्ट्रा प्रयोग',

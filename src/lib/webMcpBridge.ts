@@ -527,6 +527,111 @@ export function registerSciLabWebMcpTools(actions: AgentUiActions): WebMcpToolDe
         };
       },
     },
+    {
+      name: 'get_student_progress_summary',
+      description:
+        'Safely read anonymized learner progress (practicals viewed, quiz accuracy, lab error patterns, study streak) via local anonymized summary or scoped external token with zero PII exposure.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          shareId: { type: 'string', description: 'Optional scoped shareId from /api/agent/progress/sync.' },
+          accessToken: { type: 'string', description: 'Optional scoped read-only Bearer/X-Agent-Token.' },
+          language: { type: 'string', enum: ['en', 'hi', 'gu'] },
+        },
+      },
+      execute: async (args) => {
+        const lang = args.language || activeActionsRef?.language || 'en';
+        if (args.shareId) {
+          const url = new URL('/api/agent/progress', window.location.origin);
+          url.searchParams.set('shareId', String(args.shareId));
+          url.searchParams.set('language', lang);
+          const headers: Record<string, string> = {};
+          if (args.accessToken) {
+            headers.Authorization = `Bearer ${String(args.accessToken)}`;
+          }
+          const res = await fetch(url.toString(), { headers });
+          return await res.json();
+        }
+        const stats = appStorage.getStats();
+        const quizHistory = appStorage.getQuizHistory();
+        const weakQuizzes = quizHistory
+          .filter((q) => q.totalQuestions > 0 && q.score / q.totalQuestions < 0.7)
+          .map((q) => ({
+            practicalId: q.practicalId,
+            accuracyPercent: Math.round((q.score / q.totalQuestions) * 100),
+            percentError: Math.round((1 - q.score / q.totalQuestions) * 100),
+          }));
+        return {
+          privacyMode: 'anonymized_read_only',
+          piiExposed: false,
+          practicalsCompletedCount: stats.practicalsViewed.length,
+          totalAvailable: 29,
+          completedPracticals: stats.practicalsViewed,
+          studyStreakDays: stats.studyStreakDays,
+          quizzesCompleted: stats.quizzesCompleted,
+          weakTopics: weakQuizzes,
+        };
+      },
+    },
+    {
+      name: 'recommend_next_experiment',
+      description:
+        'Autonomous Adaptive Learning Agent: inspect recent student errors or quiz gaps, independently diagnose root conceptual difficulty, and recommend + optionally launch the next optimal practical.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          shareId: { type: 'string', description: 'Optional synced anonymized progress shareId.' },
+          accessToken: { type: 'string', description: 'Optional scoped read-only token.' },
+          recentErrors: {
+            type: 'array',
+            description: 'Optional recent error observations ({ practicalId, percentError, vivaScore, errorNote }).',
+          },
+          autoNavigate: {
+            type: 'boolean',
+            description: 'When true, automatically opens the recommended simulator or Viva tab.',
+          },
+          language: { type: 'string', enum: ['en', 'hi', 'gu'] },
+        },
+      },
+      execute: async (args) => {
+        const lang = args.language || activeActionsRef?.language || 'en';
+        const stats = appStorage.getStats();
+        const quizHistory = appStorage.getQuizHistory();
+        const inferredErrors =
+          Array.isArray(args.recentErrors) && args.recentErrors.length > 0
+            ? args.recentErrors
+            : quizHistory
+                .filter((q) => q.totalQuestions > 0 && q.score / q.totalQuestions < 0.75)
+                .slice(0, 4)
+                .map((q) => ({
+                  practicalId: q.practicalId,
+                  percentError: Math.round((1 - q.score / q.totalQuestions) * 100),
+                  errorNote: `Quiz score ${q.score}/${q.totalQuestions}`,
+                }));
+
+        const res = await fetch('/api/agent/recommend-next', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shareId: args.shareId,
+            accessToken: args.accessToken,
+            recentErrors: inferredErrors,
+            completedPracticals: stats.practicalsViewed,
+            language: lang,
+          }),
+        });
+        const data = await res.json();
+        if (args.autoNavigate && data?.recommendedAction?.nextPracticalId) {
+          const nextId = data.recommendedAction.nextPracticalId as ExperimentId;
+          if (data.recommendedAction.recommendedSubTab === 'viva') {
+            activeActionsRef?.openPracticalGuide(nextId, 'viva');
+          } else {
+            await executeWebMcpTool('open_practical_simulator', { experimentId: nextId });
+          }
+        }
+        return data;
+      },
+    },
   ];
 
   lastRegisteredTools = tools;

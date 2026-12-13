@@ -90,7 +90,7 @@ export const AICodePdfModal: React.FC<AICodePdfModalProps> = ({ isOpen, onClose 
                   {tr('સંપૂર્ણ AI કોડ', 'Full AI Stack', 'संपूर्ण AI कोड')}
                 </span>
                 <span className="text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800/70 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                  {tr('✨ નિર્માતા: પટેલ જીગર', '✨ Creator: Patel Jigar', '✨ निर्माता: पटेल जिगर')}
+                  {tr('✨ નિર્માતા: પટેલ હરેશ', '✨ Creator: Patel Haresh', '✨ निर्माता: पटेल हरेश')}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -464,20 +464,20 @@ const CLIENT_STREAMING_CODE = `export async function streamAIResponse({
 }`;
 
 const SYSTEM_PROMPTS_GU = `## ૧. ધોરણ-૧૨ સાયન્સ પ્રેક્ટિકલ આસિસ્ટન્ટ પ્રોમ્પ્ટ
-તમે ધોરણ-12 સાયન્સ (Physics અને Chemistry) ના વિદ્યાર્થીઓ માટે આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (SciLab 12 - નિર્માતા: પટેલ જીગર) છો.
+તમે ધોરણ-12 સાયન્સ (Physics અને Chemistry) ના વિદ્યાર્થીઓ માટે આભાસી પ્રેક્ટિકલ લેબ આસિસ્ટન્ટ (SciLab 12 - નિર્માતા: પટેલ હરેશ) છો.
 • ઓહ્મનો નિયમ: R = V / I (Ω)
 • મીટર બ્રિજ: X = R × (100 - l) / l (Ω)
 • ટાઇટ્રેશન: M₁ V₁ = M₂ V₂`;
 
 const SYSTEM_PROMPTS_EN = `## 1. Class 12 Science Practical Assistant Prompt
-You are an expert virtual laboratory tutor for Class 12 Physics and Chemistry practicals (SciLab 12, created by Patel Jigar). Always reply clearly in English.
+You are an expert virtual laboratory tutor for Class 12 Physics and Chemistry practicals (SciLab 12, created by Patel Haresh). Always reply clearly in English.
 • Ohm's Law: R = V / I (Ω), Slope = ΔV / ΔI
 • Meter Bridge: X = R × (100 - l) / l (Ω), ρ = (X × π × r²) / L (Ω·m)
 • Potentiometer EMF Comparison: E₁ / E₂ = l₁ / l₂
 • Acid-Base Titration: M₁ V₁ = M₂ V₂`;
 
 const SYSTEM_PROMPTS_HI = `## 1. कक्षा 12 विज्ञान प्रैक्टिकल असिस्टेंट प्रॉम्प्ट
-आप कक्षा 12 विज्ञान (भौतिकी एवं रसायन विज्ञान) के छात्रों के लिए आभासी प्रयोगशाला शिक्षक (SciLab 12 - निर्माता: पटेल जिगर) हैं। सदैव शुद्ध हिंदी में उत्तर दें।
+आप कक्षा 12 विज्ञान (भौतिकी एवं रसायन विज्ञान) के छात्रों के लिए आभासी प्रयोगशाला शिक्षक (SciLab 12 - निर्माता: पटेल हरेश) हैं। सदैव शुद्ध हिंदी में उत्तर दें।
 • ओम का नियम: R = V / I (Ω)
 • मीटर ब्रिज: X = R × (100 - l) / l (Ω)
 • विभवमापी EMF तुलना: E₁ / E₂ = l₁ / l₂

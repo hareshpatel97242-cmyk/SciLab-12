@@ -26,6 +26,11 @@ import {
   Loader2,
   BookOpen,
   Rocket,
+  Brain,
+  Lock,
+  AlertTriangle,
+  Target,
+  ArrowRight,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { AgentSwarmConsole } from './AgentSwarmConsole';
@@ -36,6 +41,7 @@ import {
   subscribeWebMcpActivity,
   WebMcpActivityEntry,
 } from '../../lib/webMcpBridge';
+import { appStorage } from '../../lib/storage';
 import { ClassroomHubModal } from '../classroom/ClassroomHubModal';
 
 interface ProtocolCheckResult {
@@ -136,6 +142,27 @@ export const AgentHubView: React.FC = () => {
   const [autoPilotRunning, setAutoPilotRunning] = useState<boolean>(false);
   const [autoPilotStages, setAutoPilotStages] = useState<AutoPilotStage[]>([]);
   const [autoPilotTotalMs, setAutoPilotTotalMs] = useState<number | null>(null);
+  const [autoPilotAdaptivePick, setAutoPilotAdaptivePick] = useState<{
+    nextPracticalId: string;
+    nextPracticalTitle: string;
+    subTab?: string;
+  } | null>(null);
+
+  // Autonomous Adaptive Learning & External Agent Safe Progress state
+  const [adaptiveScenario, setAdaptiveScenario] = useState<
+    'meter_bridge_error' | 'titration_overshoot' | 'ohms_viva_gap' | 'my_live_stats'
+  >('meter_bridge_error');
+  const [adaptiveLoading, setAdaptiveLoading] = useState<boolean>(false);
+  const [adaptiveResult, setAdaptiveResult] = useState<any | null>(null);
+  const [scopedShare, setScopedShare] = useState<{
+    shareId: string;
+    agentAccessToken: string;
+    readEndpoint: string;
+    scope: string[];
+    summary: any;
+  } | null>(null);
+  const [progressLoading, setProgressLoading] = useState<boolean>(false);
+  const [externalFeedResult, setExternalFeedResult] = useState<any | null>(null);
 
   // Multimodal Vision + Deterministic Lab Grader state
   const [graderPractical, setGraderPractical] = useState<string>('ohms_law');
@@ -280,6 +307,24 @@ export const AgentHubView: React.FC = () => {
       };
     };
 
+    const probeScopedProgressFeed = async (): Promise<ProtocolCheckResult> => {
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/agent/progress');
+        const data = await res.json();
+        const ok = res.ok && data.success && data.security?.piiExposed === false;
+        return {
+          id: 'scoped_progress',
+          label: 'GET /api/agent/progress (Zero PII)',
+          status: ok ? 'pass' : 'fail',
+          latencyMs: Math.round(performance.now() - t0),
+          detail: ok ? `${data.security?.authMode} · 0 PII` : `HTTP ${res.status}`,
+        };
+      } catch (e: any) {
+        return { id: 'scoped_progress', label: 'GET /api/agent/progress', status: 'fail', latencyMs: Math.round(performance.now() - t0), detail: e?.message || 'Error' };
+      }
+    };
+
     const checks = await Promise.all([
       probeJson('mcp_card', '/.well-known/mcp.json', '/.well-known/mcp.json', (d) => `v${d.version} (${d.transport})`),
       probeJson('openapi', '/openapi.json', '/openapi.json', (d) => `OpenAPI ${d.openapi} · ${Object.keys(d.paths || {}).length} paths`),
@@ -288,6 +333,7 @@ export const AgentHubView: React.FC = () => {
       probeJson('network', '/agents/scilab12.network.json', '/agents/scilab12.network.json', (d) => `${d.agents?.length || 0} swarm agents`),
       probeText('llms', '/llms.txt', '/llms.txt', (t) => `${t.split('\n').length} lines Markdown`),
       probeText('sdk', '/sdk/scilab12-agent.mjs', '/sdk/scilab12-agent.mjs', (t) => `${Math.round(t.length / 1024)} KB ESM SDK`),
+      probeScopedProgressFeed(),
       probeMcpPrimitives(),
       probeWebMcpBridge(),
     ]);
@@ -296,35 +342,181 @@ export const AgentHubView: React.FC = () => {
     setAuditRunning(false);
   };
 
+  const buildScenarioPayload = (scenario: typeof adaptiveScenario) => {
+    const stats = appStorage.getStats();
+    const quizzes = appStorage.getQuizHistory();
+
+    if (scenario === 'my_live_stats') {
+      const obs = quizzes.slice(0, 6).map((q) => {
+        const ratio = q.totalQuestions > 0 ? q.score / q.totalQuestions : 1;
+        return {
+          practicalId: q.practicalId || 'ohms_law',
+          accuracyPercent: Math.round(ratio * 100),
+          percentError: Math.round((1 - ratio) * 100),
+          vivaScore: Math.round(ratio * 10),
+          errorNote: ratio < 0.7 ? `Quiz score ${q.score}/${q.totalQuestions} needs conceptual review.` : undefined,
+        };
+      });
+      return {
+        learnerAlias: 'Active-Browser-Learner',
+        studyStreakDays: stats.studyStreakDays,
+        completedPracticals: stats.practicalsViewed.length > 0 ? stats.practicalsViewed : ['ohms_law'],
+        observations:
+          obs.length > 0
+            ? obs
+            : [
+                {
+                  practicalId: 'ohms_law',
+                  accuracyPercent: 94,
+                  percentError: 6,
+                  rubricGrade: 'A',
+                  vivaScore: 8,
+                },
+              ],
+      };
+    }
+
+    if (scenario === 'titration_overshoot') {
+      return {
+        learnerAlias: 'Lab-Sim-Titration',
+        studyStreakDays: Math.max(2, stats.studyStreakDays),
+        completedPracticals: ['ohms_law'],
+        observations: [
+          {
+            practicalId: 'redox_titration_mohr',
+            accuracyPercent: 81.5,
+            percentError: 18.5,
+            rubricGrade: 'B',
+            vivaScore: 5,
+            errorNote: 'KMnO4 endpoint overshot deep magenta (+1.8 mL beyond faint pink).',
+          },
+        ],
+      };
+    }
+
+    if (scenario === 'ohms_viva_gap') {
+      return {
+        learnerAlias: 'Lab-Sim-Ohms-Viva',
+        studyStreakDays: Math.max(3, stats.studyStreakDays),
+        completedPracticals: ['titration_acid_base'],
+        observations: [
+          {
+            practicalId: 'ohms_law',
+            accuracyPercent: 93,
+            percentError: 7,
+            rubricGrade: 'A',
+            vivaScore: 4,
+            errorNote: 'Readings accurate, but Viva answer missed constant-temperature ohmic condition.',
+          },
+        ],
+      };
+    }
+
+    // Default: meter_bridge_error
+    return {
+      learnerAlias: 'Lab-Sim-MeterBridge',
+      studyStreakDays: Math.max(4, stats.studyStreakDays),
+      completedPracticals: ['ohms_law', 'titration_acid_base'],
+      observations: [
+        {
+          practicalId: 'ohms_law',
+          accuracyPercent: 98,
+          percentError: 2,
+          rubricGrade: 'A+',
+          vivaScore: 9,
+        },
+        {
+          practicalId: 'meter_bridge',
+          accuracyPercent: 77.6,
+          percentError: 22.4,
+          rubricGrade: 'B',
+          vivaScore: 5,
+          errorNote: 'Jockey null point shifted to 22 cm zone causing high Wheatstone ratio error.',
+        },
+      ],
+    };
+  };
+
+  const handleSyncExternalProgress = async () => {
+    setProgressLoading(true);
+    try {
+      const payload = buildScenarioPayload(adaptiveScenario);
+      const syncRes = await fetch('/api/agent/progress/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, language }),
+      });
+      const syncJson = await syncRes.json();
+      if (syncRes.ok && syncJson.success) {
+        setScopedShare({
+          shareId: syncJson.shareId,
+          agentAccessToken: syncJson.agentAccessToken,
+          readEndpoint: syncJson.readEndpoint,
+          scope: syncJson.scope,
+          summary: syncJson.summary,
+        });
+        const feedRes = await fetch(syncJson.readEndpoint, {
+          headers: { Authorization: `Bearer ${syncJson.agentAccessToken}` },
+        });
+        const feedJson = await feedRes.json();
+        setExternalFeedResult(feedJson);
+      }
+    } finally {
+      setProgressLoading(false);
+    }
+  };
+
+  const handleRunAdaptiveDecision = async (scenarioOverride?: typeof adaptiveScenario) => {
+    const activeScenario = scenarioOverride || adaptiveScenario;
+    setAdaptiveLoading(true);
+    try {
+      const payload = buildScenarioPayload(activeScenario);
+      const rec = await executeWebMcpTool('recommend_next_experiment', {
+        recentErrors: payload.observations,
+        language,
+        autoNavigate: false,
+      });
+      setAdaptiveResult(rec);
+    } finally {
+      setAdaptiveLoading(false);
+    }
+  };
+
   const handleRunJudgeAutoPilot = async () => {
     setAutoPilotRunning(true);
     setAutoPilotTotalMs(null);
+    setAutoPilotAdaptivePick(null);
     const tAll = performance.now();
 
     const initial: AutoPilotStage[] = [
       {
         id: 'handshake',
-        label: tr('1. OpenAPI 3.1 + MCP v2.0 સેશન હેન્ડશેક', '1. OpenAPI 3.1 + MCP v2.0 Session Init', '1. OpenAPI 3.1 + MCP सत्र आरंभ'),
+        label: tr('1. OpenAPI 3.1 + MCP v2.0 સેશન', '1. OpenAPI 3.1 + MCP v2.0 Init', '1. OpenAPI 3.1 + MCP सत्र'),
         status: 'pending',
       },
       {
         id: 'resources',
-        label: tr('2. MCP Resources (16+ Viva) & Prompt ટેમ્પ્લેટ', '2. MCP Resources (16+ Viva) & Prompts', '2. MCP संसाधन व प्रॉम्प्ट सत्यापन'),
+        label: tr('2. MCP Resources & Prompts', '2. MCP Resources & Prompts', '2. MCP संसाधन व प्रॉम्प्ट'),
         status: 'pending',
       },
       {
         id: 'swarm',
-        label: tr('3. 4-એજન્ટ SSE સ્વોર્મ ઓર્કેસ્ટ્રેશન', '3. 4-Agent SSE Swarm Orchestration', '3. 4-एजेंट SSE स्वॉर्म निष्पादन'),
+        label: tr('3. 4-એજન્ટ SSE સ્વોર્મ', '3. 4-Agent SSE Swarm', '3. 4-एजेंट SSE स्वॉर्म'),
         status: 'pending',
       },
       {
         id: 'grader',
-        label: tr('4. SI રુબ્રિક લેબ ગ્રેડર (Meter Bridge A+)', '4. Deterministic + Vision Lab Grader', '4. सटीक SI लैब ग्रेडर'),
+        label: tr('4. SI રુબ્રિક લેબ ગ્રેડર', '4. Deterministic Lab Grader', '4. सटीक SI लैब ग्रेडर'),
         status: 'pending',
       },
       {
         id: 'viva_journal',
-        label: tr('5. AI વાઇવા મૂલ્યાંકન & WebMCP જર્નલ નોંધ', '5. Viva Evaluator + WebMCP Journal Log', '5. वाइवा मूल्यांकन व WebMCP जर्नल'),
+        label: tr('5. વાઇવા & WebMCP જર્નલ', '5. Viva + WebMCP Journal', '5. वाइवा व WebMCP जर्नल'),
+        status: 'pending',
+      },
+      {
+        id: 'adaptive_progress',
+        label: tr('6. સુરક્ષિત પ્રોગ્રેસ & સ્વાયત્ત AI નિર્ણય', '6. Safe Progress & Adaptive AI', '6. सुरक्षित प्रगति व स्वायत्त AI'),
         status: 'pending',
       },
     ];
@@ -437,6 +629,78 @@ export const AgentHubView: React.FC = () => {
         status: vivaData.success ? 'pass' : 'fail',
         latencyMs: Math.round(performance.now() - t5),
         detail: `Viva ${vivaData.score}/10 (${vivaData.verdict}) · Logged to Journal`,
+      });
+
+      // Stage 6: Scoped External Agent Progress (Zero PII) + Autonomous Adaptive Error Diagnosis & Recommendation
+      setStage('adaptive_progress', { status: 'running' });
+      const t6 = performance.now();
+      const syncRes = await fetch('/api/agent/progress/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          learnerAlias: 'Judge-AutoPilot-Learner',
+          studyStreakDays: 5,
+          completedPracticals: ['ohms_law', 'titration_acid_base'],
+          observations: [
+            {
+              practicalId: 'ohms_law',
+              accuracyPercent: 98,
+              percentError: 2,
+              rubricGrade: 'A+',
+              vivaScore: 9,
+            },
+            {
+              practicalId: 'meter_bridge',
+              accuracyPercent: 77.6,
+              percentError: 22.4,
+              rubricGrade: 'B',
+              vivaScore: 5,
+              errorNote: 'Null point shifted to 22 cm zone causing Wheatstone error.',
+            },
+          ],
+          language,
+        }),
+      });
+      const syncData = await syncRes.json();
+      const readRes = await fetch(syncData.readEndpoint, {
+        headers: { Authorization: `Bearer ${syncData.agentAccessToken}` },
+      });
+      const readData = await readRes.json();
+      const adaptiveRec = await executeWebMcpTool('recommend_next_experiment', {
+        shareId: syncData.shareId,
+        accessToken: syncData.agentAccessToken,
+        language,
+        autoNavigate: false,
+      });
+
+      setScopedShare({
+        shareId: syncData.shareId,
+        agentAccessToken: syncData.agentAccessToken,
+        readEndpoint: syncData.readEndpoint,
+        scope: syncData.scope,
+        summary: syncData.summary,
+      });
+      setExternalFeedResult(readData);
+      setAdaptiveResult(adaptiveRec);
+
+      const nextPick = adaptiveRec?.recommendedAction;
+      if (nextPick?.nextPracticalId) {
+        setAutoPilotAdaptivePick({
+          nextPracticalId: nextPick.nextPracticalId,
+          nextPracticalTitle: nextPick.nextPracticalTitle,
+          subTab: nextPick.recommendedSubTab,
+        });
+      }
+
+      setStage('adaptive_progress', {
+        status:
+          syncRes.ok &&
+          readData?.security?.piiExposed === false &&
+          Boolean(nextPick?.nextPracticalId)
+            ? 'pass'
+            : 'fail',
+        latencyMs: Math.round(performance.now() - t6),
+        detail: `0 PII · Caught 22.4% error -> ${nextPick?.nextPracticalId || 'ohms_law'}`,
       });
 
       setAutoPilotTotalMs(Math.round(performance.now() - tAll));
@@ -628,24 +892,50 @@ export const AgentHubView: React.FC = () => {
             </button>
 
             {autoPilotTotalMs !== null && (
-              <button
-                type="button"
-                onClick={async () => {
-                  await executeWebMcpTool('control_physics_circuit', { action: 'run_full_demo', targetVoltage: 6 });
-                  await executeWebMcpTool('open_practical_simulator', { experimentId: 'ohms_law' });
-                }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Zap className="w-3.5 h-3.5" />
-                <span>{tr('લાઈવ ઓહ્મ સર્કિટ ખોલો', 'Open Auto-Wired Circuit Live', 'लाइव सर्किट खोलें')}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await executeWebMcpTool('control_physics_circuit', { action: 'run_full_demo', targetVoltage: 6 });
+                    await executeWebMcpTool('open_practical_simulator', { experimentId: 'ohms_law' });
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{tr('લાઈવ ઓહ્મ સર્કિટ ખોલો', 'Open Auto-Wired Circuit', 'लाइव सर्किट खोलें')}</span>
+                </button>
+
+                {autoPilotAdaptivePick && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (autoPilotAdaptivePick.subTab === 'viva') {
+                        await executeWebMcpTool('open_practical_guide', {
+                          practicalId: autoPilotAdaptivePick.nextPracticalId,
+                          subTab: 'viva',
+                        });
+                      } else {
+                        await executeWebMcpTool('open_practical_simulator', {
+                          experimentId: autoPilotAdaptivePick.nextPracticalId,
+                        });
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Brain className="w-3.5 h-3.5" />
+                    <span>
+                      {tr('AI સૂચિત પ્રયોગ ખોલો', 'Open AI Adaptive Pick', 'AI अनुशंसित प्रयोग खोलें')}
+                    </span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
 
         {autoPilotStages.length > 0 && (
           <div className="space-y-2 pt-1">
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
               {autoPilotStages.map((st) => (
                 <div
                   key={st.id}
@@ -679,7 +969,7 @@ export const AgentHubView: React.FC = () => {
               ))}
             </div>
             {autoPilotTotalMs !== null && (
-              <div className="text-xs font-mono text-emerald-300 tabular-nums flex items-center justify-between px-1">
+              <div className="text-xs font-mono text-emerald-300 tabular-nums flex flex-wrap items-center justify-between gap-2 px-1">
                 <span>
                   ✓ {autoPilotStages.filter((s) => s.status === 'pass').length}/{autoPilotStages.length}{' '}
                   {tr('બધા એજન્ટિક તબક્કા સફળ', 'All End-to-End Stages Passed', 'सभी चरण सफल')}
@@ -689,6 +979,242 @@ export const AgentHubView: React.FC = () => {
             )}
           </div>
         )}
+      </div>
+
+      {/* Autonomous Adaptive Learning Decision Agent & Scoped External Agent Progress API */}
+      <div className="bg-slate-900 border border-violet-500/40 rounded-3xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2 text-violet-300 font-extrabold text-sm">
+              <Brain className="w-4 h-4 text-violet-400 shrink-0" />
+              <span>
+                {tr(
+                  'સ્વાયત્ત અનુકૂલનશીલ AI નિર્ણય (Adaptive Learning) & બાહ્ય એજન્ટ સુરક્ષિત પ્રોગ્રેસ API',
+                  'Autonomous Adaptive Learning Agent & Scoped External Agent Progress Feed',
+                  'स्वायत्त अनुकूली शिक्षा (Adaptive Learning) एवं सुरक्षित बाहरी एजेंट प्रगति API'
+                )}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400">
+              {tr(
+                'AI જાતે પારખે છે કે વિદ્યાર્થી ક્યાં ભૂલ કરે છે અને આગળનો પ્રયોગ સૂચવે છે — તેમજ કોઈપણ બાહ્ય AI એજન્ટ ટોકન વડે ઝીરો-PII પ્રયોગ અને પ્રોગ્રેસ માહિતી સુરક્ષિત વાંચી શકે છે.',
+                'AI autonomously detects where a student made errors and recommends the next remedial or mastery lab, while external AI agents read anonymized progress safely via scoped Bearer tokens (zero PII).',
+                'AI स्वयं पहचानता है कि छात्र कहाँ गलती कर रहा है और अगला प्रयोग सुझाता है — साथ ही कोई भी बाहरी AI एजेंट स्कोप्ड टोकन से ज़ीरो-PII प्रगति सुरक्षित रूप से पढ़ सकता है।'
+              )}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-700/60 text-emerald-300 font-mono text-[11px] shrink-0 self-start">
+            <Lock className="w-3 h-3" />
+            <span>Zero-PII Read Scope</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Left: External Agent Safe Progress Read Access */}
+          <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                {tr('બાહ્ય એજન્ટ સુરક્ષિત પ્રોગ્રેસ એક્સેસ', 'External Agent Safe Progress API', 'बाहरी एजेंट सुरक्षित प्रगति API')}
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">GET /api/agent/progress</span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={progressLoading}
+                onClick={() => void handleSyncExternalProgress()}
+                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                {progressLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
+                <span>
+                  {tr('અનામી પ્રોગ્રેસ ટોકન બનાવો & ચકાસો', 'Generate Scoped Token & Verify Read', 'सुरक्षित टोकन बनाएँ व जांचें')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void runInspector('POST /mcp -> resources/read (scilab://learner/progress-summary)', async () =>
+                    JSON.stringify(await runMcpRpc('resources/read', { uri: 'scilab://learner/progress-summary' }), null, 2)
+                  )
+                }
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-200 font-bold text-xs cursor-pointer"
+              >
+                MCP Resource Feed
+              </button>
+            </div>
+
+            {scopedShare && externalFeedResult ? (
+              <div className="p-3 rounded-xl bg-slate-900 border border-emerald-700/50 space-y-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-1 font-mono">
+                  <span className="text-emerald-300 font-bold">shareId: {scopedShare.shareId}</span>
+                  <span className="text-cyan-300">
+                    PII Exposed: {String(externalFeedResult.security?.piiExposed)} · Read-Only
+                  </span>
+                </div>
+                <div className="text-slate-300 font-mono text-[10px] break-all bg-slate-950 p-2 rounded-lg border border-slate-800">
+                  Authorization: Bearer {scopedShare.agentAccessToken}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-slate-300">
+                  <span>
+                    {tr('ચોકસાઈ સરેરાશ', 'Avg Accuracy', 'औसत सटीकता')}:{' '}
+                    <strong className="text-emerald-300 tabular-nums">
+                      {externalFeedResult.curriculumStats?.averageLabAccuracyPercent}%
+                    </strong>
+                  </span>
+                  <span>
+                    {tr('પૂર્ણ પ્રયોગો', 'Completed', 'पूर्ण प्रयोग')}:{' '}
+                    <strong className="text-cyan-300 tabular-nums">
+                      {externalFeedResult.curriculumStats?.completedCount}/{externalFeedResult.curriculumStats?.totalPracticalsAvailable}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+                {tr(
+                  'કોઈપણ નામ, ઈમેલ કે ફોન વિના અનામી લેબ પ્રોગ્રેસ (ચોકસાઈ %, વાઇવા સ્કોર, બાકી પ્રયોગો) Read-Only Bearer ટોકનથી બાહ્ય એજન્ટ્સ સાથે શેર કરો.',
+                  'Generates a scoped read-only Bearer token exposing anonymized accuracy %, weak concepts, and completed experiments to external MCP/REST agents with zero PII.',
+                  'बिना किसी व्यक्तिगत विवरण (Zero PII) के केवल Read-Only टोकन द्वारा बाहरी AI एजेंट्स को प्रयोग प्रगति प्रदान करता है।'
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Autonomous Adaptive Error Diagnosis & Next Experiment Decision */}
+          <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-violet-300 flex items-center gap-1.5">
+                <Target className="w-4 h-4 text-violet-400 shrink-0" />
+                {tr('સ્વાયત્ત ભૂલ નિદાન & આગળનો પ્રયોગ નિર્ણય', 'Autonomous Error Diagnosis & Next-Lab Decision', 'स्वायत्त त्रुटि निदान व अगला प्रयोग निर्णय')}
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">POST /api/agent/recommend-next</span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  {
+                    id: 'meter_bridge_error',
+                    gu: 'મીટર બ્રિજ ૨૨.૪% ભૂલ',
+                    en: 'Meter Bridge 22.4% Error',
+                    hi: 'मीटर ब्रिज 22.4% त्रुटि',
+                  },
+                  {
+                    id: 'titration_overshoot',
+                    gu: 'ટાઇટ્રેશન ૧૮.૫% ઓવરશૂટ',
+                    en: 'Titration 18.5% Overshoot',
+                    hi: 'अनुमापन 18.5% त्रुटि',
+                  },
+                  {
+                    id: 'ohms_viva_gap',
+                    gu: 'ઓહ્મ વાઇવા ૪/૧૦ ગેપ',
+                    en: "Ohm's Law Viva 4/10 Gap",
+                    hi: 'ओम वाइवा 4/10 कमी',
+                  },
+                  {
+                    id: 'my_live_stats',
+                    gu: 'મારો લાઈવ ડેટા',
+                    en: 'My Live Progress',
+                    hi: 'मेरा लाइव डेटा',
+                  },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setAdaptiveScenario(item.id);
+                    void handleRunAdaptiveDecision(item.id);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                    adaptiveScenario === item.id
+                      ? 'bg-violet-600/30 border-violet-400 text-violet-100'
+                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {tr(item.gu, item.en, item.hi)}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                disabled={adaptiveLoading}
+                onClick={() => void handleRunAdaptiveDecision()}
+                className="ml-auto px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-600 hover:from-violet-400 hover:to-fuchsia-500 disabled:opacity-60 text-white font-extrabold text-xs flex items-center gap-1.5 shadow cursor-pointer"
+              >
+                {adaptiveLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />}
+                <span>{tr('ભૂલ પારખો & પ્રયોગ સૂચવો', 'Diagnose & Recommend Next', 'त्रुटि जांचें व सुझाव दें')}</span>
+              </button>
+            </div>
+
+            {adaptiveResult?.recommendedAction ? (
+              <div className="p-3.5 rounded-xl bg-slate-900 border border-violet-600/50 space-y-2.5 text-xs">
+                {Array.isArray(adaptiveResult.diagnosedGaps) && adaptiveResult.diagnosedGaps.length > 0 && (
+                  <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-700/50 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-amber-200">
+                        {tr('પારખેલી ભૂલ', 'Diagnosed Mistake', 'पहचानी गई त्रुटि')}:{' '}
+                        {adaptiveResult.diagnosedGaps[0].practicalTitle} ({adaptiveResult.diagnosedGaps[0].percentError}% err)
+                      </div>
+                      <div className="text-[11px] text-amber-100/80">
+                        {adaptiveResult.diagnosedGaps[0].errorPattern}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-violet-300">
+                      {adaptiveResult.recommendedAction.actionType} · {adaptiveResult.recommendedAction.adaptiveDifficulty} · {adaptiveResult.decisionMode}
+                    </div>
+                    <div className="font-black text-sm text-white">
+                      {tr('આગળનો સૂચિત પ્રયોગ:', 'Recommended Next Lab:', 'अगला अनुशंसित प्रयोग:')}{' '}
+                      <span className="text-cyan-300">{adaptiveResult.recommendedAction.nextPracticalTitle}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const recAct = adaptiveResult.recommendedAction;
+                      if (recAct.recommendedSubTab === 'viva') {
+                        await executeWebMcpTool('open_practical_guide', {
+                          practicalId: recAct.nextPracticalId,
+                          subTab: 'viva',
+                        });
+                      } else {
+                        await executeWebMcpTool('open_practical_simulator', {
+                          experimentId: recAct.nextPracticalId,
+                        });
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow cursor-pointer shrink-0"
+                  >
+                    <span>{tr('સૂચિત પ્રયોગ શરૂ કરો', 'Launch Recommended Lab', 'सुझाया गया प्रयोग खोलें')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  {adaptiveResult.recommendedAction.rationale}
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+                {tr(
+                  'ઉપરથી કોઈપણ વિદ્યાર્થી-ભૂલ પરિસ્થિતિ પસંદ કરો અથવા "ભૂલ પારખો & પ્રયોગ સૂચવો" દબાવો — AI જાતે જ નબળો મુદ્દો ઓળખીને આગળનો ઉપયોગી પ્રયોગ લાઈવ ખોલી આપશે.',
+                  'Pick any student error scenario above or click "Diagnose & Recommend Next" to see the Autonomous Agent pinpoint the mistake and queue the exact next WebMCP experiment.',
+                  'ऊपर कोई भी त्रुटि परिदृश्य चुनें या बटन दबाएँ — स्वायत्त AI एजेंट स्वयं कमजोरी पहचानकर अगला उपयुक्त प्रयोग अनुशंसित करेगा।'
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* 4-Agent Swarm Console */}
@@ -926,11 +1452,11 @@ export const AgentHubView: React.FC = () => {
             </span>
           </div>
           <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-            WebMCP Active: {webMcpTools.length} tools · Remote MCP: 13 tools
+            WebMCP Active: {webMcpTools.length} tools · Remote MCP: 15 tools
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs font-bold">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-bold">
           <button
             type="button"
             onClick={() =>
@@ -1005,6 +1531,19 @@ export const AgentHubView: React.FC = () => {
           >
             <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span className="truncate">/llms.txt</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              void runInspector('GET /api/agent/progress (Safe Read-Only Cohort Feed)', async () =>
+                JSON.stringify(await (await fetch('/api/agent/progress')).json(), null, 2)
+              )
+            }
+            className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-emerald-500/40 text-emerald-200 transition text-left flex items-center gap-1.5 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="truncate">/api/agent/progress</span>
           </button>
 
           <button

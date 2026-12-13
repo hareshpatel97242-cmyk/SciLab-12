@@ -14,9 +14,9 @@ export function generateAICodePrintableHTML(lang: AppLanguage = 'gu'): string {
     'कक्षा 12 विज्ञान • AI प्रैक्टिकल लैब असिस्टेंट'
   );
   const creatorBadge = tr(
-    '✨ એપ્લિકેશન નિર્માતા: પટેલ જીગર (Patel Jigar)',
-    '✨ Application Creator: Patel Jigar',
-    '✨ एप्लिकेशन निर्माता: पटेल जिगर (Patel Jigar)'
+    '✨ એપ્લિકેશન નિર્માતા: પટેલ હરેશ (Patel Haresh)',
+    '✨ Application Creator: Patel Haresh',
+    '✨ एप्लिकेशन निर्माता: पटेल हरेश (Patel Haresh)'
   );
   const docTitle = tr(
     'SciLab 12: સંપૂર્ણ AI કોડબેઝ & API બ્લુપ્રિન્ટ (Full Code PDF)',
@@ -115,7 +115,7 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
 const reader = res.body.getReader();</code></pre>
 
   <div style="margin-top:32px;padding-top:12px;border-top:1px solid #cbd5e1;text-align:center;color:#64748b;font-size:11px;">
-    <strong>SciLab 12</strong> • ${tr('નિર્માતા: પટેલ જીગર (Patel Jigar)', 'Created by Patel Jigar', 'निर्माता: पटेल जिगर (Patel Jigar)')} • Complete AI API Documentation
+    <strong>SciLab 12</strong> • ${tr('નિર્માતા: પટેલ હરેશ (Patel Haresh)', 'Created by Patel Haresh', 'निर्माता: पटेल हरेश (Patel Haresh)')} • Complete AI API Documentation
   </div>
 </body>
 </html>`;

@@ -206,7 +206,7 @@ export const LanguageSelectorModal: React.FC = () => {
                 <span>તમે ઉપરના મેનૂમાંથી ગમે ત્યારે ભાષા બદલી શકો છો · Switch anytime from top bar</span>
               </div>
               <div className="text-amber-300 font-semibold">
-                નિર્માતા: પટેલ જીગર (Patel Jigar)
+                નિર્માતા: પટેલ હરેશ (Patel Haresh)
               </div>
             </div>
           </motion.div>
