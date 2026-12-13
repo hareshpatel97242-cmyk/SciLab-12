@@ -1,7 +1,7 @@
 # SciLab 12 — Open Agentic Web Virtual Physics & Chemistry Laboratory
 
 **Live Production URL:** https://scilab-12-368646961693.asia-southeast1.run.app  
-**Creator:** Patel Jigar (Solo Innovator & Architect)  
+**Creator:** Patel Jigar (Class 12 Science Student & Solo Creator, Gujarat, India)  
 **License:** Apache-2.0 / MIT
 
 **SciLab 12** turns **29 interactive Class 12 Physics & Chemistry virtual labs** into a complete **Open Agentic Web + Remote MCP v2.0 platform**. Autonomous AI agents, IDE clients (Claude Desktop / Cursor / Gemini CLI), browser WebMCP runtimes, teachers, and students collaborate on the exact same live interactive experiments in **English, Hindi, and Gujarati**.

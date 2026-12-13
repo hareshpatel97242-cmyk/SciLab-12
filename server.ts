@@ -156,7 +156,7 @@ app.get("/llms.txt", (req, res) => {
   res.type("text/plain; charset=utf-8").send(
 `# SciLab 12 — Open Agentic Science Laboratory
 
-> Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Remote MCP Server (/mcp), Real-Time SSE Multi-Agent Swarm, Live Classroom Sync, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
+> Built by Class 12 Science student Patel Jigar (પટેલ જીગર) from Gujarat, India. Interactive Class 12 Physics & Chemistry Virtual Practical Simulator, Remote MCP Server (/mcp), Real-Time SSE Multi-Agent Swarm, Live Classroom Sync, Student Journal, and Multimodal AI Tutor available in English (en), Hindi (hi), and Gujarati (gu).
 
 ## Agentic & Developer Endpoints
 - Remote Streamable HTTP MCP Server (JSON-RPC 2.0): ${baseUrl}/mcp
