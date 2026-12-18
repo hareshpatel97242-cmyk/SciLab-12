@@ -58,6 +58,7 @@ interface ClassroomHubModalProps {
   defaultRollNo?: string;
   defaultPracticalId?: string;
   defaultVerifiedSummary?: string;
+  defaultRole?: 'student' | 'teacher';
 }
 
 export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
@@ -68,6 +69,7 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
   defaultRollNo = '',
   defaultPracticalId = 'ohms_law',
   defaultVerifiedSummary = '',
+  defaultRole = 'student',
 }) => {
   const { language } = useLanguage();
   const { user, authReady, authLoading, signInWithGoogle } = useAuth();
@@ -75,7 +77,7 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
     language === 'en' ? en : language === 'hi' ? hi : gu;
 
   const [syncBackend, setSyncBackend] = useState<'express' | 'firestore'>('express');
-  const [roleTab, setRoleTab] = useState<'student' | 'teacher'>('student');
+  const [roleTab, setRoleTab] = useState<'student' | 'teacher'>(defaultRole);
   const [roomCodeInput, setRoomCodeInput] = useState<string>(
     () => (initialRoomCode || localStorage.getItem('scilab12_classroom_code') || 'PHY12A').toUpperCase()
   );
@@ -108,6 +110,12 @@ export const ClassroomHubModal: React.FC<ClassroomHubModalProps> = ({
       setRoomCodeInput(initialRoomCode.toUpperCase());
     }
   }, [initialRoomCode]);
+
+  useEffect(() => {
+    if (defaultRole) {
+      setRoleTab(defaultRole);
+    }
+  }, [defaultRole, isOpen]);
 
   useEffect(() => {
     if (defaultStudentName) setStudentName(defaultStudentName);

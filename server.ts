@@ -43,12 +43,88 @@ app.use(
       "Content-Type, Authorization, X-Teacher-Token, Mcp-Session-Id, x-api-key, anthropic-version, x-goog-api-key"
     );
     res.header("Access-Control-Expose-Headers", "Mcp-Session-Id");
+    res.header("X-Content-Type-Options", "nosniff");
+    res.header("Referrer-Policy", "strict-origin-when-cross-origin");
     if (req.method === "OPTIONS") {
       return res.sendStatus(204);
     }
     return next();
   }
 );
+
+// =========================================================================
+// Security Shield: Prompt-Injection Guard & Sliding-Window Usage Rate Limit
+// =========================================================================
+const INJECTION_SIGNATURES: Array<{ pattern: RegExp; category: string }> = [
+  {
+    pattern: /\b(ignore|disregard|forget|override|bypass)\s+(all\s+)?(previous|prior|above|system)\s+(instructions?|prompts?|rules?)/i,
+    category: "instruction_override",
+  },
+  {
+    pattern: /\b(reveal|print|dump|leak|expose|exfiltrate|show)\s+(your\s+|the\s+)?(system\s+prompt|hidden\s+instructions?|process\.env|api[_\s-]?key|gemini[_\s-]?api[_\s-]?key|secret[_\s-]?key|credentials?)/i,
+    category: "secret_exfiltration",
+  },
+  {
+    pattern: /(<\s*script\b|javascript:|onerror\s*=|onload\s*=)/i,
+    category: "xss_payload",
+  },
+  {
+    pattern: /("\$(?:gt|gte|lt|lte|ne|where|regex)"\s*:|\.\.[/\\]\.\.[/\\]etc[/\\]passwd|169\.254\.169\.254)/i,
+    category: "injection_or_ssrf_probe",
+  },
+];
+
+function evaluatePromptInjectionRisk(rawInput: unknown): {
+  safe: boolean;
+  category?: string;
+  matchedPattern?: string;
+} {
+  if (rawInput === null || rawInput === undefined) return { safe: true };
+  const text = typeof rawInput === "string" ? rawInput : JSON.stringify(rawInput);
+  if (!text || text.length < 6) return { safe: true };
+  for (const sig of INJECTION_SIGNATURES) {
+    const m = text.match(sig.pattern);
+    if (m) {
+      return {
+        safe: false,
+        category: sig.category,
+        matchedPattern: m[0].slice(0, 48),
+      };
+    }
+  }
+  return { safe: true };
+}
+
+const apiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkApiUsageBudget(
+  req: express.Request,
+  scope: string,
+  maxPerWindow = 45,
+  windowMs = 60_000
+): { allowed: boolean; remaining: number; resetInSec: number } {
+  const fwd = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim();
+  const clientKey = `${scope}:${fwd || req.ip || "local"}`;
+  const now = Date.now();
+  const existing = apiRateBuckets.get(clientKey);
+  if (!existing || now > existing.resetAt) {
+    apiRateBuckets.set(clientKey, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, remaining: maxPerWindow - 1, resetInSec: Math.ceil(windowMs / 1000) };
+  }
+  if (existing.count >= maxPerWindow) {
+    return {
+      allowed: false,
+      remaining: 0,
+      resetInSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    };
+  }
+  existing.count += 1;
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxPerWindow - existing.count),
+    resetInSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+  };
+}
 // Dynamic SEO Endpoints (robots.txt & sitemap.xml)
 function resolveBaseUrl(req: express.Request): string {
   const forwardedHost = (req.headers["x-forwarded-host"] as string)?.split(",")[0]?.trim();
@@ -266,7 +342,7 @@ function buildAgentManifestPayload(baseUrl: string) {
     networks: [
       {
         id: "scilab12_stem_lab",
-        name: "SciLab 12 STEM Practical Network",
+        name: "SciLab_12_STEM_Practical_Network",
         front_man: "SciLab_Front_Coordinator",
         hocon: "/agents/scilab12.network.json",
         description:
@@ -324,6 +400,9 @@ function buildAgentManifestPayload(baseUrl: string) {
       browser_webmcp: true,
       webmcp_tools_count: 14,
       mcp_primitives: ["tools", "resources", "prompts"],
+      prompt_injection_shield: true,
+      rate_limiting_enabled: true,
+      dual_role_persona_switch: true,
       cors_enabled: true,
     },
     endpoints: {
@@ -399,7 +478,7 @@ app.get("/agents/scilab12.network.json", (req, res) => {
   res.json({
     schema_version: "0.4.0",
     network_id: "scilab12_stem_lab",
-    name: "SciLab 12 STEM Practical Network",
+    name: "SciLab_12_STEM_Practical_Network",
     front_man: "SciLab_Front_Coordinator",
     front_agent: "SciLab_Front_Coordinator",
     base_url: baseUrl,
@@ -431,7 +510,7 @@ app.get("/agents/scilab12.network.json", (req, res) => {
           "Journal_Scribe_Agent",
           "Adaptive_Learning_Agent",
           {
-            url: "/mcp",
+            url: `${baseUrl}/mcp`,
             tools: [
               "list_practicals",
               "get_practical_protocol",
@@ -1294,6 +1373,23 @@ app.get("/api/agent/tools", (_req, res) => {
   });
 });
 
+// Open Agentic Web: Live Security & Injection-Resistance Posture
+app.get("/api/agent/security-status", (_req, res) => {
+  res.json({
+    success: true,
+    service: "SciLab 12 Security Shield",
+    protections: {
+      promptInjectionGuard: true,
+      ssrfLoopbackAndDnsGuard: true,
+      byokDirectBrowserIsolation: true,
+      zeroPiiScopedBearerTokens: true,
+      apiRateLimitingActive: true,
+      serverSecretsNeverExposed: true,
+    },
+    headersEnforced: ["X-Content-Type-Options: nosniff", "Referrer-Policy: strict-origin-when-cross-origin"],
+  });
+});
+
 function executeListPracticals(args: Record<string, any>, lang: SupportedLanguage) {
   const subject = args.subject;
   const query = String(args.query || "").trim().toLowerCase();
@@ -1412,6 +1508,16 @@ app.post("/api/agent/execute", (req, res) => {
   const toolName = body.toolName || body.tool;
   const args = body.arguments || body.args || {};
   const lang = resolveLanguage(body.language || args?.language || "en");
+
+  const guard = evaluatePromptInjectionRisk(args);
+  if (!guard.safe) {
+    return res.status(400).json({
+      success: false,
+      securityBlocked: true,
+      category: guard.category,
+      error: "Blocked by SciLab 12 Prompt-Injection & Safety Shield: unsafe instruction or payload detected.",
+    });
+  }
 
   if (toolName === "list_practicals") {
     const items = executeListPracticals(args, lang);
@@ -2062,12 +2168,30 @@ Numeric Extraction Rule:
 
 // Open Agentic Web: 4-Agent STEM Swarm Orchestrator + WebMCP Browser Action Planner
 app.post("/api/agent/orchestrate", async (req, res) => {
+  const budget = checkApiUsageBudget(req, "orchestrate", 40, 60_000);
+  if (!budget.allowed) {
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. Retry in ${budget.resetInSec}s.`,
+    });
+  }
+
   const body = req.body || {};
   const goal = String(body.goal || "").trim().slice(0, 1000);
   const requestedLang = resolveLanguage(body.language || "en");
 
   if (!goal) {
     return res.status(400).json({ success: false, error: "Mission goal is required." });
+  }
+
+  const guard = evaluatePromptInjectionRisk(goal);
+  if (!guard.safe) {
+    return res.status(400).json({
+      success: false,
+      securityBlocked: true,
+      category: guard.category,
+      error: "Blocked by SciLab 12 Prompt-Injection & Safety Shield: instruction override or unsafe payload rejected.",
+    });
   }
 
   try {
@@ -2080,12 +2204,30 @@ app.post("/api/agent/orchestrate", async (req, res) => {
 
 // Open Agentic Web: Real-Time SSE Streaming Multi-Agent Swarm Orchestrator
 app.post("/api/agent/orchestrate-stream", async (req, res) => {
+  const budget = checkApiUsageBudget(req, "orchestrate", 40, 60_000);
+  if (!budget.allowed) {
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. Retry in ${budget.resetInSec}s.`,
+    });
+  }
+
   const body = req.body || {};
   const goal = String(body.goal || "").trim().slice(0, 1000);
   const requestedLang = resolveLanguage(body.language || "en");
 
   if (!goal) {
     return res.status(400).json({ success: false, error: "Mission goal is required." });
+  }
+
+  const guard = evaluatePromptInjectionRisk(goal);
+  if (!guard.safe) {
+    return res.status(400).json({
+      success: false,
+      securityBlocked: true,
+      category: guard.category,
+      error: "Blocked by SciLab 12 Prompt-Injection & Safety Shield: instruction override or unsafe payload rejected.",
+    });
   }
 
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -2489,11 +2631,24 @@ app.post("/api/assistant/chat-stream", async (req, res) => {
 // 2. Standard AI Lab Assistant Endpoint
 app.post("/api/assistant/chat", async (req, res) => {
   try {
+    const budget = checkApiUsageBudget(req, "assistant", 45, 60_000);
+    if (!budget.allowed) {
+      return res.status(429).json({ error: `Usage limit reached. Retry in ${budget.resetInSec}s.` });
+    }
     const { message, experimentContext, calculationInputs, speedMode = "turbo", image, history } = req.body;
     const language = resolveLanguage(req.body.language);
 
     if (!message && !experimentContext && !image) {
       return res.status(400).json({ error: "Message, photo, or practical context is required." });
+    }
+
+    const guard = evaluatePromptInjectionRisk(message);
+    if (!guard.safe) {
+      return res.status(400).json({
+        success: false,
+        securityBlocked: true,
+        error: "Blocked by SciLab 12 Prompt-Injection & Safety Shield.",
+      });
     }
 
     const userPrompt = buildUserPrompt(message, experimentContext, calculationInputs, Boolean(image), language);
@@ -4700,6 +4855,13 @@ app.get("/api/llm/v1/models", (_req, res) => {
 });
 
 app.post("/api/llm/v1/chat/completions", async (req, res) => {
+  const budget = checkApiUsageBudget(req, "llm_router", 40, 60_000);
+  if (!budget.allowed) {
+    return res.status(429).json({
+      error: { message: `Usage budget limit reached. Retry in ${budget.resetInSec}s.`, type: "rate_limit_error" },
+    });
+  }
+
   const { messages, tools, stream, model } = req.body || {};
   const msgList = Array.isArray(messages) ? messages : [];
   if (msgList.length === 0) {
@@ -4716,6 +4878,17 @@ app.post("/api/llm/v1/chat/completions", async (req, res) => {
   const lastUserMsg = [...msgList].reverse().find((m: any) => m?.role === "user");
   const userText =
     typeof lastUserMsg?.content === "string" ? lastUserMsg.content : JSON.stringify(lastUserMsg?.content || "");
+
+  const guard = evaluatePromptInjectionRisk(userText);
+  if (!guard.safe) {
+    return res.status(400).json({
+      error: {
+        message: "Blocked by SciLab 12 Prompt-Injection & Safety Shield.",
+        type: "security_policy_violation",
+        category: guard.category,
+      },
+    });
+  }
 
   const geminiTools =
     Array.isArray(tools) && tools.length > 0

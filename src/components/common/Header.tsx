@@ -29,7 +29,9 @@ import {
   LogIn,
   LogOut,
   Cloud,
-  Cpu
+  Cpu,
+  GraduationCap,
+  UserCheck
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LabSubject, ExperimentId, MainTab } from '../../types';
@@ -51,6 +53,8 @@ interface HeaderProps {
   onOpenAiCodeModal?: () => void;
   onOpenHackathonModal?: () => void;
   onOpenPrivacy?: () => void;
+  activePersona?: 'student' | 'teacher';
+  onSwitchPersona?: (role: 'student' | 'teacher') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -64,7 +68,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenAiCodeModal,
   onOpenHackathonModal,
-  onOpenPrivacy
+  onOpenPrivacy,
+  activePersona = 'student',
+  onSwitchPersona
 }) => {
   const { language, t, openLanguageModal, getTitle } = useLanguage();
   const { user, authLoading, signInWithGoogle, signOutUser } = useAuth();
@@ -228,6 +234,48 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="sm:hidden">{t.langShort}</span>
             <span className="hidden sm:inline">{t.langNative}</span>
           </button>
+
+          {/* Labelled Two-Role Judge Persona Switch (Student Requester <-> Teacher Approver) */}
+          {onSwitchPersona && (
+            <div
+              role="group"
+              aria-label="Persona Switch"
+              data-testid="persona-switch"
+              className="hidden md:flex items-center bg-slate-900/95 border border-slate-700/80 rounded-xl p-0.5 text-[10px] font-extrabold shrink-0"
+              title={
+                language === 'en'
+                  ? 'Switch Role: Student (Requester) vs Teacher / Examiner (Approver)'
+                  : language === 'hi'
+                  ? 'भूमिका बदलें: छात्र (Requester) बनाम शिक्षक (Approver)'
+                  : 'ભૂમિકા બદલો: વિદ્યાર્થી (Requester) અને શિક્ષક (Approver)'
+              }
+            >
+              <button
+                type="button"
+                onClick={() => onSwitchPersona('student')}
+                className={`px-2 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                  activePersona === 'student'
+                    ? 'bg-sky-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <GraduationCap className="w-3 h-3 shrink-0" />
+                <span>{language === 'gu' ? 'વિદ્યાર્થી' : language === 'hi' ? 'छात्र' : 'Student'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchPersona('teacher')}
+                className={`px-2 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                  activePersona === 'teacher'
+                    ? 'bg-emerald-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <UserCheck className="w-3 h-3 shrink-0" />
+                <span>{language === 'gu' ? 'શિક્ષક' : language === 'hi' ? 'शिक्षक' : 'Teacher'}</span>
+              </button>
+            </div>
+          )}
 
           {/* Hackathon Pitch Kit & Agentic Web Button — Always Visible */}
           {onOpenHackathonModal && (

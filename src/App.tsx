@@ -110,6 +110,18 @@ function AppContent() {
     return new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase() || '';
   }, []);
   const [isClassroomHubOpen, setIsClassroomHubOpen] = useState<boolean>(() => Boolean(initialRoomParam));
+  const [activePersona, setActivePersona] = useState<'student' | 'teacher'>(() => {
+    if (typeof window === 'undefined') return 'student';
+    return localStorage.getItem('scilab12_active_persona') === 'teacher' ? 'teacher' : 'student';
+  });
+  const handleSwitchPersona = (role: 'student' | 'teacher') => {
+    setActivePersona(role);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('scilab12_active_persona', role);
+      window.dispatchEvent(new CustomEvent('scilab:persona-changed', { detail: { role } }));
+    }
+    setIsClassroomHubOpen(true);
+  };
   const [remoteMcpToast, setRemoteMcpToast] = useState<{ tool: string; argsPreview: string } | null>(null);
 
   // Selected practical in Assistant
@@ -252,6 +264,8 @@ function AppContent() {
           onOpenAiCodeModal={() => setIsAiCodeModalOpen(true)}
           onOpenHackathonModal={() => setIsHackathonModalOpen(true)}
           onOpenPrivacy={() => setIsPrivacyOpen(true)}
+          activePersona={activePersona}
+          onSwitchPersona={handleSwitchPersona}
         />
 
         {/* Remote MCP Live Browser Telemetry Toast */}
@@ -419,6 +433,7 @@ function AppContent() {
           isOpen={isClassroomHubOpen}
           onClose={() => setIsClassroomHubOpen(false)}
           initialRoomCode={initialRoomParam}
+          defaultRole={activePersona}
         />
 
         {/* Offline Connectivity Indicator */}

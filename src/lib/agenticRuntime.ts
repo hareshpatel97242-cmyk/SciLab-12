@@ -420,12 +420,36 @@ function getProviderEndpoint(provider: ByokProviderId, customModel?: string) {
   }
 }
 
+const CLIENT_INJECTION_PATTERNS: RegExp[] = [
+  /\b(ignore|disregard|forget|override|bypass)\s+(all\s+)?(previous|prior|above|system)\s+(instructions?|prompts?|rules?)/i,
+  /\b(reveal|print|dump|leak|expose|exfiltrate|show)\s+(your\s+|the\s+)?(system\s+prompt|hidden\s+instructions?|process\.env|api[_\s-]?key|gemini[_\s-]?api[_\s-]?key|secret[_\s-]?key|credentials?)/i,
+  /(<\s*script\b|javascript:|onerror\s*=|onload\s*=)/i,
+];
+
+export function detectClientPromptInjection(text: string): boolean {
+  if (!text || text.length < 6) return false;
+  return CLIENT_INJECTION_PATTERNS.some((re) => re.test(text));
+}
+
 export async function runAgenticChatTurn(
   userPrompt: string,
   history: Array<{ role: 'user' | 'assistant'; content: string }>,
   settings: ByokSettings,
   bridge: AgentUiBridge
 ): Promise<AgentChatTurnResult> {
+  if (detectClientPromptInjection(userPrompt)) {
+    return {
+      reply:
+        bridge.language === 'gu'
+          ? 'સુરક્ષા ચેતવણી: SciLab 12 Prompt-Injection શીલ્ડ દ્વારા આ અસુરક્ષિત આદેશ અટકાવવામાં આવ્યો છે. કૃપા કરીને ધોરણ ૧૨ વિજ્ઞાન પ્રયોગ સંબંધિત પ્રશ્ન પૂછો.'
+          : bridge.language === 'hi'
+          ? 'सुरक्षा चेतावनी: SciLab 12 Prompt-Injection शील्ड द्वारा यह असुरक्षित निर्देश अवरुद्ध किया गया है। कृपया कक्षा 12 विज्ञान प्रयोग से जुड़ा प्रश्न पूछें।'
+          : 'Blocked by SciLab 12 Prompt-Injection Shield: instruction override or credential exfiltration attempt rejected. Please ask a Class 12 science lab question.',
+      toolsExecuted: [],
+      providerLabel: 'SciLab Security Shield',
+      modelUsed: 'injection-guard-v1',
+    };
+  }
   const instructions = await loadPublishedFrontInstructions();
   const effectiveProvider = resolveProviderFromKeyOrSelection(settings.provider, settings.apiKey);
   const endpoint = getProviderEndpoint(effectiveProvider, settings.model);
