@@ -475,3 +475,46 @@ test("12. External Agent Scoped Progress API (Zero PII) & Autonomous Adaptive Le
   assert.ok(oaSpec.paths?.["/api/agent/recommend-next"]);
 });
 
+test("13. Stage 1 Open Agentic Web Spec Conformance (Manifest M3/M4/M5, Neuro SAN tools & /api/llm/v1 router)", async () => {
+  const [manifestRes, networkRes] = await Promise.all([
+    fetch(`${BASE_URL}/agent-manifest.json`),
+    fetch(`${BASE_URL}/agents/scilab12.network.json`),
+  ]);
+  assert.equal(manifestRes.status, 200);
+  assert.equal(networkRes.status, 200);
+
+  const manifest = await manifestRes.json();
+  const network = await networkRes.json();
+
+  assert.equal(manifest.networks[0].front_man, "SciLab_Front_Coordinator");
+  assert.equal(manifest.networks[0].hocon, "/agents/scilab12.network.json");
+  assert.equal(manifest.llm_router.publisher_funded, true);
+  assert.ok(manifest.llm_router.base_url.endsWith("/api/llm/v1"));
+  assert.ok(Array.isArray(manifest.actions?.agentTools) && manifest.actions.agentTools.includes("list_practicals"));
+  assert.ok(manifest.allowed_peers.every((p) => typeof p === "string" && /^https?:\/\//.test(p)));
+
+  assert.ok(Array.isArray(network.tools), "Neuro SAN format requires top-level tools array");
+  const frontAgent = network.tools.find((t) => t.name === "SciLab_Front_Coordinator");
+  assert.ok(frontAgent && typeof frontAgent.instructions === "string" && frontAgent.instructions.length > 60);
+
+  const modelsRes = await fetch(`${BASE_URL}/api/llm/v1/models`);
+  assert.equal(modelsRes.status, 200);
+  const modelsData = await modelsRes.json();
+  assert.ok(Array.isArray(modelsData.data) && modelsData.data.length >= 1);
+
+  const chatRes = await fetch(`${BASE_URL}/api/llm/v1/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gemini-3.1-flash-lite",
+      stream: false,
+      messages: [
+        { role: "system", content: frontAgent.instructions },
+        { role: "user", content: "List Ohm's Law practical details." },
+      ],
+    }),
+  });
+  assert.equal(chatRes.status, 200);
+  const chatData = await chatRes.json();
+  assert.ok(Array.isArray(chatData.choices) && chatData.choices.length === 1);
+});

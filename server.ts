@@ -33,11 +33,15 @@ app.use(
     "/mcp",
     "/sdk",
     "/api/classroom",
+    "/api/llm",
   ],
   (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
     res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Teacher-Token, Mcp-Session-Id");
+    res.header(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization, X-Teacher-Token, Mcp-Session-Id, x-api-key, anthropic-version, x-goog-api-key"
+    );
     res.header("Access-Control-Expose-Headers", "Mcp-Session-Id");
     if (req.method === "OPTIONS") {
       return res.sendStatus(204);
@@ -206,6 +210,25 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 14 live UI action, adapt
   );
 });
 
+const SCILAB_FRONT_AGENT_INSTRUCTIONS =
+  "You are SciLab_Front_Coordinator, the Open Agentic Web assistant for SciLab 12 (29 Class 12 Physics & Chemistry virtual practicals in English, Hindi, and Gujarati). Always ground answers in real curriculum data, deterministic SI calculations, and anonymized learner progress using your website_* tools (website_list_practicals, website_get_practical_protocol, website_calculate_lab_reading, website_check_color_reaction, website_open_practical_simulator, website_get_student_progress_summary, website_recommend_next_experiment, website_record_verified_note). Never invent readings or request private PII.";
+
+function buildAllowedPeerOrigins(baseUrl: string): string[] {
+  const candidates = [
+    "https://scilab-12-368646961693.asia-southeast1.run.app",
+    "https://ais-pre-lpobghypwokdjgu72fuzqj-722614594752.asia-southeast1.run.app",
+  ];
+  try {
+    const activeOrigin = new URL(baseUrl).origin;
+    if (!candidates.includes(activeOrigin)) {
+      candidates.unshift(activeOrigin);
+    }
+  } catch {
+    // Ignore malformed baseUrl fallback
+  }
+  return Array.from(new Set(candidates));
+}
+
 function buildAllowedA2APeers(baseUrl: string) {
   return [
     {
@@ -229,10 +252,11 @@ function buildAgentManifestPayload(baseUrl: string) {
   return {
     schema_version: "0.4.0",
     standard: "worldwide-agentic-web-mvp",
+    brand: "SciLab 12 — Open Agentic Science Laboratory",
     site: {
       name: "SciLab 12",
       description:
-        "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (12 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
+        "Open Agentic Web laboratory featuring a remote JSON-RPC 2.0 MCP server (/mcp), 29 interactive Class 12 Physics & Chemistry simulators, 4-agent SSE STEM swarm, deep WebMCP apparatus control (14 tools), live Classroom Sync, and 3-language parity (en, hi, gu).",
       base_url: baseUrl,
       creator: {
         name: "Patel Haresh",
@@ -243,6 +267,8 @@ function buildAgentManifestPayload(baseUrl: string) {
       {
         id: "scilab12_stem_lab",
         name: "SciLab 12 STEM Practical Network",
+        front_man: "SciLab_Front_Coordinator",
+        hocon: "/agents/scilab12.network.json",
         description:
           "Multi-agent Physics & Chemistry laboratory coordinator orchestrating domain specialists, deterministic equation verification, journal logging, classroom sync, and live WebMCP apparatus automation.",
         front_agent: "SciLab_Front_Coordinator",
@@ -258,6 +284,32 @@ function buildAgentManifestPayload(baseUrl: string) {
         ],
       },
     ],
+    llm_router: {
+      base_url: `${baseUrl}/api/llm/v1`,
+      publisher_funded: true,
+      mock: false,
+      byok_router: "https://api.otari.ai/api/v1",
+    },
+    allowed_peers: buildAllowedPeerOrigins(baseUrl),
+    peer_policy: {
+      mode: "closed",
+      deny_origins: [],
+      note: "Operates standalone virtual science labs across declared SciLab 12 origins; external sites require explicit learner consent.",
+    },
+    a2a_peers: buildAllowedA2APeers(baseUrl),
+    actions: {
+      version: 1,
+      agentTools: [
+        "list_practicals",
+        "get_practical_protocol",
+        "calculate_lab_reading",
+        "check_color_reaction",
+        "open_practical_simulator",
+        "get_student_progress_summary",
+        "recommend_next_experiment",
+        "record_verified_note",
+      ],
+    },
     capabilities: {
       mcp_streamable_http: true,
       real_time_sse_swarm: true,
@@ -275,6 +327,7 @@ function buildAgentManifestPayload(baseUrl: string) {
       cors_enabled: true,
     },
     endpoints: {
+      llm_router: `${baseUrl}/api/llm/v1/chat/completions`,
       mcp_endpoint: `${baseUrl}/mcp`,
       agent_card: `${baseUrl}/.well-known/agent.json`,
       network_definition: `${baseUrl}/agents/scilab12.network.json`,
@@ -296,7 +349,6 @@ function buildAgentManifestPayload(baseUrl: string) {
       mcp_browser_bridge: `${baseUrl}/api/agent/browser-events`,
       viva_evaluator: `${baseUrl}/api/viva/evaluate`,
     },
-    allowed_peers: buildAllowedA2APeers(baseUrl),
     tools: AGENT_TOOL_DEFINITIONS,
   };
 }
@@ -348,16 +400,168 @@ app.get("/agents/scilab12.network.json", (req, res) => {
     schema_version: "0.4.0",
     network_id: "scilab12_stem_lab",
     name: "SciLab 12 STEM Practical Network",
+    front_man: "SciLab_Front_Coordinator",
     front_agent: "SciLab_Front_Coordinator",
     base_url: baseUrl,
     supported_languages: ["en", "hi", "gu"],
-    allowed_peers: buildAllowedA2APeers(baseUrl),
+    allowed_peers: buildAllowedPeerOrigins(baseUrl),
+    a2a_peers: buildAllowedA2APeers(baseUrl),
+    tools: [
+      {
+        name: "SciLab_Front_Coordinator",
+        function: {
+          description:
+            "Front coordinator for SciLab 12 helping learners explore 29 Class 12 Physics and Chemistry virtual practicals, verify lab readings, diagnose errors, and launch live simulators in English, Hindi, or Gujarati.",
+          parameters: {
+            type: "object",
+            properties: {
+              request: {
+                type: "string",
+                description: "The learner or judge request in plain language.",
+              },
+            },
+            required: ["request"],
+          },
+        },
+        instructions: SCILAB_FRONT_AGENT_INSTRUCTIONS,
+        tools: [
+          "Physics_Simulator_Agent",
+          "Chemistry_Titration_Agent",
+          "Calculation_Verifier_Agent",
+          "Journal_Scribe_Agent",
+          "Adaptive_Learning_Agent",
+          {
+            url: "/mcp",
+            tools: [
+              "list_practicals",
+              "get_practical_protocol",
+              "calculate_lab_reading",
+              "check_color_reaction",
+              "get_student_progress_summary",
+              "recommend_next_experiment",
+            ],
+          },
+          "website_list_practicals",
+          "website_get_practical_protocol",
+          "website_calculate_lab_reading",
+          "website_check_color_reaction",
+          "website_open_practical_simulator",
+          "website_get_student_progress_summary",
+          "website_recommend_next_experiment",
+          "website_record_verified_note",
+        ],
+      },
+      {
+        name: "Physics_Simulator_Agent",
+        function: {
+          description:
+            "Specialist for Class 12 Physics electrical, optics, and modern physics experiments (Ohm's Law, Meter Bridge, Potentiometer, Prism, Convex Lens).",
+          parameters: {
+            type: "object",
+            properties: {
+              request: { type: "string", description: "Physics experiment task or query." },
+            },
+            required: ["request"],
+          },
+        },
+        instructions:
+          "Assist learners with Class 12 Physics virtual labs, circuit setups, optical ray measurements, and reading verification using website_list_practicals, website_get_practical_protocol, website_calculate_lab_reading, and website_open_practical_simulator.",
+        tools: [
+          "website_list_practicals",
+          "website_get_practical_protocol",
+          "website_calculate_lab_reading",
+          "website_open_practical_simulator",
+        ],
+      },
+      {
+        name: "Chemistry_Titration_Agent",
+        function: {
+          description:
+            "Specialist for volumetric acid-base titration, redox KMnO4 titration, chemical kinetics, and qualitative salt/functional-group color reaction tests.",
+          parameters: {
+            type: "object",
+            properties: {
+              request: { type: "string", description: "Chemistry experiment or color test query." },
+            },
+            required: ["request"],
+          },
+        },
+        instructions:
+          "Assist learners with Class 12 Chemistry volumetric titration, reagent endpoints, and salt analysis reactions using website_get_practical_protocol, website_calculate_lab_reading, website_check_color_reaction, and website_open_practical_simulator.",
+        tools: [
+          "website_get_practical_protocol",
+          "website_calculate_lab_reading",
+          "website_check_color_reaction",
+          "website_open_practical_simulator",
+        ],
+      },
+      {
+        name: "Calculation_Verifier_Agent",
+        function: {
+          description: "Deterministic STEM equation verifier computing Physics and Chemistry readings with exact SI units.",
+          parameters: {
+            type: "object",
+            properties: {
+              request: { type: "string", description: "Numerical readings to verify." },
+            },
+            required: ["request"],
+          },
+        },
+        instructions:
+          "Always verify numeric laboratory readings deterministically using website_calculate_lab_reading before reporting any experimental value.",
+        tools: ["website_calculate_lab_reading"],
+      },
+      {
+        name: "Journal_Scribe_Agent",
+        function: {
+          description: "Records verified laboratory observations and calculation notes in the learner's Student Journal.",
+          parameters: {
+            type: "object",
+            properties: {
+              request: { type: "string", description: "Observation note and practical ID to save." },
+            },
+            required: ["request"],
+          },
+        },
+        instructions:
+          "Save verified laboratory conclusions cleanly into the Student Journal using website_record_verified_note without recording private PII.",
+        tools: ["website_record_verified_note"],
+      },
+      {
+        name: "Adaptive_Learning_Agent",
+        function: {
+          description:
+            "Autonomously reads anonymized learner telemetry (zero PII), diagnoses experimental errors or Viva gaps, and recommends the optimal next experiment.",
+          parameters: {
+            type: "object",
+            properties: {
+              request: { type: "string", description: "Adaptive diagnosis or next-lab request." },
+            },
+            required: ["request"],
+          },
+        },
+        instructions:
+          "Read anonymized cohort or scoped progress via website_get_student_progress_summary and diagnose next remedial or mastery steps via website_recommend_next_experiment.",
+        tools: [
+          "website_get_student_progress_summary",
+          "website_recommend_next_experiment",
+          "website_open_practical_simulator",
+        ],
+      },
+      { name: "website_list_practicals", toolbox: "website_list_practicals" },
+      { name: "website_get_practical_protocol", toolbox: "website_get_practical_protocol" },
+      { name: "website_calculate_lab_reading", toolbox: "website_calculate_lab_reading" },
+      { name: "website_check_color_reaction", toolbox: "website_check_color_reaction" },
+      { name: "website_open_practical_simulator", toolbox: "website_open_practical_simulator" },
+      { name: "website_get_student_progress_summary", toolbox: "website_get_student_progress_summary" },
+      { name: "website_recommend_next_experiment", toolbox: "website_recommend_next_experiment" },
+      { name: "website_record_verified_note", toolbox: "website_record_verified_note" },
+    ],
     agents: [
       {
         name: "SciLab_Front_Coordinator",
         role: "Front-man orchestrator parsing natural-language STEM goals (en/hi/gu), delegating to lab specialists, and queueing WebMCP browser apparatus automation steps.",
-        instructions:
-          "Identify the requested Physics or Chemistry experiment, resolve language preference (en, hi, gu), invoke specialized lab tools, verify calculations deterministically, and queue WebMCP actions.",
+        instructions: SCILAB_FRONT_AGENT_INSTRUCTIONS,
         downstream_agents: [
           "Physics_Simulator_Agent",
           "Chemistry_Titration_Agent",
@@ -398,6 +602,7 @@ app.get("/agents/scilab12.network.json", (req, res) => {
       },
     ],
     tool_bindings: {
+      llm_router: `${baseUrl}/api/llm/v1`,
       mcp_streamable_http: `${baseUrl}/mcp`,
       http_execute: `${baseUrl}/api/agent/execute`,
       http_orchestrate: `${baseUrl}/api/agent/orchestrate`,
@@ -527,7 +732,8 @@ app.get("/.well-known/agent.json", (req, res) => {
       openapiSpec: `${baseUrl}/openapi.json`,
       llmsTxt: `${baseUrl}/llms.txt`,
     },
-    allowed_peers: buildAllowedA2APeers(baseUrl),
+    allowed_peers: buildAllowedPeerOrigins(baseUrl),
+    a2a_peers: buildAllowedA2APeers(baseUrl),
     tools: AGENT_TOOL_DEFINITIONS,
   });
 });
@@ -4475,6 +4681,178 @@ Return clean JSON with integer score (0-10), verdict ("excellent"|"good"|"needs_
     practicalTitle: protocol.title,
     ...deterministic,
     durationMs: Math.max(1, Date.now() - startedAt),
+  });
+});
+
+// =========================================================================
+// Publisher-Funded OpenAI-Compatible LLM Router (/api/llm/v1/*)
+// Supports Open Agentic Web browser runtime with no visitor key required.
+// Visitor BYOK keys NEVER come to this server — they go directly from browser -> provider.
+// =========================================================================
+app.get("/api/llm/v1/models", (_req, res) => {
+  res.json({
+    object: "list",
+    data: [
+      { id: "gemini-3.1-flash-lite", object: "model", owned_by: "scilab12-publisher" },
+      { id: "gemini-4-hydrogen", object: "model", owned_by: "scilab12-publisher" },
+    ],
+  });
+});
+
+app.post("/api/llm/v1/chat/completions", async (req, res) => {
+  const { messages, tools, stream, model } = req.body || {};
+  const msgList = Array.isArray(messages) ? messages : [];
+  if (msgList.length === 0) {
+    return res.status(400).json({ error: { message: "messages array is required", type: "invalid_request_error" } });
+  }
+
+  const systemParts = msgList
+    .filter((m: any) => m?.role === "system" && typeof m?.content === "string")
+    .map((m: any) => m.content);
+  const systemInstruction = systemParts.join("\n\n") || SCILAB_FRONT_AGENT_INSTRUCTIONS;
+
+  const nonSystemMessages = msgList.filter((m: any) => m?.role !== "system");
+  const lastToolMsg = [...msgList].reverse().find((m: any) => m?.role === "tool");
+  const lastUserMsg = [...msgList].reverse().find((m: any) => m?.role === "user");
+  const userText =
+    typeof lastUserMsg?.content === "string" ? lastUserMsg.content : JSON.stringify(lastUserMsg?.content || "");
+
+  const geminiTools =
+    Array.isArray(tools) && tools.length > 0
+      ? [
+          {
+            functionDeclarations: tools
+              .map((t: any) => t?.function || t)
+              .filter((fn: any) => fn?.name)
+              .map((fn: any) => ({
+                name: String(fn.name),
+                description: String(fn.description || fn.name),
+                parameters: fn.parameters || { type: "object", properties: {} },
+              })),
+          },
+        ]
+      : undefined;
+
+  let assistantContent = "";
+  let assistantToolCalls: any[] | undefined = undefined;
+  let finishReason: "stop" | "tool_calls" = "stop";
+
+  try {
+    const promptLines = nonSystemMessages.map((m: any) => {
+      if (m.role === "tool") {
+        return `TOOL RESULT (${m.tool_call_id || "tool"}): ${typeof m.content === "string" ? m.content : JSON.stringify(m.content)}`;
+      }
+      if (m.role === "assistant" && Array.isArray(m.tool_calls)) {
+        return `ASSISTANT CALLED TOOLS: ${JSON.stringify(m.tool_calls)}`;
+      }
+      return `${String(m.role || "user").toUpperCase()}: ${typeof m.content === "string" ? m.content : JSON.stringify(m.content || "")}`;
+    });
+
+    const geminiResp = await generateContentWithRetry({
+      preferredModel: "gemini-3.1-flash-lite",
+      contents: promptLines.join("\n\n"),
+      config: {
+        systemInstruction,
+        ...(geminiTools ? { tools: geminiTools } : {}),
+      },
+    });
+
+    const fcs = geminiResp?.functionCalls;
+    if (Array.isArray(fcs) && fcs.length > 0) {
+      assistantToolCalls = fcs.map((fc: any, idx: number) => ({
+        id: `call_scilab12_${Date.now()}_${idx}`,
+        type: "function",
+        function: {
+          name: String(fc.name),
+          arguments: JSON.stringify(fc.args || {}),
+        },
+      }));
+      finishReason = "tool_calls";
+      assistantContent = "";
+    } else {
+      assistantContent = stripExtraAiSymbols(String(geminiResp?.text || "").trim());
+    }
+  } catch {
+    // Deterministic grounded fallback when live Gemini quota/key is unavailable
+  }
+
+  if (!assistantToolCalls && !assistantContent) {
+    if (lastToolMsg) {
+      assistantContent = `Verified SciLab 12 tool output (${String(lastToolMsg.content || "").slice(0, 360)}). Explore any of the 29 Physics & Chemistry practicals or ask to open a simulator.`;
+    } else if (Array.isArray(tools) && tools.length > 0) {
+      const targetTool =
+        tools.find((t: any) => (t?.function?.name || t?.name) === "website_list_practicals") || tools[0];
+      const toolName = String(targetTool?.function?.name || targetTool?.name || "website_list_practicals");
+      assistantToolCalls = [
+        {
+          id: `call_scilab12_${Date.now()}_0`,
+          type: "function",
+          function: {
+            name: toolName,
+            arguments: JSON.stringify({ subject: "all", query: userText.slice(0, 80), language: "en" }),
+          },
+        },
+      ];
+      finishReason = "tool_calls";
+    } else {
+      const sample = GSEB_PRACTICALS.slice(0, 4)
+        .map((p) => p.title)
+        .join(", ");
+      assistantContent = `SciLab 12 offers ${GSEB_PRACTICALS.length} interactive Class 12 Physics & Chemistry practicals including ${sample} in English, Hindi, and Gujarati.`;
+    }
+  }
+
+  const completionId = `chatcmpl-scilab12-${Date.now()}`;
+  const modelUsed = typeof model === "string" && model.trim() ? model.trim() : "gemini-3.1-flash-lite";
+  const created = Math.floor(Date.now() / 1000);
+
+  if (stream === true) {
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache");
+    const delta: any = { role: "assistant" };
+    if (assistantToolCalls) {
+      delta.tool_calls = assistantToolCalls.map((tc, i) => ({ index: i, ...tc }));
+    } else {
+      delta.content = assistantContent;
+    }
+    res.write(
+      `data: ${JSON.stringify({
+        id: completionId,
+        object: "chat.completion.chunk",
+        created,
+        model: modelUsed,
+        choices: [{ index: 0, delta, finish_reason: null }],
+      })}\n\n`
+    );
+    res.write(
+      `data: ${JSON.stringify({
+        id: completionId,
+        object: "chat.completion.chunk",
+        created,
+        model: modelUsed,
+        choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
+      })}\n\n`
+    );
+    res.write("data: [DONE]\n\n");
+    return res.end();
+  }
+
+  return res.json({
+    id: completionId,
+    object: "chat.completion",
+    created,
+    model: modelUsed,
+    choices: [
+      {
+        index: 0,
+        message: {
+          role: "assistant",
+          content: assistantToolCalls ? null : assistantContent,
+          ...(assistantToolCalls ? { tool_calls: assistantToolCalls } : {}),
+        },
+        finish_reason: finishReason,
+      },
+    ],
   });
 });
 

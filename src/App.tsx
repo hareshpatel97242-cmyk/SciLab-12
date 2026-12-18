@@ -41,6 +41,7 @@ import { LanguageSelectorModal } from './components/common/LanguageSelectorModal
 import { registerSciLabWebMcpTools } from './lib/webMcpBridge';
 import { ClassroomHubModal } from './components/classroom/ClassroomHubModal';
 import { AgentHubView } from './components/agentic/AgentHubView';
+import { OpenAgenticChatWidget } from './components/agentic/OpenAgenticChatWidget';
 
 const CHEMISTRY_EXP_IDS = new Set([
   'titration_acid_base',
@@ -274,6 +275,23 @@ function AppContent() {
 
         {/* Main Content View with Smooth Framer Motion Tab Transitions */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 pt-3 sm:px-5 sm:pt-5 md:px-6 md:pt-6 pb-8">
+          <OpenAgenticChatWidget
+            bridge={{
+              language,
+              switchLanguage: (lang) => selectLanguageAndClose(lang),
+              openPracticalGuide: (practicalId, subTab = 'guide') => {
+                setSelectedPracticalId(practicalId);
+                setAssistantSubTab(subTab);
+                setActiveTab('assistant');
+              },
+              openSimulator: (experimentId, subject = 'physics') => {
+                setActiveSubject(subject);
+                setActiveExperiment(experimentId);
+                setActiveTab(subject);
+              },
+              openTab: (tab) => setActiveTab(tab),
+            }}
+          />
           <div className="w-full">
               {activeTab === 'assistant' && (
                 <VirtualLabAssistant 
