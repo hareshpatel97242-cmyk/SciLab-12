@@ -34,6 +34,8 @@ app.use(
     "/sdk",
     "/api/classroom",
     "/api/llm",
+    "/bridge",
+    "/runtime",
   ],
   (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
@@ -537,6 +539,14 @@ app.get("/agents/scilab12.network.json", (req, res) => {
       summary:
         "Ground all answers in verified Class 12 curriculum protocols and deterministic SI math. Refuse requests outside virtual educational scope.",
       cannot_do: SCILAB_HONEST_LIMITS,
+    },
+    commondefs: {
+      grounding_rules: {
+        summary:
+          "SciLab 12 grounds every answer in verified Class 12 curriculum protocols and deterministic SI equations, and refuses requests outside educational virtual labs.",
+        honest_limits: SCILAB_HONEST_LIMITS.join(" "),
+        cannot_do: SCILAB_HONEST_LIMITS,
+      },
     },
     tools: [
       {

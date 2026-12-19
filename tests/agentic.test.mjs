@@ -573,10 +573,14 @@ test("15. Standard Action Bridge (nsdeploy-actions-v1) & Honest Grounding Limits
   assert.equal(manifest.actions.module, "/bridge/bridge-actions.js");
   assert.ok(Array.isArray(manifest.grounding_rules?.cannot_do) && manifest.grounding_rules.cannot_do.length >= 5);
   assert.ok(Array.isArray(network.grounding_rules?.cannot_do) && network.grounding_rules.cannot_do.length >= 5);
+  assert.ok(Array.isArray(network.commondefs?.grounding_rules?.cannot_do) && network.commondefs.grounding_rules.cannot_do.length >= 5);
+  assert.match(network.commondefs.grounding_rules.honest_limits, /\bcannot\b/i);
 
   const frontAgent = network.tools.find((t) => t.name === "SciLab_Front_Coordinator");
   assert.match(frontAgent.instructions, /CANNOT:/);
 
+  const bridgeManifestRes = await fetch(`${BASE_URL}/bridge/agent-manifest.json`);
+  assert.equal(bridgeManifestRes.headers.get("access-control-allow-origin"), "*");
   assert.equal(bridgeManifest.networks[0].name, "SciLab_12_STEM_Practical_Network");
   assert.equal(bridgeManifest.actions.module, "./bridge-actions.js");
   assert.deepEqual(bridgeManifest.actions.agentTools, [
@@ -587,15 +591,18 @@ test("15. Standard Action Bridge (nsdeploy-actions-v1) & Honest Grounding Limits
   ]);
 
   assert.equal(bridgeHtmlRes.status, 200);
+  assert.equal(bridgeHtmlRes.headers.get("access-control-allow-origin"), "*");
   const bridgeHtml = await bridgeHtmlRes.text();
   assert.match(bridgeHtml, /\.\.\/runtime\/action-bridge\.js/);
 
   assert.equal(bridgeRuntimeRes.status, 200);
+  assert.equal(bridgeRuntimeRes.headers.get("access-control-allow-origin"), "*");
   const bridgeRuntime = await bridgeRuntimeRes.text();
   assert.match(bridgeRuntime, /nsdeploy-actions-v1/);
   assert.match(bridgeRuntime, /type:\s*"ready"/);
 
   assert.equal(bridgeActionsRes.status, 200);
+  assert.equal(bridgeActionsRes.headers.get("access-control-allow-origin"), "*");
   const bridgeActions = await bridgeActionsRes.text();
   assert.match(bridgeActions, /export const registerActions/);
   assert.doesNotMatch(bridgeActions, /record_verified_note|submit_classroom_result|get_student_progress_summary/);
