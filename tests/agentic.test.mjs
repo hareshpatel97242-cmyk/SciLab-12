@@ -556,3 +556,53 @@ test("14. Security Shield, Prompt-Injection Blocking & Zero-Warning Reference Ru
   assert.ok(mcpRef && /^https?:\/\/.+\/mcp$/.test(mcpRef.url), "MCP URL should be absolute for Reference Runtime");
 });
 
+test("15. Standard Action Bridge (nsdeploy-actions-v1) & Honest Grounding Limits", async () => {
+  const [manifest, bridgeManifest, network, bridgeHtmlRes, bridgeRuntimeRes, bridgeActionsRes, llmsTxtRes] =
+    await Promise.all([
+      fetch(`${BASE_URL}/agent-manifest.json`).then((r) => r.json()),
+      fetch(`${BASE_URL}/bridge/agent-manifest.json`).then((r) => r.json()),
+      fetch(`${BASE_URL}/agents/scilab12.network.json`).then((r) => r.json()),
+      fetch(`${BASE_URL}/bridge/action-bridge.html`),
+      fetch(`${BASE_URL}/runtime/action-bridge.js`),
+      fetch(`${BASE_URL}/bridge/bridge-actions.js`),
+      fetch(`${BASE_URL}/llms.txt`),
+    ]);
+
+  assert.equal(manifest.actions.version, 1);
+  assert.equal(manifest.actions.bridge, "/bridge/action-bridge.html");
+  assert.equal(manifest.actions.module, "/bridge/bridge-actions.js");
+  assert.ok(Array.isArray(manifest.grounding_rules?.cannot_do) && manifest.grounding_rules.cannot_do.length >= 5);
+  assert.ok(Array.isArray(network.grounding_rules?.cannot_do) && network.grounding_rules.cannot_do.length >= 5);
+
+  const frontAgent = network.tools.find((t) => t.name === "SciLab_Front_Coordinator");
+  assert.match(frontAgent.instructions, /CANNOT:/);
+
+  assert.equal(bridgeManifest.networks[0].name, "SciLab_12_STEM_Practical_Network");
+  assert.equal(bridgeManifest.actions.module, "./bridge-actions.js");
+  assert.deepEqual(bridgeManifest.actions.agentTools, [
+    "list_practicals",
+    "get_practical_protocol",
+    "calculate_lab_reading",
+    "check_color_reaction",
+  ]);
+
+  assert.equal(bridgeHtmlRes.status, 200);
+  const bridgeHtml = await bridgeHtmlRes.text();
+  assert.match(bridgeHtml, /\.\.\/runtime\/action-bridge\.js/);
+
+  assert.equal(bridgeRuntimeRes.status, 200);
+  const bridgeRuntime = await bridgeRuntimeRes.text();
+  assert.match(bridgeRuntime, /nsdeploy-actions-v1/);
+  assert.match(bridgeRuntime, /type:\s*"ready"/);
+
+  assert.equal(bridgeActionsRes.status, 200);
+  const bridgeActions = await bridgeActionsRes.text();
+  assert.match(bridgeActions, /export const registerActions/);
+  assert.doesNotMatch(bridgeActions, /record_verified_note|submit_classroom_result|get_student_progress_summary/);
+
+  assert.equal(llmsTxtRes.status, 200);
+  const llmsTxt = await llmsTxtRes.text();
+  assert.match(llmsTxt, /What This Agent Cannot Do/i);
+});
+
+

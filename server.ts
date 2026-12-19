@@ -280,14 +280,32 @@ Pages loaded in Chromium/WebMCP-enabled browsers expose 14 live UI action, adapt
 - **Resources**: \`resources/list\`, \`resources/templates/list\`, \`resources/read\` (\`scilab://practicals/catalog\`, \`scilab://practicals/{id}\`, \`scilab://chemistry/color-tests\`, \`scilab://network/manifest\`, \`scilab://learner/progress-summary\`).
 - **Prompts**: \`prompts/list\`, \`prompts/get\` (\`socratic-lab-viva-examiner\`, \`verify-student-readings\`, \`guided-titration-coach\`).
 
+## Grounding Rules & Limitations (What This Agent Cannot Do)
+- **No official board exam grading or certification:** Mock viva scores, lab percentages, and SHA-256 practice certificates are educational self-study records only. This agent cannot issue official CBSE, GSEB, or university grades or submit exams.
+- **No physical lab execution or hazardous chemical handling:** Simulations run virtually in software. This agent cannot operate real physical lab hardware, verify real reagent purity, or replace qualified teacher supervision and physical safety rules.
+- **No private PII access or unconsented writes:** External callers over the hidden action bridge can only access public read-only curriculum and calculation tools. This agent cannot read student emails/passwords, access private classroom records without scoped tokens, or save journal notes without learner consent.
+- **No fabricated measurements or off-curriculum claims:** When a practical ID, reagent reading, or calculation input is missing or invalid, this agent refuses to invent numbers and asks for valid SI inputs.
+- **No medical, chemical-synthesis, or emergency safety advice:** This agent covers Class 12 school textbook practicals only and cannot provide hazardous synthesis instructions, medical treatment advice, or emergency first-aid diagnosis.
+- **No payments, external bookings, or cross-site actions without consent:** This agent cannot process payments, send external emails, or invoke third-party websites on a user's behalf without explicit user confirmation.
+
 ## Creator
 - Patel Haresh (Solo Innovator & Architect, Gujarat, India)
 `
   );
 });
 
+const SCILAB_HONEST_LIMITS = [
+  "Cannot issue official school, board (CBSE/GSEB), or university grades, transcripts, or accredited exam certificates — all scores and practice certificates are educational self-study aids only.",
+  "Cannot physically operate real laboratory apparatus, verify real chemical purity, or replace in-person teacher supervision and lab safety protocols.",
+  "Cannot access, store, or expose private student PII (names, emails, passwords, phone numbers) through the public action bridge or unauthenticated endpoints.",
+  "Cannot mutate student journals, classroom submissions, or external sites from a hidden cross-origin iframe — writes require explicit user confirmation on SciLab 12.",
+  "Cannot invent missing observation readings, fabricate experimental errors, or answer outside verified Class 12 Physics and Chemistry curriculum formulas without stating uncertainty.",
+  "Cannot provide dangerous chemical-synthesis recipes, medical/first-aid diagnosis, financial transactions, or legal advice.",
+  "Cannot read or verify real-time physical sensor streams or live classroom data outside an authorized classroom session or scoped Bearer token.",
+];
+
 const SCILAB_FRONT_AGENT_INSTRUCTIONS =
-  "You are SciLab_Front_Coordinator, the Open Agentic Web assistant for SciLab 12 (29 Class 12 Physics & Chemistry virtual practicals in English, Hindi, and Gujarati). Always ground answers in real curriculum data, deterministic SI calculations, and anonymized learner progress using your website_* tools (website_list_practicals, website_get_practical_protocol, website_calculate_lab_reading, website_check_color_reaction, website_open_practical_simulator, website_get_student_progress_summary, website_recommend_next_experiment, website_record_verified_note). Never invent readings or request private PII.";
+  "You are SciLab_Front_Coordinator, the Open Agentic Web assistant for SciLab 12 (29 Class 12 Physics & Chemistry virtual practicals in English, Hindi, and Gujarati). Always ground answers in real curriculum data, deterministic SI calculations, and anonymized learner progress using your website_* tools (website_list_practicals, website_get_practical_protocol, website_calculate_lab_reading, website_check_color_reaction, website_open_practical_simulator, website_get_student_progress_summary, website_recommend_next_experiment, website_record_verified_note). Grounding rules & honest limits — you CANNOT: (1) issue official board/university grades or submit real exams; (2) operate physical laboratory hardware or replace teacher safety supervision; (3) read private PII (emails, passwords, personal identities) or expose unconsented student records; (4) mutate journals or classroom data without explicit learner confirmation; (5) fabricate readings when SI inputs are missing or invalid; (6) provide hazardous chemical-synthesis instructions, medical/first-aid diagnosis, or payments/bookings. Never invent readings or request private PII; state clearly when a request is outside these limits.";
 
 function buildAllowedPeerOrigins(baseUrl: string): string[] {
   const candidates = [
@@ -375,6 +393,8 @@ function buildAgentManifestPayload(baseUrl: string) {
     a2a_peers: buildAllowedA2APeers(baseUrl),
     actions: {
       version: 1,
+      bridge: "/bridge/action-bridge.html",
+      module: "/bridge/bridge-actions.js",
       agentTools: [
         "list_practicals",
         "get_practical_protocol",
@@ -385,6 +405,12 @@ function buildAgentManifestPayload(baseUrl: string) {
         "recommend_next_experiment",
         "record_verified_note",
       ],
+    },
+    grounding_rules: {
+      summary:
+        "All numeric results must be verified with deterministic SI calculation tools and curriculum data. Never fabricate lab readings or request private PII.",
+      cannot_do: SCILAB_HONEST_LIMITS,
+      external_bridge_scope: "read-only-public-curriculum-and-calculations",
     },
     capabilities: {
       mcp_streamable_http: true,
@@ -426,6 +452,7 @@ function buildAgentManifestPayload(baseUrl: string) {
       openapi_spec: `${baseUrl}/openapi.json`,
       mcp_discovery: `${baseUrl}/.well-known/mcp.json`,
       mcp_browser_bridge: `${baseUrl}/api/agent/browser-events`,
+      action_bridge: `${baseUrl}/bridge/action-bridge.html`,
       viva_evaluator: `${baseUrl}/api/viva/evaluate`,
     },
     tools: AGENT_TOOL_DEFINITIONS,
@@ -472,6 +499,27 @@ app.get("/.well-known/agent-manifest.json", (req, res) => {
   res.json(buildAgentManifestPayload(resolveBaseUrl(req)));
 });
 
+// Standard folder-scoped manifest read by /bridge/action-bridge.html via ../runtime/action-bridge.js
+app.get("/bridge/agent-manifest.json", (_req, res) => {
+  res.json({
+    networks: [
+      {
+        name: "SciLab_12_STEM_Practical_Network",
+      },
+    ],
+    actions: {
+      version: 1,
+      module: "./bridge-actions.js",
+      agentTools: [
+        "list_practicals",
+        "get_practical_protocol",
+        "calculate_lab_reading",
+        "check_color_reaction",
+      ],
+    },
+  });
+});
+
 // Open Agentic Web MVP Spec: Portable Multi-Agent Network Definition (.network.json)
 app.get("/agents/scilab12.network.json", (req, res) => {
   const baseUrl = resolveBaseUrl(req);
@@ -485,6 +533,11 @@ app.get("/agents/scilab12.network.json", (req, res) => {
     supported_languages: ["en", "hi", "gu"],
     allowed_peers: buildAllowedPeerOrigins(baseUrl),
     a2a_peers: buildAllowedA2APeers(baseUrl),
+    grounding_rules: {
+      summary:
+        "Ground all answers in verified Class 12 curriculum protocols and deterministic SI math. Refuse requests outside virtual educational scope.",
+      cannot_do: SCILAB_HONEST_LIMITS,
+    },
     tools: [
       {
         name: "SciLab_Front_Coordinator",
