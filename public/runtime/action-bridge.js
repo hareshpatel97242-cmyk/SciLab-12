@@ -224,6 +224,44 @@ export async function serveActionBridge() {
           if (window.top !== window || !window.opener) {
             throw new Error("This action requires its own confirmation window.");
           }
+          const approved = await new Promise((resolve) => {
+            const dialog = document.createElement("dialog");
+            dialog.style.cssText =
+              "max-width:480px;width:90%;border:1px solid #cbd5e1;border-radius:12px;padding:20px;font:14px system-ui,sans-serif;color:#0f172a;";
+            const heading = document.createElement("h2");
+            heading.textContent = `Allow ${entry.name}?`;
+            heading.style.cssText = "margin:0 0 8px;font-size:18px;";
+            const originLine = document.createElement("p");
+            originLine.textContent = `Requested by: ${caller}`;
+            originLine.style.cssText = "margin:0 0 10px;color:#475569;";
+            const details = document.createElement("pre");
+            details.textContent = JSON.stringify(args, null, 2);
+            details.style.cssText =
+              "margin:0 0 16px;padding:10px;background:#f8fafc;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;";
+            const actionsRow = document.createElement("div");
+            actionsRow.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.textContent = "Cancel";
+            const allowBtn = document.createElement("button");
+            allowBtn.type = "button";
+            allowBtn.textContent = "Confirm & Save";
+            const done = (value) => {
+              dialog.close();
+              dialog.remove();
+              resolve(value);
+            };
+            cancelBtn.addEventListener("click", () => done(false));
+            allowBtn.addEventListener("click", () => done(true));
+            dialog.addEventListener("cancel", () => done(false));
+            actionsRow.append(cancelBtn, allowBtn);
+            dialog.append(heading, originLine, details, actionsRow);
+            document.body.append(dialog);
+            dialog.showModal();
+          });
+          if (!approved) {
+            throw new Error("User declined; action not started.");
+          }
         }
 
         if (

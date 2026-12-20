@@ -4,10 +4,11 @@
  * Security boundary:
  * - Only read-only public curriculum, reaction reference, and deterministic math tools
  *   are exposed to external origins via callerOrigins: ["*"].
- * - Mutating actions (journal writes, classroom sync, simulator commands) and private
- *   learner progress feeds are intentionally excluded from the hidden-frame bridge.
+ * - Mutating actions require top-level visitor confirmation and exact origin allowlists.
+ *   Private learner progress feeds and classroom submissions are never exposed here.
  */
 
+const CALLERS = ["https://scilab-12-368646961693.asia-southeast1.run.app"];
 const EVERY_SITE = ["*"];
 
 async function executeReadTool(tool, args) {
@@ -113,6 +114,83 @@ class SciLabBridgeActions {
         additionalProperties: false,
       },
       execute: (args) => executeReadTool("check_color_reaction", args),
+    });
+
+    actions.register({
+      name: "record_verified_note",
+      description:
+        "Write (top-level confirmation required, SciLab 12 origin only): save a verified observation note into this browser's local Student Journal after explicit user confirmation.",
+      effect: "write",
+      availability: "top-level",
+      callerOrigins: CALLERS,
+      inputSchema: {
+        type: "object",
+        properties: {
+          practicalId: { type: "string" },
+          note: { type: "string" },
+        },
+        required: ["practicalId", "note"],
+        additionalProperties: false,
+      },
+      execute: async (args) => {
+        if (window.top !== window || !window.opener) {
+          throw new Error("Saving a journal note requires top-level confirmation.");
+        }
+        const safeId = String(args.practicalId || "").slice(0, 80);
+        const safeNote = String(args.note || "").slice(0, 1000);
+        const key = "scilab12_bridge_verified_notes";
+        let existing = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+          if (Array.isArray(parsed)) existing = parsed.slice(-49);
+        } catch {
+          existing = [];
+        }
+        const entry = {
+          practicalId: safeId,
+          note: safeNote,
+          savedAt: new Date().toISOString(),
+        };
+        existing.push(entry);
+        localStorage.setItem(key, JSON.stringify(existing));
+        return { success: true, saved: true, entry };
+      },
+    });
+
+    actions.register({
+      name: "issue_practice_certificate",
+      description:
+        "Irreversible (top-level confirmation required, SciLab 12 origin only): issue a tamper-evident SHA-256 self-study practice completion certificate receipt. Cannot issue official school or board exam certificates.",
+      effect: "irreversible",
+      availability: "top-level",
+      callerOrigins: CALLERS,
+      inputSchema: {
+        type: "object",
+        properties: {
+          practicalId: { type: "string" },
+          displayName: { type: "string" },
+          scorePercent: { type: "number" },
+        },
+        required: ["practicalId"],
+        additionalProperties: false,
+      },
+      execute: async (args) => {
+        if (window.top !== window || !window.opener) {
+          throw new Error("Issuing a practice certificate requires top-level confirmation.");
+        }
+        const endpoint = `${location.origin}/api/agent/issue-certificate`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "omit",
+          body: JSON.stringify(args || {}),
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || payload?.success === false) {
+          throw new Error(payload?.error || `Certificate issuance returned HTTP ${response.status}.`);
+        }
+        return payload;
+      },
     });
   }
 }
