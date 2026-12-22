@@ -36,6 +36,7 @@ app.use(
     "/api/llm",
     "/bridge",
     "/runtime",
+    "/links.json",
   ],
   (req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
@@ -392,6 +393,9 @@ function buildAllowedPeerOrigins(baseUrl: string): string[] {
   const candidates = [
     "https://scilab-12-368646961693.asia-southeast1.run.app",
     "https://ais-pre-lpobghypwokdjgu72fuzqj-722614594752.asia-southeast1.run.app",
+    "https://a1-neet-mastery-cbt.ai.studio",
+    "https://remix-study-ai-3195.ai.studio",
+    "https://pranayoga-specialist.ai.studio",
   ];
   try {
     const activeOrigin = new URL(baseUrl).origin;
@@ -412,6 +416,27 @@ function buildAllowedA2APeers(baseUrl: string) {
       agent_card_url: "https://scilab-12-368646961693.asia-southeast1.run.app/.well-known/agent.json",
       manifest_url: "https://scilab-12-368646961693.asia-southeast1.run.app/agent-manifest.json",
       protocols: ["MCP-Streamable-HTTP", "WebMCP", "worldwide-agentic-web-mvp"],
+    },
+    {
+      id: "a1-neet-mastery-cbt",
+      name: "A1 NEET Mastery CBT",
+      agent_card_url: "https://a1-neet-mastery-cbt.ai.studio/agent-manifest.json",
+      manifest_url: "https://a1-neet-mastery-cbt.ai.studio/agent-manifest.json",
+      protocols: ["worldwide-agentic-web-mvp", "nsdeploy-actions-v1"],
+    },
+    {
+      id: "study-ai-tutor",
+      name: "Study AI (Patel Jigar)",
+      agent_card_url: "https://remix-study-ai-3195.ai.studio/agent-manifest.json",
+      manifest_url: "https://remix-study-ai-3195.ai.studio/agent-manifest.json",
+      protocols: ["worldwide-agentic-web-mvp", "nsdeploy-actions-v1"],
+    },
+    {
+      id: "pranayoga-specialist",
+      name: "PranaYoga Specialist",
+      agent_card_url: "https://pranayoga-specialist.ai.studio/agent-manifest.json",
+      manifest_url: "https://pranayoga-specialist.ai.studio/agent-manifest.json",
+      protocols: ["worldwide-agentic-web-mvp", "nsdeploy-actions-v1"],
     },
     {
       id: "scilab12-active-node",
@@ -478,9 +503,9 @@ function buildAgentManifestPayload(baseUrl: string) {
     },
     allowed_peers: buildAllowedPeerOrigins(baseUrl),
     peer_policy: {
-      mode: "closed",
+      mode: "open_listed",
       deny_origins: [],
-      note: "Operates standalone virtual science labs across declared SciLab 12 origins; external sites require explicit learner consent.",
+      note: "Connects with listed educational partner sites (A1 NEET Mastery CBT and Study AI) for cross-app Physics & Chemistry learning; write actions require explicit learner consent.",
     },
     a2a_peers: buildAllowedA2APeers(baseUrl),
     actions: {
@@ -593,6 +618,35 @@ app.get("/agent-manifest.json", (req, res) => {
 app.get("/.well-known/agent-manifest.json", (req, res) => {
   res.setHeader("Last-Modified", MANIFEST_LAST_MODIFIED);
   res.json(buildAgentManifestPayload(resolveBaseUrl(req)));
+});
+
+// Open Agentic Web partner directory (/links.json)
+app.get("/links.json", (_req, res) => {
+  res.setHeader("Last-Modified", MANIFEST_LAST_MODIFIED);
+  res.json({
+    schema_version: "1.0",
+    site: "https://scilab-12-368646961693.asia-southeast1.run.app/",
+    links: [
+      {
+        name: "A1 NEET Mastery CBT",
+        url: "https://a1-neet-mastery-cbt.ai.studio/",
+        network: "A1_NEET_Mastery_CBT_Network",
+        role: "72-chapter Physics, Chemistry, and Biology NEET CBT practice partner (23 languages, NTA +4/-1 scoring).",
+      },
+      {
+        name: "Study AI",
+        url: "https://remix-study-ai-3195.ai.studio/",
+        network: "Study_AI_Tutor_Network",
+        role: "Trilingual AI tutor, Doubt Solver, Mind Map, and Feynman Mentor partner (by Patel Jigar).",
+      },
+      {
+        name: "PranaYoga Specialist",
+        url: "https://pranayoga-specialist.ai.studio/",
+        network: "PranaYoga_Specialist_Network",
+        role: "Yoga, Pranayama (Nadi Shodhana, Sama Vritti 4-4-4-4), and exam-focus breathwork partner for Class 12 students.",
+      },
+    ],
+  });
 });
 
 // Standard folder-scoped manifest read by /bridge/action-bridge.html via ../runtime/action-bridge.js
