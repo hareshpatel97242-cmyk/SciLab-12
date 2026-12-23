@@ -159,6 +159,7 @@ Sitemap: ${baseUrl}/sitemap.xml
 app.get("/sitemap.xml", (req, res) => {
   const baseUrl = resolveBaseUrl(req);
   const lastMod = new Date().toISOString().split("T")[0];
+  res.setHeader("Cache-Control", "public, max-age=3600");
   res.type("application/xml").send(
 `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -167,12 +168,6 @@ app.get("/sitemap.xml", (req, res) => {
     <lastmod>${lastMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/?tab=agentic</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>${baseUrl}/physics_master_lab.html</loc>
@@ -191,42 +186,6 @@ app.get("/sitemap.xml", (req, res) => {
     <lastmod>${lastMod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/llms.txt</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/openapi.json</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/agent-manifest.json</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/.well-known/agent.json</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/.well-known/mcp.json</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/agents/scilab12.network.json</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
 </urlset>
 `
@@ -394,7 +353,7 @@ function buildAllowedPeerOrigins(baseUrl: string): string[] {
     "https://scilab-12-368646961693.asia-southeast1.run.app",
     "https://ais-pre-lpobghypwokdjgu72fuzqj-722614594752.asia-southeast1.run.app",
     "https://a1-neet-mastery-cbt.ai.studio",
-    "https://remix-study-ai-3195.ai.studio",
+    "https://study-ai-3195.ai.studio",
     "https://pranayoga-specialist.ai.studio",
   ];
   try {
@@ -427,8 +386,8 @@ function buildAllowedA2APeers(baseUrl: string) {
     {
       id: "study-ai-tutor",
       name: "Study AI (Patel Jigar)",
-      agent_card_url: "https://remix-study-ai-3195.ai.studio/agent-manifest.json",
-      manifest_url: "https://remix-study-ai-3195.ai.studio/agent-manifest.json",
+      agent_card_url: "https://study-ai-3195.ai.studio/agent-manifest.json",
+      manifest_url: "https://study-ai-3195.ai.studio/agent-manifest.json",
       protocols: ["worldwide-agentic-web-mvp", "nsdeploy-actions-v1"],
     },
     {
@@ -635,7 +594,7 @@ app.get("/links.json", (_req, res) => {
       },
       {
         name: "Study AI",
-        url: "https://remix-study-ai-3195.ai.studio/",
+        url: "https://study-ai-3195.ai.studio/",
         network: "Study_AI_Tutor_Network",
         role: "Trilingual AI tutor, Doubt Solver, Mind Map, and Feynman Mentor partner (by Patel Jigar).",
       },

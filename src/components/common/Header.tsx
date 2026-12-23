@@ -31,12 +31,14 @@ import {
   Cloud,
   Cpu,
   GraduationCap,
-  UserCheck
+  UserCheck,
+  ChevronDown
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LabSubject, ExperimentId, MainTab } from '../../types';
 import { appStorage } from '../../lib/storage';
 import { GSEB_PRACTICALS } from '../../data/gsebPracticals';
+import { PARTNER_APPS } from '../../data/partnerApps';
 import { PWAInstallButton } from './PWAComponents';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
@@ -77,6 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [streak, setStreak] = useState<number>(1);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [isPartnerMenuOpen, setIsPartnerMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const updateStats = () => {
@@ -167,59 +170,17 @@ export const Header: React.FC<HeaderProps> = ({
                   {t.creatorPrefix}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden md:block lg:hidden 2xl:block truncate max-w-[200px] md:max-w-[240px]">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium hidden md:block truncate max-w-[240px]">
                 {t.appSubtitle}
               </p>
             </div>
           </motion.div>
         </div>
 
-        {/* Desktop Primary Navigation Tabs */}
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto scrollbar-none bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                id={`nav-tab-${item.id}`}
-                onClick={() => {
-                  const chemIds = new Set([
-                    'titration_acid_base',
-                    'redox_titration_mohr',
-                    'redox_titration_oxalic',
-                    'salt_analysis',
-                    'functional_group_test',
-                    'sol_preparation',
-                    'chemical_kinetics',
-                  ]);
-                  if (item.id === 'physics') {
-                    setActiveSubject('physics');
-                    if (chemIds.has(activeExperiment)) {
-                      setActiveExperiment('ohms_law');
-                    }
-                  }
-                  if (item.id === 'chemistry') {
-                    setActiveSubject('chemistry');
-                    if (!chemIds.has(activeExperiment)) {
-                      setActiveExperiment('titration_acid_base');
-                    }
-                  }
-                  setActiveTab(item.id);
-                }}
-                className={`relative px-1.5 xl:px-2 2xl:px-3 py-1.5 rounded-xl text-[11px] 2xl:text-xs font-bold transition-all flex items-center gap-1 2xl:gap-1.5 z-10 whitespace-nowrap shrink-0 ${
-                  isActive 
-                    ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40` 
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                }`}
-              >
-                <span className={isActive ? 'text-white shrink-0' : 'text-slate-400 shrink-0'}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {/* Spacer between brand and right actions */}
+        <div className="hidden lg:block flex-1" />
+
+        {/* Desktop Primary Navigation moved below row 1 so all 7 tabs remain fully visible without clipping */}
 
         {/* Header Right Actions */}
         <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
@@ -375,16 +336,41 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{t.offlineHtmlBtn}</span>
             </button>
 
-            <a
-              href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex text-xs bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 font-bold px-2.5 py-1.5 rounded-xl items-center gap-1.5 transition shadow whitespace-nowrap"
-              title={t.partnerAppMobile}
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
-              <span>{t.partnerAppBtn}</span>
-            </a>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsPartnerMenuOpen((prev) => !prev)}
+                aria-expanded={isPartnerMenuOpen}
+                className="flex text-xs bg-indigo-950/80 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/60 font-bold px-2.5 py-1.5 rounded-xl items-center gap-1.5 transition shadow whitespace-nowrap cursor-pointer"
+                title={t.partnerAppMobile}
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{t.partnerAppBtn}</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${isPartnerMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isPartnerMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-slate-950/95 border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1.5 backdrop-blur-xl">
+                  {PARTNER_APPS.map((app) => (
+                    <a
+                      key={app.id}
+                      href={app.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setIsPartnerMenuOpen(false)}
+                      className={`block rounded-xl border p-2.5 transition ${app.accentClass}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold">{app.name}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                      </div>
+                      <p className="text-[10px] opacity-85 mt-0.5 leading-snug">
+                        {app.description[language]}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {onOpenAiCodeModal && (
               <motion.button
@@ -420,6 +406,55 @@ export const Header: React.FC<HeaderProps> = ({
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
+      </div>
+
+      {/* Desktop Primary Navigation Row — full width with safe flex-wrap so no button ever clips */}
+      <div className="hidden lg:flex max-w-[1440px] w-full mx-auto mt-2 pt-2 border-t border-slate-800/60 justify-center">
+        <nav className="flex flex-wrap items-center justify-center gap-1 bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner backdrop-blur-md">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                id={`nav-tab-${item.id}`}
+                onClick={() => {
+                  const chemIds = new Set([
+                    'titration_acid_base',
+                    'redox_titration_mohr',
+                    'redox_titration_oxalic',
+                    'salt_analysis',
+                    'functional_group_test',
+                    'sol_preparation',
+                    'chemical_kinetics',
+                  ]);
+                  if (item.id === 'physics') {
+                    setActiveSubject('physics');
+                    if (chemIds.has(activeExperiment)) {
+                      setActiveExperiment('ohms_law');
+                    }
+                  }
+                  if (item.id === 'chemistry') {
+                    setActiveSubject('chemistry');
+                    if (!chemIds.has(activeExperiment)) {
+                      setActiveExperiment('titration_acid_base');
+                    }
+                  }
+                  setActiveTab(item.id);
+                }}
+                className={`relative px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 z-10 whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? `text-white bg-gradient-to-r ${item.color} shadow-lg shadow-sky-950/40`
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                <span className={isActive ? 'text-white shrink-0' : 'text-slate-400 shrink-0'}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Responsive Tools & Mobile Navigation Drawer */}
@@ -528,16 +563,21 @@ export const Header: React.FC<HeaderProps> = ({
             <span>{t.masterLabMobile}</span>
           </a>
 
-          <a
-            href="https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border bg-indigo-950/60 border-indigo-700/60 text-indigo-300 transition"
-          >
-            <ExternalLink className="w-4 h-4 text-indigo-400" />
-            <span>{t.partnerAppMobile}</span>
-          </a>
+          <div className="col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {PARTNER_APPS.map((app) => (
+              <a
+                key={app.id}
+                href={app.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 border transition ${app.accentClass}`}
+              >
+                <span className="truncate">{app.shortName}</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+              </a>
+            ))}
+          </div>
 
           {onOpenHackathonModal && (
             <button

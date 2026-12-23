@@ -46,6 +46,7 @@ import { speakTextAloud, stopSpeech } from '../../lib/speechAudio';
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
 import { useLanguage } from '../../context/LanguageContext';
 import { LiveVivaInterviewPanel } from './LiveVivaInterviewPanel';
+import { QuickKeyNotesCard } from '../common/QuickKeyNotesCard';
 
 const SECTION_A_IDS = new Set(
   GSEB_PRACTICALS.filter((p) => p.section === 'Section-A (વિભાગ-અ)').map((p) => p.id)
@@ -799,6 +800,14 @@ export const VirtualLabAssistant: React.FC<VirtualLabAssistantProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Teacher-requested Quick Key Notes (Confusion Buster) */}
+          <QuickKeyNotesCard
+            practicalId={currentPractical.id}
+            formula={currentPractical.formula}
+            precautions={currentPractical.precautions}
+            compact
+          />
 
           {t.translateExplainBtn && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-indigo-950/40 border border-indigo-700/50 rounded-2xl p-3.5">

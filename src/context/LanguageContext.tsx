@@ -36,8 +36,8 @@ const TRANSLATIONS = {
     masterLabBtn: 'માસ્ટર લેબ (Adv. Physics)',
     masterLabMobile: 'ફિઝિક્સ માસ્ટર લેબ ખોલો (Class 12 Advanced Lab)',
     offlineHtmlBtn: 'ઓફલાઇન',
-    partnerAppBtn: 'પાર્ટનર એપ',
-    partnerAppMobile: '🔗 પાર્ટનર સ્ટડી AI એપ ખોલો (Connected App)',
+    partnerAppBtn: 'પાર્ટનર એપ્સ (3)',
+    partnerAppMobile: '🔗 અમારી 3 પાર્ટનર એપ્સ: A1 NEET CBT, Study AI, PranaYoga',
     hackathonKitBtn: 'હેકાથોન કિટ',
     hackathonKitMobile: '🏆 હેકાથોન કિટ (PPT, વિડીયો ડેમો & સોલો ગાઇડ)',
     aiCodeBtn: 'AI API કોડ',
@@ -204,8 +204,8 @@ const TRANSLATIONS = {
     masterLabBtn: 'Master Lab (Adv. Physics)',
     masterLabMobile: 'Open Physics Master Lab (Class 12 Advanced Lab)',
     offlineHtmlBtn: 'Offline',
-    partnerAppBtn: 'Partner App',
-    partnerAppMobile: '🔗 Open Partner Study AI App (Connected App)',
+    partnerAppBtn: 'Partner Apps (3)',
+    partnerAppMobile: '🔗 3 Partner Apps: A1 NEET CBT, Study AI, PranaYoga',
     hackathonKitBtn: 'Hackathon Kit',
     hackathonKitMobile: '🏆 Hackathon Kit (PPT, Video Demo & Solo Guide)',
     aiCodeBtn: 'AI API Code',
@@ -372,8 +372,8 @@ const TRANSLATIONS = {
     masterLabBtn: 'मास्टर लैब (Adv. Physics)',
     masterLabMobile: 'फिजिक्स मास्टर लैब खोलें (Class 12 Advanced Lab)',
     offlineHtmlBtn: 'ऑफलाइन',
-    partnerAppBtn: 'पार्टनर ऐप',
-    partnerAppMobile: '🔗 पार्टनर स्टडी AI ऐप खोलें (Connected App)',
+    partnerAppBtn: 'पार्टनर ऐप्स (3)',
+    partnerAppMobile: '🔗 3 पार्टनर ऐप्स: A1 NEET CBT, Study AI, PranaYoga',
     hackathonKitBtn: 'हैकाथॉन किट',
     hackathonKitMobile: '🏆 हैकाथॉन किट (PPT, वीडियो डेमो और गाइड)',
     aiCodeBtn: 'AI API कोड',
@@ -737,23 +737,13 @@ function readSavedLanguage(): AppLanguage {
 }
 
 function shouldShowLanguageModalOnBoot(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    if (window.navigator?.webdriver) return false;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('lang') || params.get('tab') || params.get('exp') || params.get('room') || params.get('agentic')) {
-      return false;
-    }
-    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return !(saved === 'gu' || saved === 'en' || saved === 'hi');
-  } catch {
-    return false;
-  }
+  // Always let visitors (and search crawlers) land directly on the live lab UI
+  // in their auto-detected browser language; the header button opens the modal anytime.
+  return false;
 }
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<AppLanguage>(() => readSavedLanguage());
-  // Show language selector only on first human visit without deep links or automated browser agents
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState<boolean>(() => shouldShowLanguageModalOnBoot());
 
   useEffect(() => {

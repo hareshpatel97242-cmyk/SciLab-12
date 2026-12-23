@@ -35,6 +35,7 @@ import { speakTextAloud, stopSpeech, isSpeakingAloud, unlockAudioPipeline } from
 import { FormattedAiText, cleanAiTextForCopy } from '../common/FormattedAiText';
 import { useLanguage, getChapterOptions, getQuickGreetings } from '../../context/LanguageContext';
 import { AgentSwarmConsole } from '../agentic/AgentSwarmConsole';
+import { PARTNER_APPS } from '../../data/partnerApps';
 
 interface ChatMessage {
   id: string;
@@ -50,13 +51,12 @@ interface AiTutorModeProps {
   className?: string;
 }
 
-const CONNECTED_APP_URL = 'https://ai.studio/apps/5525a491-b0bb-460c-9cf8-76a5e04d359b';
-
 export const AiTutorMode: React.FC<AiTutorModeProps> = ({
   onNavigateToPractical,
   className = ''
 }) => {
   const { language, t } = useLanguage();
+  const [showPartnerApps, setShowPartnerApps] = useState(false);
   const chapterOptions = getChapterOptions(language);
   const quickGreetings = getQuickGreetings(language);
 
@@ -286,13 +286,13 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
         console.warn('Speech recognition warning:', event.error);
         setIsListening(false);
         setInterimSpeech('');
-        if (event.error === 'not-allowed') {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           setMicNotice(
             language === 'en'
-              ? 'Please grant Microphone Permission in your browser settings.'
+              ? 'Microphone access is blocked. Allow Microphone permission in browser settings, or open the live SciLab 12 site directly in Chrome.'
               : language === 'hi'
-              ? 'कृपया ब्राउज़र सेटिंग्स से माइक्रोफ़ोन की अनुमति (Microphone Permission) दें।'
-              : 'કૃપા કરીને બ્રાઉઝર સેટિંગ્સમાંથી માઇક્રોફોનની મંજૂરી (Microphone Permission) આપો.'
+              ? 'माइक्रोफ़ोन बंद है। ब्राउज़र सेटिंग्स में अनुमति दें, या लाइव SciLab 12 साइट को सीधे Chrome में खोलें।'
+              : 'માઇક્રોફોન બંધ છે. બ્રાઉઝર સેટિંગ્સમાં મંજૂરી આપો, અથવા લાઇવ SciLab 12 સાઇટ સીધી Chrome માં ખોલો.'
           );
         } else if (event.error === 'no-speech') {
           setMicNotice(
@@ -528,17 +528,20 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
               </span>
             </div>
 
-            {/* Connected Partner App Link as requested by user */}
-            <a
-              href={CONNECTED_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-indigo-300 hover:text-indigo-200 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm"
+            {/* Connected Partner Apps Switcher (3 verified apps) */}
+            <button
+              type="button"
+              onClick={() => setShowPartnerApps((prev) => !prev)}
+              aria-expanded={showPartnerApps}
+              className="flex items-center gap-1.5 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-indigo-200 hover:text-white px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm cursor-pointer"
               title={t.partnerAppMobile}
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               <span>{t.partnerAppBtn}</span>
-            </a>
+              <ChevronDown
+                className={`w-3.5 h-3.5 shrink-0 transition-transform ${showPartnerApps ? 'rotate-180' : ''}`}
+              />
+            </button>
           </div>
 
           {/* Right Badges & Controls */}
@@ -617,6 +620,29 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Inline 3-App Partner Grid (never clips inside overflow-hidden cards) */}
+        {showPartnerApps && (
+          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {PARTNER_APPS.map((app) => (
+              <a
+                key={app.id}
+                href={app.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex flex-col gap-0.5 rounded-xl border p-2.5 transition ${app.accentClass}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold truncate">{app.name}</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                </div>
+                <span className="text-[11px] opacity-85 leading-snug">
+                  {app.description[language]}
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Collapsible Live 4-Agent STEM Swarm Console */}

@@ -28,6 +28,7 @@ import { ElectricityAndSoundBench } from '../labs/ElectricityAndSoundBench';
 import { ChemistryInteractiveBench } from '../labs/ChemistryInteractiveBench';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedPractical } from '../../data/localizedData';
+import { QuickKeyNotesCard } from './QuickKeyNotesCard';
 
 interface UniversalLiveLabProps {
   practicalId: string;
@@ -290,6 +291,13 @@ export const UniversalLiveLab: React.FC<UniversalLiveLabProps> = ({
                   ))}
                 </ul>
               </div>
+
+              <QuickKeyNotesCard
+                practicalId={practical.id}
+                formula={practical.formula}
+                precautions={practical.precautions}
+                compact
+              />
             </div>
           )}
         </div>
