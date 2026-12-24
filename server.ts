@@ -1188,6 +1188,26 @@ function getGeminiClient(): GoogleGenAI {
   return aiClient;
 }
 
+// Dedicated v1beta client for TTS (gemini-3.8-flash-lite-tts requires v1beta on @google/genai >= 3.0.0)
+let audioAiClient: GoogleGenAI | null = null;
+function getAudioGeminiClient(): GoogleGenAI {
+  if (!audioAiClient) {
+    audioAiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY || "",
+      apiVersion: "v1beta",
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+  }
+  return audioAiClient;
+}
+
+const ttsCache = new Map<string, Buffer>();
+const TTS_CACHE_MAX = 30;
+
 // Resilient ultra-fast model cascade
 // Primary: gemini-4-hydrogen (fast, accurate Q&A and STEM reasoning)
 // Secondary: gemini-3.1-flash-lite (ultra-fast, lowest latency)
@@ -2963,6 +2983,90 @@ app.post("/api/assistant/chat", async (req, res) => {
       isFallback: true,
       warning: "Showing standard offline response due to temporary AI server load."
     });
+  }
+});
+
+// Clean, melodic server-side Text-to-Speech endpoint (Gujarati / Hindi / English)
+app.post("/api/tts", async (req, res) => {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({ error: "TTS service unavailable: missing API key." });
+      return;
+    }
+
+    const rawText = typeof req.body?.text === "string" ? req.body.text : "";
+    const trimmed = rawText.replace(/\s+/g, " ").trim().slice(0, 2200);
+    if (!trimmed) {
+      res.status(400).json({ error: "Text is required for speech synthesis." });
+      return;
+    }
+
+    const language = resolveLanguage(req.body?.language);
+    const langCode = language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "gu-IN";
+    const voice = "Kore";
+    const cacheKey = `${langCode}:${voice}:${trimmed}`;
+
+    const cached = ttsCache.get(cacheKey);
+    if (cached) {
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.send(cached);
+      return;
+    }
+
+    const style =
+      language === "en"
+        ? "Warm, clear, gentle, melodic science teacher speaking naturally and calmly to a Class 12 student"
+        : language === "hi"
+        ? "मधुर, स्पष्ट, शांत और स्नेहपूर्ण विज्ञान शिक्षिका जो कक्षा 12 के छात्र को सरल भाषा में समझा रही हो"
+        : "મધુર, સ્પષ્ટ, શાંત અને પ્રેમાળ વિજ્ઞાન શિક્ષિકા જે ધોરણ 12 ના વિદ્યાર્થીને સરળ અને શુદ્ધ ગુજરાતીમાં સમજાવી રહી હોય";
+
+    const audioAi = getAudioGeminiClient();
+    const interaction = await audioAi.interactions.create({
+      model: "gemini-3.8-flash-lite-tts",
+      input: [
+        {
+          type: "text",
+          text: trimmed,
+          annotations: [
+            {
+              type: "speech_metadata",
+              style,
+            },
+          ],
+        },
+      ],
+      response_format: { type: "audio" },
+      generation_config: {
+        speech_config: [
+          {
+            language: langCode,
+            voice,
+          },
+        ],
+      },
+      store: false,
+    });
+
+    const audio = interaction.output_audio;
+    if (!audio?.data) {
+      res.status(502).json({ error: "TTS model returned no audio data." });
+      return;
+    }
+
+    const wavBuffer = Buffer.from(audio.data, "base64");
+    if (ttsCache.size >= TTS_CACHE_MAX) {
+      const oldestKey = ttsCache.keys().next().value;
+      if (oldestKey) ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(cacheKey, wavBuffer);
+
+    res.setHeader("Content-Type", "audio/wav");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(wavBuffer);
+  } catch (error: any) {
+    console.error("TTS API Error:", error?.message || error);
+    res.status(500).json({ error: "Unable to synthesize speech right now." });
   }
 });
 

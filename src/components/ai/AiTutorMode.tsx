@@ -83,8 +83,8 @@ export const AiTutorMode: React.FC<AiTutorModeProps> = ({
   const [currentlySpeakingId, setCurrentlySpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isSwarmOpen, setIsSwarmOpen] = useState<boolean>(false);
-  const [tutorSpeechPitch] = useState<number>(0.88);
-  const [tutorSpeechRate] = useState<number>(0.90);
+  const [tutorSpeechPitch] = useState<number>(1.0);
+  const [tutorSpeechRate] = useState<number>(0.96);
 
   const recognitionRef = useRef<any>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
