@@ -604,6 +604,12 @@ app.get("/links.json", (_req, res) => {
         network: "PranaYoga_Specialist_Network",
         role: "Yoga, Pranayama (Nadi Shodhana, Sama Vritti 4-4-4-4), and exam-focus breathwork partner for Class 12 students.",
       },
+      {
+        name: "BioLab 12",
+        url: "https://biolab-12.ai.studio/",
+        network: "BioLab_12_Biology_Practical_Network",
+        role: "Standalone Class 12 Biology virtual practical laboratory companion (by Patel Haresh).",
+      },
     ],
   });
 });

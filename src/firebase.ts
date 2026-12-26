@@ -28,6 +28,7 @@ function createFirestoreInstance(): Firestore {
       app,
       {
         experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 30 },
         ignoreUndefinedProperties: true,
       },
       firebaseConfig.firestoreDatabaseId
@@ -112,8 +113,11 @@ async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore connection check timed out; continuing in offline-resilient mode.');
+    if (error instanceof Error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes('the client is offline') || msg.includes('unavailable')) {
+        console.warn('Firestore connection check temporarily unavailable; continuing in offline-resilient mode.');
+      }
     }
   }
 }
